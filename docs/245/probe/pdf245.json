@@ -1,0 +1,83 @@
+{
+ "foer-infloor": {
+  "bytes": 8911,
+  "sider": 1,
+  "bilder": 0,
+  "rader": 0,
+  "sisteY": 76,
+  "feil": null,
+  "kortet": []
+ },
+ "foer-folie": {
+  "bytes": 12876,
+  "sider": 1,
+  "bilder": 0,
+  "rader": 0,
+  "sisteY": 96,
+  "feil": null,
+  "kortet": []
+ },
+ "foer-insnow": {
+  "bytes": 8311,
+  "sider": 1,
+  "bilder": 0,
+  "rader": 0,
+  "sisteY": 71,
+  "feil": null,
+  "kortet": []
+ },
+ "foer-folie-full": {
+  "bytes": 360681,
+  "sider": 8,
+  "bilder": 6,
+  "rader": 0,
+  "sisteY": 114,
+  "feil": null,
+  "kortet": []
+ },
+ "etter-infloor": {
+  "bytes": 32703,
+  "sider": 1,
+  "bilder": 1,
+  "rader": 4,
+  "sisteY": 98,
+  "feil": null,
+  "kortet": []
+ },
+ "etter-folie": {
+  "bytes": 32377,
+  "sider": 1,
+  "bilder": 2,
+  "rader": 4,
+  "sisteY": 118,
+  "feil": null,
+  "kortet": []
+ },
+ "etter-insnow": {
+  "bytes": 30116,
+  "sider": 1,
+  "bilder": 2,
+  "rader": 5,
+  "sisteY": 95.5,
+  "feil": null,
+  "kortet": []
+ },
+ "etter-folie-full": {
+  "bytes": 380182,
+  "sider": 8,
+  "bilder": 8,
+  "rader": 4,
+  "sisteY": 114,
+  "feil": null,
+  "kortet": []
+ },
+ "etter-folie-variantB": {
+  "bytes": 32376,
+  "sider": 1,
+  "bilder": 2,
+  "rader": 4,
+  "sisteY": 118,
+  "feil": null,
+  "kortet": []
+ }
+}

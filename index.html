@@ -98865,6 +98865,11 @@ async function exportPDF(opts, lev) {
   }
   await _pdfBranding();   // last inn org-logo (co-brand) iht. flagg — stemples før save
   await _tilesPreloadForPdf();   // 194: _renderRoomToImage er synkron — kartflisene må ligge i cache
+  // 245: produktbildene til materiallista lastes ferdig her. Feiler det, er lista som før 245.
+  let _matImgs = {};
+  if (opts.materialList || opts.pricing) {
+    try { _matImgs = await _productImagesPreload(_productImageKeysForProject(accessoryItems)); } catch (e) { _matImgs = {}; }
+  }
   const { jsPDF } = window.jspdf;
   const doc = _pdfSuperscriptPatch(new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }));
   const W = 210, H = 297; // A4 mm
@@ -100400,7 +100405,10 @@ async function exportPDF(opts, lev) {
   // meter (selges pr m); alt annet i stk. 175 (Kenneth 02.11.2026): bestillingsnumrene først —
   // Lev.art.nr | El.nr | Produkt | Antall | Enhet | Areal. Produkt beholder ~84 mm (46 tegn ≈ 70 mm
   // ved 8 pt), Areal er tom for alt som ikke dekker areal. A4 stående, pw = 180 mm.
-  const col5 = [M, M + 24, M + 44, M + 128, M + 144, M + 160];   // navnet beholdt (Rom:/OBS: bruker col5[0])
+  // 245: har prosjektet minst ett lastet produktbilde, får lista en bildekolonne foran navnet
+  // (_productImageMatLayout). Uten bilde (ingen familie, uten nett): kolonnene nøyaktig som før.
+  const _matLay = _productImageMatLayout(M, Object.keys(_matImgs).length > 0);
+  const col5 = _matLay.cols;   // navnet beholdt (Rom:/OBS: bruker col5[0])
   const MAT_COLS = ['Lev.art.nr', 'El.nr', 'Produkt', 'Antall', 'Enhet', 'Areal'];
   const _matHeadRow = (title) => {
     _checkPage(18);
@@ -100410,16 +100418,29 @@ async function exportPDF(opts, lev) {
     MAT_COLS.forEach((h, i) => doc.text(h, col5[i], y));
     y += 2.5; _line(y); y += 4;
   };
-  const _matRow = (name, antall, enhet, elNo, artNo, areal) => {
-    _checkPage(6);
+  // 245: imgKey (valgfri) = nøkkel i PRODUCT_FAMILY_IMAGES. Bildet ligger i en fast boks
+  // (PRODUCT_IMAGE_BOX), hele bildet synlig og sentrert; raden blir boksens høyde + 1,5 mm og
+  // teksten står midt på bildet. Samme alias per familie → jsPDF legger bildet inn ÉN gang.
+  const _matRow = (name, antall, enhet, elNo, artNo, areal, imgKey) => {
+    const bilde = (_matLay.img && imgKey && _matImgs[imgKey]) || null;
+    const B = PRODUCT_IMAGE_BOX;
+    _checkPage(bilde ? B.h + 2.5 : 6);
+    let ty = y, navn = String(name).substring(0, 46);
+    if (bilde) {
+      const topp = y - 3, f = _productImageFit(bilde.w, bilde.h, B.w, B.h);
+      try { doc.addImage(bilde.dataUrl, 'JPEG', _matLay.imgX + f.dx, topp + f.dy, f.w, f.h, 'vp245-' + imgKey, 'FAST'); } catch (e) {}
+      ty = topp + B.h / 2 + 1;   // grunnlinje = boksens midte + halv versalhøyde (8 pt ≈ 2 mm)
+    }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(30, 40, 60);
-    doc.text(String(artNo || '—'), col5[0], y);
-    doc.text(String(elNo || '—'), col5[1], y);
-    doc.text(String(name).substring(0, 46), col5[2], y);
-    doc.text(String(antall), col5[3], y);
-    doc.text(String(enhet || ''), col5[4], y);
-    if (areal) doc.text(String(areal), col5[5], y);
-    y += 5;
+    const navnX = bilde ? _matLay.nameXImg : _matLay.nameX;
+    if (_matLay.img) while (navn.length > 4 && doc.getTextWidth(navn) > _matLay.nameMaxX - navnX) navn = navn.slice(0, -1);
+    doc.text(String(artNo || '—'), col5[0], ty);
+    doc.text(String(elNo || '—'), col5[1], ty);
+    doc.text(navn, navnX, ty);
+    doc.text(String(antall), col5[3], ty);
+    doc.text(String(enhet || ''), col5[4], ty);
+    if (areal) doc.text(String(areal), col5[5], ty);
+    y += bilde ? B.h + 1.5 : 5;
   };
 
   // Aggregate all products
@@ -100528,7 +100549,8 @@ async function exportPDF(opts, lev) {
             isFoil ? String(e.foilM) : String(e.info.count),
             isFoil ? 'm' : 'stk',
             e.prod?.el_no, e.prod?.article_no,
-            isFoil ? _foilOrderAreaText(e.prod, e.foilM) : '');   // 175: B × bestilt lengde
+            isFoil ? _foilOrderAreaText(e.prod, e.foilM) : '',    // 175: B × bestilt lengde
+            _productImageKeyForProduct(e.prod));                  // 245
   };
   const _shownTypes = [];
   for (const g of _matGroups) {
@@ -100553,7 +100575,7 @@ async function exportPDF(opts, lev) {
         : [...list].sort((a, b) => (a.art_no || '').localeCompare(b.art_no || ''));
       for (const it of _sorted) {
         // 175: dekket areal (163, coversM2PerUnit) i egen kolonne — «60 | stk | 43,2 m²», ikke i Enhet.
-        _matRow(it.name, it.qty, it.unit || 'stk', it.el_no, it.art_no, _accCoversText(it.id, it.qty));
+        _matRow(it.name, it.qty, it.unit || 'stk', it.el_no, it.art_no, _accCoversText(it.id, it.qty), _productImageKeyForAccessory(it));
         if (it.rooms && it.rooms.length) {
           doc.setFontSize(7); doc.setTextColor(120, 130, 150);
           doc.text('Rom: ' + it.rooms.join(', '), col5[0] + 2, y); y += 4;
@@ -111648,6 +111670,340 @@ function _foilOrderQtyM(productId, accItems, drawn) {
 // Tilbehøret UTEN folieradene. PDF/XLSX grupperer tilbehøret på it.type ('foil'/'cable'/annet) og
 // ville ellers listet folien som «Tilbehør — annet» i tillegg til produktlinja.
 function _accessoryOnly(items) { return (items || []).filter(it => it && it.type !== 'foilProduct'); }
+
+// ═══ 245 · PRODUKTBILDER I MATERIALLISTA (PDF) (Kenneth 02.12.2026) ═════════════════════════════
+// Ett bilde per produktFAMILIE, ikke per artikkel. Filene ligger i produktbilder/ (400 px JPEG).
+// ÉN tabell: en ny familie = en ny rad her + en fil i mappa.
+//   type + family  varmeprodukt: kategoriens module_type OG familienavnet først i produktnavnet
+//   artNo          én bestemt artikkel (tilbehør har ingen produkttype — bare art.nr kan treffe,
+//                  så «FlexFoil tape/klemme/plastfolie/Kapton» får aldri foliebildet)
+// Bare Cenikas egne artikler: art.nr må begynne med CVA + siffer, og er leverandørnavnet satt, må
+// det være Cenika (supplier_id er tom på flere Cenika-produkter og kan ikke brukes alene).
+const PRODUCT_IMAGE_DIR = "produktbilder/";
+const PRODUCT_FAMILY_IMAGES = [
+  { key: "infloor",        file: "infloor.jpg",                 type: "cable", family: "InFloor"  },
+  { key: "ecomat",         file: "ecomat.jpg",                  type: "mat",   family: "EcoMat"   },
+  { key: "flexfoil",       file: "flexfoil.jpg",                type: "foil",  family: "FlexFoil" },
+  { key: "insnow-kabel",   file: "insnow-kabel.jpg",            type: "cable", family: "InSnow"   },
+  { key: "insnow-matte",   file: "insnow-300t-matte.jpg",       type: "mat",   family: "InSnow"   },
+  { key: "underlagsplate", file: "underlagsplate-cva54206.jpg", artNo: "CVA54206" },
+];
+// Bildeboksen i PDF-en (mm). fixedColumn: true = bildekolonnen gjelder ALLE rader i lista (navnene
+// står rett under hverandre); false = bare rader med bilde rykkes inn.
+const PRODUCT_IMAGE_BOX = { w: 14, h: 9, gap: 1.5, fixedColumn: true };
+// o = { artNo, name, family, type, supplier } → nøkkel i PRODUCT_FAMILY_IMAGES, eller null.
+function _productImageKey(o) {
+  const art = String((o && o.artNo) || "").trim().toUpperCase();
+  if (!/^CVA\d/.test(art)) return null;
+  if (o.supplier && !/cenika/i.test(String(o.supplier))) return null;
+  const navn = [o.name, o.family].filter(Boolean).map(s => String(s).trim());
+  for (const d of PRODUCT_FAMILY_IMAGES) {
+    if (d.artNo) { if (d.artNo === art) return d.key; continue; }
+    if (!o.type || o.type !== d.type || !navn.length) continue;
+    const re = new RegExp("^" + d.family + "(?![A-Za-z0-9])", "i");
+    if (navn.every(s => re.test(s))) return d.key;
+  }
+  return null;
+}
+function _productImageKeyForProduct(prod) {
+  if (!prod) return null;
+  const cat = PRODUCT_CATEGORIES.find(c => c.id === prod.category_id);
+  return _productImageKey({ artNo: prod.article_no, name: prod.name, family: prod.product_family,
+    type: cat ? cat.module_type : null, supplier: prod.supplier });
+}
+// Tilbehør (FOIL_/CABLE_ACCESSORIES, RKK): ingen type → bare art.nr-radene i tabellen kan treffe.
+function _productImageKeyForAccessory(it) {
+  return it ? _productImageKey({ artNo: it.art_no, name: it.name }) : null;
+}
+// Familiene prosjektet faktisk bruker (samme kilder som materiallista i exportPDF). En kilde som
+// mangler her, gir bare en rad uten bilde — aldri en feil.
+function _productImageKeysForProject(accItems) {
+  const keys = new Set();
+  const addP = pid => { const k = _productImageKeyForProduct(HEATING_PRODUCTS.find(p => p.id === pid)); if (k) keys.add(k); };
+  const trygt = f => { try { f(); } catch (e) {} };
+  trygt(() => { for (const s of (S.strips || []).concat(S.foilFree || [])) addP(s.productId); });
+  trygt(() => { for (const c of (S.cables || [])) addP(c.productId); });
+  trygt(() => { for (const m of (S.mats || [])) addP(m.productId); });
+  trygt(() => { for (const mp of (S.matPaths || [])) for (const seg of _matFreeCatalog(mp).segments) if (seg.product) addP(seg.product.id); });
+  trygt(() => { for (const pl of (S.plates || [])) addP(pl.productId); });
+  trygt(() => { for (const st of (S.stairs || [])) for (const r of _stairProductRows(st)) addP(r.productId); });
+  trygt(() => { for (const r of _foilManualRows(accItems, () => false)) addP(r.product.id); });
+  trygt(() => { for (const it of _accessoryOnly(accItems)) { const k = _productImageKeyForAccessory(it); if (k) keys.add(k); } });
+  return [...keys];
+}
+// Laster bildene FØR PDF-en bygges → { nøkkel: { dataUrl, w, h } }. Alt som feiler (uten nett, 404,
+// HTML i stedet for bilde, tidsfrist) utelates stille — PDF-en lages da uten det bildet.
+const _productImageCache = {};
+async function _productImagesPreload(keys, timeoutMs) {
+  const ut = {};
+  const en = async (key) => {
+    if (_productImageCache[key]) return _productImageCache[key];
+    const def = PRODUCT_FAMILY_IMAGES.find(d => d.key === key);
+    if (!def) return null;
+    const res = await fetch(new URL(PRODUCT_IMAGE_DIR + def.file, document.baseURI).href);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!/^image\//.test(blob.type || "")) return null;
+    const dataUrl = await new Promise((ok, feil) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = feil; fr.readAsDataURL(blob); });
+    const img = new Image(); img.src = dataUrl; await img.decode();
+    if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) return null;
+    return (_productImageCache[key] = { dataUrl, w: img.naturalWidth, h: img.naturalHeight });
+  };
+  const frist = new Promise(ok => setTimeout(() => ok(null), timeoutMs || 4000));
+  await Promise.all((keys || []).map(k => Promise.race([en(k).catch(() => null), frist]).then(v => { if (v) ut[k] = v; })));
+  return ut;
+}
+// Hele bildet inn i boksen (ingen beskjæring/strekking), sentrert → { w, h, dx, dy } i boksens enhet.
+function _productImageFit(iw, ih, boxW, boxH) {
+  const k = Math.min(boxW / iw, boxH / ih), w = iw * k, h = ih * k;
+  return { w, h, dx: (boxW - w) / 2, dy: (boxH - h) / 2 };
+}
+// Kolonnene i PDF-materiallista. Uten bilder: nøyaktig som før 245 (navn 46 tegn fra M+44).
+// Med bilder: Lev.art.nr 24 → 20 mm og El.nr 20 → 17 mm, bildet står i M+37, og navnet får
+// 74 mm (før ca. 70 mm brukt av 46 tegn) — navnet kortes altså ikke mer enn før.
+function _productImageMatLayout(M, harBilder) {
+  if (!harBilder) return { cols: [M, M + 24, M + 44, M + 128, M + 144, M + 160], img: false, imgX: M + 44, nameX: M + 44, nameXImg: M + 44, nameMaxX: M + 126.5 };
+  const B = PRODUCT_IMAGE_BOX, x = M + 37, inn = x + B.w + B.gap;
+  return { cols: [M, M + 20, x, M + 128, M + 144, M + 160], img: true, imgX: x,
+    nameX: B.fixedColumn ? inn : x, nameXImg: inn, nameMaxX: M + 126.5 };
+}
+// 245-regresjon: koblingen (seks familier, tilbehør, andre leverandører), boksen, og PDF-en med og
+// uten bilder. Bildene i PDF-delen er små lerretsbilder servert av en fetch-stubb (testen avhenger
+// ikke av nettet); til slutt hentes de seks ekte filene fra tjeneren.
+async function _productImagesRegressionTest245() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got });
+  const saved = {
+    rooms: S.rooms, strips: S.strips, foilFree: S.foilFree, cables: S.cables, mats: S.mats,
+    matPaths: S.matPaths, plates: S.plates, aluboard: S.aluboard, zones: S.zones, hindrings: S.hindrings,
+    stairs: S.stairs, floors: S.floors, project: S.project, counters: { ...S.counters },
+    activeFloorId: S.ui.activeFloorId, activePartId: S.ui.activePartId,
+    prods: HEATING_PRODUCTS.slice(), cats: PRODUCT_CATEGORIES.slice(),
+    autoSave: window._performAutoSave, sched: window._scheduleAutoSave, toast: window._showToast,
+    modal: window.showAccessoriesModal, branding: window._pdfBranding, alert: window.alert,
+    jsPDF: window.jspdf && window.jspdf.jsPDF, fetch: window.fetch, cache: { ..._productImageCache },
+    fixed: PRODUCT_IMAGE_BOX.fixedColumn,
+  };
+  const tomCache = () => { for (const k of Object.keys(_productImageCache)) delete _productImageCache[k]; };
+  const gjenopprett = () => {
+    Object.assign(S, { rooms: saved.rooms, strips: saved.strips, foilFree: saved.foilFree,
+      cables: saved.cables, mats: saved.mats, matPaths: saved.matPaths, plates: saved.plates,
+      aluboard: saved.aluboard, zones: saved.zones, hindrings: saved.hindrings, stairs: saved.stairs,
+      floors: saved.floors, project: saved.project });
+    Object.assign(S.counters, saved.counters);
+    S.ui.activeFloorId = saved.activeFloorId; S.ui.activePartId = saved.activePartId;
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(...saved.prods);
+    PRODUCT_CATEGORIES.length = 0; PRODUCT_CATEGORIES.push(...saved.cats);
+    window._performAutoSave = saved.autoSave; window._scheduleAutoSave = saved.sched;
+    window._showToast = saved.toast; window.showAccessoriesModal = saved.modal;
+    window._pdfBranding = saved.branding; window.alert = saved.alert; window.fetch = saved.fetch;
+    if (window.jspdf) window.jspdf.jsPDF = saved.jsPDF;
+    tomCache(); Object.assign(_productImageCache, saved.cache);
+    PRODUCT_IMAGE_BOX.fixedColumn = saved.fixed;
+    _invalidateStripCache();
+    if (typeof _rebuildActiveFloorRoomIds === "function") _rebuildActiveFloorRoomIds();
+    _invalidateCableCache && _invalidateCableCache();
+    try { renderSidebar(); updateCtxBar(); render(); } catch (e) {}
+  };
+  try {
+    const meldinger = [];
+    window._performAutoSave = () => Promise.resolve();
+    window._scheduleAutoSave = () => {};
+    window._showToast = (m) => { meldinger.push(String(m)); };
+    window.alert = (m) => { meldinger.push(String(m)); };
+    window._pdfBranding = () => Promise.resolve(null);
+    const ekteKatalog = saved.prods.slice(), ekteKat = saved.cats.slice();
+    // ── Fikstur: katalog ───────────────────────────────────────────────────────────────────
+    const CF = { id: 9900, module_type: "foil", name: "TESTFOLIE" }, CK = { id: 9901, module_type: "cable", name: "TESTKABEL" },
+      CM = { id: 9902, module_type: "mat", name: "TESTMATTE" };
+    let nid = 998000;
+    const P = (cat, name, art, fam, sup, mer) => ({ id: ++nid, category_id: cat.id, active: true, name, article_no: art,
+      el_no: String(1000000 + nid % 1000), product_family: fam, supplier: sup === undefined ? "Cenika AS" : sup, ...(mer || {}) });
+    const KA = P(CK, "InFloor 10T 100W 10m", "CVA10070", "InFloor 10T", undefined, { watt_per_m: 10, cable_length_m: 10 }),
+      KB = P(CK, "InFloor 17T 120W 7m", "CVA10090", "InFloor 17T", undefined, { watt_per_m: 17, cable_length_m: 7 }),
+      FA = P(CF, "FlexFoil B=60cm", "CVA55003", "FlexFoil 60W", undefined, { width_mm: 590, netto_width_mm: 590, watt_per_m2: 60 }),
+      FB = P(CF, "FlexFoil B=40cm", "CVA55001", "FlexFoil 60W", undefined, { width_mm: 390, netto_width_mm: 390, watt_per_m2: 60 }),
+      MA = P(CM, "EcoMat 100T 0.5×2m", "CVA10120", "EcoMat 100T"),
+      SK = P(CK, "InSnow 30T 150W 5m", "CVA10300", "InSnow 30T"),
+      SM = P(CM, "InSnow 300T 0,5×2m 300W", "CVA10600", "InSnow 300T"),
+      X1 = P(CF, "FlexFoil B=60cm", "XY55003", "FlexFoil 60W", "Annen AS"),
+      X2 = P(CK, "InFloor 10T kopi 50m", "CVA99999", "InFloor 10T", "Varmecomfort", { watt_per_m: 10, cable_length_m: 50 }),
+      X3 = P(CK, "FLXHEAT 3mm 8W/m 80W 10.0m", "1006049", "FLXHEAT 8W/m", "Varmecomfort"),
+      X4 = P(CK, "FlexFoil tilførselskabel", "CVA77777", "", undefined),
+      X5 = P(CK, "InFloorPlus 5", "CVA88888", "", undefined),
+      X6 = P(CM, "IceFix 20W Ready 2 m", "CVA10260", "IceFix 20W"),
+      X7 = P(CF, "FlexFoil B=60cm", "", "FlexFoil 60W", "");
+    PRODUCT_CATEGORIES.length = 0; PRODUCT_CATEGORIES.push(CF, CK, CM);
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(KA, KB, FA, FB, MA, SK, SM, X1, X2, X3, X4, X5, X6, X7);
+    const kp = p => _productImageKeyForProduct(p), ka = it => _productImageKeyForAccessory(it);
+
+    // ── 1. Koblingen: seks familier ────────────────────────────────────────────────────────
+    check("tabellen har seks rader med hver sin fil", 6, PRODUCT_FAMILY_IMAGES.length === 6 && new Set(PRODUCT_FAMILY_IMAGES.map(d => d.file)).size === 6 && new Set(PRODUCT_FAMILY_IMAGES.map(d => d.key)).size === 6, PRODUCT_FAMILY_IMAGES.map(d => d.file).join(","));
+    const fil = k => (PRODUCT_FAMILY_IMAGES.find(d => d.key === k) || {}).file || null;
+    const fam = [[KA, "infloor.jpg"], [KB, "infloor.jpg"], [MA, "ecomat.jpg"], [FA, "flexfoil.jpg"], [FB, "flexfoil.jpg"], [SK, "insnow-kabel.jpg"], [SM, "insnow-300t-matte.jpg"]];
+    for (const [p, f] of fam) check("kobling: " + p.name + " → " + f, f, fil(kp(p)) === f, fil(kp(p)));
+    const plate = FOIL_ACCESSORIES.find(a => a.art_no === "CVA54206");
+    check("kobling: underlagsplata (CVA54206) → underlagsplate-cva54206.jpg", "underlagsplate-cva54206.jpg", !!plate && fil(ka(plate)) === "underlagsplate-cva54206.jpg", plate && fil(ka(plate)));
+    check("InSnow: kabel og matte får hvert sitt bilde", true, kp(SK) !== kp(SM) && !!kp(SK) && !!kp(SM), kp(SK) + "/" + kp(SM));
+
+    // ── 2. Tilbehør med «FlexFoil» i navnet får ikke bilde ─────────────────────────────────
+    const tilb = FOIL_ACCESSORIES.concat(RKK_PRODUCTS, CABLE_ACCESSORIES);
+    const medBilde = tilb.filter(a => ka(a)).map(a => a.id);
+    check("av alt tilbehør (folie, RKK, kabel) får BARE underlagsplata bilde", "underlagsplater", medBilde.join(",") === "underlagsplater", medBilde.join(","));
+    for (const ord of ["tape", "klemme", "Plastfolie", "Kapton"]) {
+      const treff = FOIL_ACCESSORIES.filter(a => new RegExp(ord, "i").test(a.name));
+      check("FlexFoil-tilbehør «" + ord + "» (" + treff.length + " stk) får ikke bilde", "ingen", treff.length > 0 && treff.every(a => /FlexFoil/.test(a.name) && ka(a) === null), treff.map(a => a.name + "=" + ka(a)).join(" | "));
+    }
+    // Tilbehør kan aldri treffe en familierad, selv med type-løst FlexFoil-navn og CVA-nummer.
+    check("tilbehør «FlexFoil B=60cm» med CVA-nr, uten produkttype → ikke bilde", null, ka({ name: "FlexFoil B=60cm", art_no: "CVA55003" }) === null, ka({ name: "FlexFoil B=60cm", art_no: "CVA55003" }));
+
+    // ── 3. Andre leverandører og nesten-treff ──────────────────────────────────────────────
+    check("annen leverandør, samme navn, eget art.nr (XY55003) → ikke bilde", null, kp(X1) === null, kp(X1));
+    check("annen leverandør (Varmecomfort) med CVA-nummer og InFloor-navn → ikke bilde", null, kp(X2) === null, kp(X2));
+    check("Varmecomfort FLXHEAT → ikke bilde", null, kp(X3) === null, kp(X3));
+    check("Cenika-KABEL som heter «FlexFoil …» → ikke foliebildet (typen må stemme)", null, kp(X4) === null, kp(X4));
+    check("«InFloorPlus» er ikke InFloor (helt ord)", null, kp(X5) === null, kp(X5));
+    check("Cenika-familie uten bilde (IceFix) → ikke bilde", null, kp(X6) === null, kp(X6));
+    check("FlexFoil-navn uten art.nr og uten leverandør → ikke bilde", null, kp(X7) === null, kp(X7));
+    check("ukjent produkt / null → ikke bilde", null, kp(null) === null && kp({ id: 1, name: "FlexFoil", article_no: "CVA1", category_id: -1 }) === null, null);
+    // Den ekte katalogen (når den er lastet): ingen ikke-Cenika-rad får bilde, og hver Cenika-familie går ett sted.
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(...ekteKatalog); PRODUCT_CATEGORIES.length = 0; PRODUCT_CATEGORIES.push(...ekteKat);
+    const andre = ekteKatalog.filter(p => !/cenika/i.test(p.supplier || "") && kp(p));
+    check("ekte katalog (" + ekteKatalog.length + " produkter): ingen fra annen leverandør får bilde", 0, andre.length === 0, andre.map(p => p.name).slice(0, 5).join(" | "));
+    const perFam = {};
+    for (const p of ekteKatalog) { const f = String(p.product_family || "").split(" ")[0] + "/" + _productModuleType(p.id); (perFam[f] = perFam[f] || new Set()).add(kp(p)); }
+    const delt = Object.entries(perFam).filter(([, s]) => s.size > 1).map(([f]) => f);
+    check("ekte katalog: alle artikler i samme familie + type får samme svar", "", delt.length === 0, delt.join(","));
+    const fasitEkte = { "InFloor/cable": "infloor", "EcoMat/mat": "ecomat", "FlexFoil/foil": "flexfoil", "InSnow/cable": "insnow-kabel", "InSnow/mat": "insnow-matte" };
+    const feilEkte = Object.entries(perFam).filter(([f, s]) => (fasitEkte[f] || null) !== [...s][0]).map(([f, s]) => f + "=" + [...s][0]);
+    check("ekte katalog: de fem varmefamiliene treffer, alle andre familier er uten bilde", "", feilEkte.length === 0, feilEkte.join(",") + " · familier: " + Object.keys(perFam).join(","));
+    PRODUCT_CATEGORIES.length = 0; PRODUCT_CATEGORIES.push(CF, CK, CM);
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(KA, KB, FA, FB, MA, SK, SM, X1, X2, X3, X4, X5, X6, X7);
+
+    // ── 4. Boksen: hele bildet, sentrert, begge ytterformene ───────────────────────────────
+    const B = PRODUCT_IMAGE_BOX, nær = (a, b) => Math.abs(a - b) < 0.01;
+    check("boksen er 14 × 9 mm", "14x9", B.w === 14 && B.h === 9, B.w + "x" + B.h);
+    for (const [iw, ih] of [[1200, 342], [1200, 936], [400, 114], [400, 312], [100, 300]]) {
+      const f = _productImageFit(iw, ih, B.w, B.h);
+      check("bilde " + iw + "×" + ih + ": innenfor boksen, uten strekk, sentrert, fyller én retning", true,
+        f.w <= B.w + 1e-9 && f.h <= B.h + 1e-9 && nær(f.w / f.h, iw / ih) && nær(f.dx, (B.w - f.w) / 2) && nær(f.dy, (B.h - f.h) / 2) && (nær(f.w, B.w) || nær(f.h, B.h)),
+        JSON.stringify(f));
+    }
+
+    // ── 5. PDF-en ──────────────────────────────────────────────────────────────────────────
+    const rect = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+    const mkRoom = (id, navn, pts) => ({ id, floorId: null, partId: null, name: navn, points: pts, walls: compWalls(pts), area: Math.abs(compArea(pts)), dims: [] });
+    const RA = 992451, RB = 992452;
+    S.rooms = [mkRoom(RA, "Stue", rect(0, 0, 500, 400)), mkRoom(RB, "Bad", rect(600, 0, 400, 300))];
+    S.mats = []; S.matPaths = []; S.plates = []; S.aluboard = []; S.foilFree = []; S.zones = []; S.hindrings = []; S.stairs = []; S.floors = [];
+    S.ui.activeFloorId = null; S.ui.activePartId = null;
+    S.project = { name: "PRODUKTBILDE-TEST", parts: [], revision: 0, createdAt: Date.now() };
+    const strip = (id, p, pos) => ({ id, roomId: RA, productId: p.id, direction: "v", pos_cm: pos, start_cm: 5, length_cm: 390 });
+    const fullt = () => {
+      S.strips = [strip(1, FA, 40), strip(2, FA, 110), strip(3, FB, 170)];
+      S.cables = [{ id: 1, roomId: RB, productId: KA.id, totalLength_cm: 1000 }, { id: 2, roomId: RB, productId: KB.id, totalLength_cm: 700 }, { id: 3, roomId: RB, productId: X2.id, totalLength_cm: 5000 }];
+      _invalidateStripCache(); _invalidateCableCache && _invalidateCableCache();
+    };
+    fullt();
+    const acc = id => { const a = FOIL_ACCESSORIES.find(x => x.id === id); return { id: a.id, name: a.name, art_no: a.art_no, el_no: a.el_no, qty: 3, unit: a.unit, type: "foil" }; };
+    const ITEMS = ["underlagsplater", "plast_over", "tilkoblingsklemmer", "kapton_disc", "lerretstape"].map(acc);
+    // Små bilder med ulik form per fil (bredt som InSnow, høyt som underlagsplata).
+    const blobs = {};
+    for (const [i, d] of PRODUCT_FAMILY_IMAGES.entries()) {
+      const c = document.createElement("canvas"); c.width = 120; c.height = [34, 60, 66, 34, 35, 94][i] || 50;
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+      x.fillStyle = "hsl(" + i * 55 + ",70%,45%)"; x.fillRect(8 + i, 6, 90, c.height - 12);
+      blobs[d.file] = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.8));
+    }
+    let modus = "ok"; const hentet = [];
+    window.fetch = function (u, ...r) {
+      const s = String(u && u.url ? u.url : u);
+      if (!s.includes(PRODUCT_IMAGE_DIR)) return saved.fetch.call(window, u, ...r);
+      const f = s.split("/").pop(); hentet.push(f);
+      if (modus === "ok") return Promise.resolve(new Response(blobs[f], { status: 200, headers: { "Content-Type": "image/jpeg" } }));
+      if (modus === "404") return Promise.resolve(new Response("Not found", { status: 404 }));
+      if (modus === "html") return Promise.resolve(new Response("<!DOCTYPE html><html></html>", { status: 200, headers: { "Content-Type": "text/html" } }));
+      if (modus === "henger") return new Promise(() => {});
+      return Promise.reject(new TypeError("Failed to fetch"));
+    };
+    const harPdf = !!(window.jspdf && saved.jsPDF);
+    const pdf = async (items, valg) => {
+      const ut = { t: [], b: [], n: null, bytes: 0, feil: null };
+      hentet.length = 0; meldinger.length = 0;
+      window.showAccessoriesModal = () => Promise.resolve({ items });
+      const Ekte = saved.jsPDF;
+      window.jspdf.jsPDF = function (...a) {
+        const d = new Ekte(...a), t0 = d.text.bind(d), b0 = d.addImage.bind(d);
+        d.text = function (t, x, y, ...r) { if (typeof t === "string") ut.t.push({ t, x, y }); return t0(t, x, y, ...r); };
+        d.addImage = function (data, fmt, x, y, w, h, alias, ...r) { ut.b.push({ x, y, w, h, alias }); return b0(data, fmt, x, y, w, h, alias, ...r); };
+        d.save = function () { const s = d.output(); ut.bytes = s.length; ut.n = (s.match(/\/Subtype\s*\/Image/g) || []).length; return d; };
+        return d;
+      };
+      try {
+        await exportPDF({ cover: false, summary: false, rooms: [], stairs: [], roomTable: false, stairTable: false,
+          materialList: true, pricing: false, discount: 0, showDGDB: false, docs: false, signature: false, freeText: "", ...(valg || {}) });
+      } catch (e) { ut.feil = String((e && e.message) || e); }
+      finally { window.showAccessoriesModal = saved.modal; window.jspdf.jsPDF = saved.jsPDF; }
+      // «m²» deles av _pdfSuperscriptPatch («… (39 m» + hevet 2) — da er teksten fram til ² raden.
+      const finn = navn => ut.t.find(q => q.t === navn || (navn.includes("²") && q.t === navn.split("²")[0]));
+      ut.x = navn => { const r = finn(navn); return r ? r.x : null; };
+      ut.y = navn => { const r = finn(navn); return r ? r.y : null; };
+      // «Legg inn initialer i profilen» kommer fra filnavnet (uten innlogging) og har ikke med bildene å gjøre.
+      ut.meld = meldinger.filter(m => !/initialer/i.test(m)).join("|");
+      return ut;
+    };
+    if (!harPdf) check("jsPDF er lastet", true, false, "ingen jsPDF");
+    else {
+      const plateNavn = ITEMS[0].name, langt = ITEMS[1].name, alleNavn = [FA.name, FB.name, KA.name, KB.name, X2.name].concat(ITEMS.map(i => i.name));
+      // 5a. Med bilder: tre familier (FlexFoil, InFloor, underlagsplate), fem rader med bilde.
+      tomCache(); modus = "ok";
+      let r = await pdf(ITEMS);
+      check("med bilder: PDF lages uten feil og uten melding", "", r.feil === null && r.meld === "", r.feil + " " + r.meld);
+      check("hentet akkurat prosjektets tre familier (ikke alle seks)", "flexfoil.jpg,infloor.jpg,underlagsplate-cva54206.jpg", hentet.slice().sort().join(",") === "flexfoil.jpg,infloor.jpg,underlagsplate-cva54206.jpg", hentet.join(","));
+      check("fem rader har bilde (2 folie, 2 InFloor, plata)", 5, r.b.length === 5, r.b.length);
+      check("bilder LAGT INN i PDF-en = antall familier (3), ikke antall rader (5)", 3, r.n === 3 && new Set(r.b.map(b => b.alias)).size === 3, r.n + " i fila, alias: " + [...new Set(r.b.map(b => b.alias))].join(","));
+      check("alle navn står i samme kolonne (x = 67,5), også rader uten bilde", 67.5, alleNavn.every(n => nær(r.x(n), 67.5)), alleNavn.map(n => r.x(n)).join(","));
+      check("ingen navn er kortet (lengste: «" + langt + "»)", true, alleNavn.every(n => r.x(n) !== null), alleNavn.filter(n => r.x(n) === null).join("|"));
+      const hode = n => r.x(n);
+      check("kolonnene: Lev.art.nr 15, El.nr 35, Produkt 52, Antall 143, Enhet 159, Areal 175", "15,35,52,143,159,175", ["Lev.art.nr", "El.nr", "Produkt", "Antall", "Enhet", "Areal"].map(hode).join(",") === "15,35,52,143,159,175", ["Lev.art.nr", "El.nr", "Produkt", "Antall", "Enhet", "Areal"].map(hode).join(","));
+      check("alle bilder ligger inne i boksen 14 × 9 mm fra x = 52", true, r.b.every(b => b.x >= 52 - 1e-6 && b.x + b.w <= 66 + 1e-6 && b.h <= 9 + 1e-6 && (nær(b.w, 14) || nær(b.h, 9))), JSON.stringify(r.b));
+      const radMed = [FA.name, FB.name, KA.name, KB.name, plateNavn];
+      check("teksten står midt på bildet i høyden (grunnlinje = bildets midte + 1 mm)", true, radMed.every((n, i) => nær(r.y(n), r.b[i].y + r.b[i].h / 2 + 1)), radMed.map((n, i) => (r.y(n) - r.b[i].y - r.b[i].h / 2).toFixed(2)).join(","));
+      check("rad med bilde er 10,5 mm høy, rad uten 5 mm", "10.5/5", nær(r.y(KB.name) - r.y(KA.name), 10.5) && nær(r.y(ITEMS[3].name) - r.y(ITEMS[2].name), 5), (r.y(KB.name) - r.y(KA.name)).toFixed(2) + "/" + (r.y(ITEMS[3].name) - r.y(ITEMS[2].name)).toFixed(2));
+      check("annen leverandørs kabel og FlexFoil-tilbehøret har ingen bilde på raden", true, [X2.name].concat(ITEMS.slice(1).map(i => i.name)).every(n => !r.b.some(b => Math.abs(b.y + b.h / 2 + 1 - r.y(n)) < 2)), null);
+      const bytesMed = r.bytes;
+      // 5b. Bildene kan ikke lastes — fire måter. PDF-en skal bli som før 245.
+      for (const m of ["nett", "404", "html", "henger"]) {
+        tomCache(); modus = m;
+        r = await pdf(ITEMS);
+        check("uten bilder (" + m + "): PDF uten feil, uten melding, ingen bilder, gamle kolonner (El.nr 39, navn 59)", "0/0/39/59",
+          r.feil === null && r.meld === "" && r.b.length === 0 && r.n === 0 && nær(r.x("El.nr"), 39) && alleNavn.every(n => nær(r.x(n), 59)) && hentet.length === 3,
+          [r.feil, r.meld, r.b.length, r.n, r.x("El.nr"), alleNavn.map(n => r.x(n)).join(","), hentet.length].join(" / "));
+      }
+      check("PDF-en vokser lite: med 3 bilder " + bytesMed + " byte mot " + r.bytes + " uten", "< 40 kB", bytesMed - r.bytes > 0 && bytesMed - r.bytes < 40000, bytesMed - r.bytes);
+      // 5c. Prosjekt uten noen familie med bilde: ingen henting, lista som før.
+      tomCache(); modus = "ok"; S.strips = []; S.cables = [{ id: 3, roomId: RB, productId: X2.id, totalLength_cm: 5000 }];
+      _invalidateStripCache(); _invalidateCableCache && _invalidateCableCache();
+      r = await pdf([acc("lerretstape")]);
+      check("prosjekt uten bildefamilier: ingenting hentes, ingen bildekolonne", "0/0/59", r.feil === null && hentet.length === 0 && r.b.length === 0 && nær(r.x(X2.name), 59), hentet.length + "/" + r.b.length + "/" + r.x(X2.name));
+      // 5d. Materiallista ikke valgt: ingenting hentes.
+      fullt();
+      r = await pdf(ITEMS, { materialList: false, cover: true });
+      check("uten materialliste i PDF-en hentes ingen bilder", 0, r.feil === null && hentet.length === 0 && r.b.length === 0, hentet.length + "/" + r.b.length);
+      // 5e. Variant: bildekolonnen bare på rader med bilde (fixedColumn: false).
+      PRODUCT_IMAGE_BOX.fixedColumn = false; tomCache();
+      r = await pdf(ITEMS);
+      check("fixedColumn av: navn med bilde på 67,5, navn uten bilde på 52", "67.5/52", nær(r.x(KA.name), 67.5) && nær(r.x(X2.name), 52) && nær(r.x(ITEMS[2].name), 52), r.x(KA.name) + "/" + r.x(X2.name));
+      PRODUCT_IMAGE_BOX.fixedColumn = saved.fixed;
+    }
+    // ── 6. De ekte filene på tjeneren ──────────────────────────────────────────────────────
+    window.fetch = saved.fetch; tomCache();
+    const ekte = await _productImagesPreload(PRODUCT_FAMILY_IMAGES.map(d => d.key), 8000);
+    const mangler = PRODUCT_FAMILY_IMAGES.filter(d => !(ekte[d.key] && ekte[d.key].w === 400 && ekte[d.key].dataUrl.length < 45000)).map(d => d.file);
+    check("de seks filene i produktbilder/ lastes fra tjeneren: JPEG, 400 px brede, under 33 kB", "", mangler.length === 0, mangler.join(",") + " · " + Object.entries(ekte).map(([k, v]) => k + " " + v.w + "×" + v.h + " " + Math.round(v.dataUrl.length * 0.75 / 1024) + " kB").join(", "));
+  } finally { gjenopprett(); }
+  return { ok: results.every(r => r.ok), results };
+}
 
 // ═══ 244 (Fredrik via Kenneth 27.11.2026): foliebredder lagt til MANUELT i tilbehørsdialogen ════
 // «Kunden vil ha en rull 20 cm i tillegg, eller en bredde som ikke er tegnet.» En manuell rad er en
