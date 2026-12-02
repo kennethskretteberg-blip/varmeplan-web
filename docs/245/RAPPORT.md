@@ -1,6 +1,6 @@
 # 245 – Små produktbilder i materiallista (PDF)
 
-02.12.2026 · `main` · commit `HASH245` · ikke pushet · ingen SQL
+02.12.2026 · `main` · commit `2fa22f9` · ikke pushet · ingen SQL
 
 ## Hva som er endret
 
