@@ -2009,7 +2009,7 @@ body.kunde-maal #minimap-widget{display:none !important}
             <option value="">Alle statuser</option>
             <option value="godkjent">Godkjent</option>
             <option value="avvik">Avvik</option>
-            <option value="venter">Venter</option>
+            <option value="venter">Under arbeid</option>
           </select>
           <!-- 049: avvik fra prosjekteringen (produkt byttet på beviset) — eget filter, ikke en status -->
           <select class="dash-filter-select" id="portal-filter-design" onchange="_portalApplyAndRender()">
@@ -109707,10 +109707,45 @@ function _portalDesignLine(p) {
   if (!(p.deviates_from_design === true && p.designed_product_id != null)) return '';
   return `<div style="font-size:12px;color:#e6a01e;margin:2px 0 6px">Prosjektert: ${_esc(_portalDesignedName(p.designed_product_id))} · Montert: ${_esc(p.product_name || '—')}</div>`;
 }
+// 246: montørappen sender beviset som UTKAST mens arbeidet pågår (målingene skal ikke bare ligge på
+// telefonen). Et utkast er ikke et ferdig bevis: det heter «Under arbeid», også når en måling er
+// utenfor (montøren kan måle på nytt), og det teller ikke som arkivert. Bare status 'signed' er ferdig.
+function _portalIsDraft(cert) { return !cert || cert.status !== 'signed'; }
 function _portalStatus(cert) {
+  if (_portalIsDraft(cert)) return { key:'venter', label:'Under arbeid', color:'background:rgba(230,160,30,.16);color:#e6a01e' };
   if (_portalDeviation(cert)) return { key:'avvik', label:'Avvik', color:'background:rgba(229,72,77,.16);color:#e5484d' };
-  if (cert.status === 'signed') return { key:'godkjent', label:'Godkjent', color:'background:rgba(40,180,110,.16);color:#28b46e' };
-  return { key:'venter', label:'Venter', color:'background:rgba(230,160,30,.16);color:#e6a01e' };
+  return { key:'godkjent', label:'Godkjent', color:'background:rgba(40,180,110,.16);color:#28b46e' };
+}
+// Regresjon 246 (konsoll / docs/168/cdp/rtests.mjs). Rene funksjoner, ingen database.
+function _portalDraftRegressionTest() {
+  const out = [];
+  const check = (name, ok, got) => out.push({ name, ok: !!ok, got });
+  const prod = (ok) => ({ product_name: 'InFloor 17T 600 W', measurements: [{ stage: 1, ok }] });
+  const now = new Date().toISOString();
+  const utkast = { id: 'u', status: 'draft', created_at: now, certificate_products: [prod(true)] };
+  const utkastAvvik = { id: 'ua', status: 'draft', created_at: now, certificate_products: [prod(false)] };
+  const signert = { id: 's', status: 'signed', created_at: now, certificate_products: [prod(true)] };
+  const signertAvvik = { id: 'sa', status: 'signed', created_at: now, certificate_products: [prod(false)] };
+  check('utkast → «Under arbeid»', _portalStatus(utkast).label === 'Under arbeid', _portalStatus(utkast));
+  check('utkast med måling utenfor → fortsatt «Under arbeid», ikke «Avvik»', _portalStatus(utkastAvvik).key === 'venter', _portalStatus(utkastAvvik));
+  check('utkast er aldri «Godkjent»', _portalStatus(utkast).key !== 'godkjent' && _portalStatus(utkastAvvik).key !== 'godkjent', null);
+  check('uten status → regnes som utkast', _portalStatus({ certificate_products: [] }).key === 'venter', null);
+  check('signert → «Godkjent»', _portalStatus(signert).key === 'godkjent', _portalStatus(signert));
+  check('signert med måleavvik → «Avvik»', _portalStatus(signertAvvik).key === 'avvik', _portalStatus(signertAvvik));
+  const k = _portalKpiCounts([utkast, utkastAvvik, signert, signertAvvik]);
+  check('«Totalt arkivert» teller bare signerte', k.archived === 2, k);
+  check('«Med måleavvik» teller bare signerte', k.withDev === 1, k);
+  check('utkast telles for seg', k.drafts === 2, k);
+  const prev = { stats: document.getElementById('portal-stats')?.innerHTML };
+  const el = document.getElementById('portal-stats');
+  if (el) {
+    _portalRenderStats([utkast, utkastAvvik, signert, signertAvvik]);
+    check('KPI-raden sier «2 under arbeid»', /2 under arbeid/.test(el.textContent), el.textContent.slice(0, 120));
+    el.innerHTML = prev.stats;
+  }
+  const opt = document.querySelector('#portal-filter-status option[value="venter"]');
+  check('filteret heter «Under arbeid»', opt && opt.textContent.trim() === 'Under arbeid', opt && opt.textContent);
+  return out;
 }
 function _portalPill(s) { return `<span class="doc-pill" style="${s.color}">${s.label}</span>`; }
 
@@ -109762,19 +109797,31 @@ function _portalApplyAndRender() {
   }).join('');
 }
 
+// 246: tallene i KPI-raden. Bare signerte bevis er arkivert; utkast telles for seg.
+function _portalKpiCounts(certs) {
+  certs = certs || [];
+  const signed = certs.filter(c => !_portalIsDraft(c));
+  const now = new Date();
+  return {
+    archived: signed.length,
+    drafts: certs.length - signed.length,
+    thisMonth: signed.filter(c => { const d = new Date(c.created_at); return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth(); }).length,
+    withDev: signed.filter(_portalDeviation).length,
+  };
+}
+
 function _portalRenderStats(certs) {
   const el = document.getElementById('portal-stats');
   if (!el) return;
-  const now = new Date();
-  const thisMonth = certs.filter(c => { const d = new Date(c.created_at); return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth(); }).length;
-  const withDev = certs.filter(_portalDeviation).length;
+  // 246: utkast fra montørappen er ikke arkiverte bevis — de telles for seg.
+  const { archived, thisMonth, withDev, drafts } = _portalKpiCounts(certs);
   const firms = new Set(certs.map(c => c.installer_company).filter(Boolean)).size;
   const stat = (val, lbl, sub) => `<div class="dash-stat"><div class="dash-stat-num">${val}</div><div class="dash-stat-label">${lbl}</div>${sub?`<div style="font-size:12px;color:var(--dim);margin-top:2px">${sub}</div>`:''}</div>`;
   // 049: andel bevis der montert produkt avviker fra prosjektert. Alltid på alle bevis i
   // portalen (som de andre KPI-ene), ikke på det filtrerte utvalget.
   const ds = _portalDesignShare(certs);
   el.innerHTML =
-    stat(certs.length, 'Totalt arkivert', '') +
+    stat(archived, 'Totalt arkivert', drafts ? `${drafts} under arbeid` : '') +
     stat(thisMonth, 'Denne måneden', '') +
     stat(withDev, 'Med måleavvik', withDev ? 'Krever oppfølging' : '') +
     stat(ds ? ds.pct + ' %' : '—', 'Avvik fra prosjektering', ds ? `${ds.n} av ${ds.total} bevis` : (certs.length ? 'Ikke registrert ennå' : '')) +
@@ -109839,8 +109886,10 @@ async function _portalDetail(certId) {
       <div style="font-size:13px;font-weight:600;color:var(--fg);margin:14px 0 8px">Fotodokumentasjon (${photos.length})</div>
       <div id="portal-photos" style="display:flex;gap:8px;flex-wrap:wrap">${photos.length ? '<span style="color:var(--dim);font-size:12px">Laster bilder…</span>' : '<span style="color:var(--dim);font-size:12px">Ingen foto.</span>'}</div>
       <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
-        <button class="dash-create-btn" onclick="_portalOpenPdf('${cert.id}')" style="flex:0;white-space:nowrap">Åpne PDF</button>
-        <button class="doc-btn" style="flex:0;padding:10px 18px;white-space:nowrap" onclick="_claimOpen('${cert.id}','phone','portal')">⚠ Registrer telefonsak</button>
+        ${_portalIsDraft(cert)
+          ? '<div style="flex:1 1 100%;font-size:13px;color:#e6a01e">Under arbeid — montøren har ikke signert ennå. PDF lages ved signering.</div>'
+          : `<button class="dash-create-btn" onclick="_portalOpenPdf('${cert.id}')" style="flex:0;white-space:nowrap">Åpne PDF</button>
+        <button class="doc-btn" style="flex:0;padding:10px 18px;white-space:nowrap" onclick="_claimOpen('${cert.id}','phone','portal')">⚠ Registrer telefonsak</button>`}
         <button class="doc-btn" style="flex:0;padding:10px 18px" onclick="_portalCloseDetail()">Lukk</button>
       </div>
     </div>
