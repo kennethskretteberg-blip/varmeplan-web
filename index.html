@@ -105326,6 +105326,36 @@ async function _personvernRegressionTest251() {
     check('C7: utkastet er ikke åpent for søkemotorer', merker === 0 || !!doc.querySelector('meta[name="robots"][content*="noindex"]'));
     check('C8: kontaktadressen er post@varmeplan.no', /post@varmeplan\.no/.test(txt));
     check('C9: lenke tilbake til varmeplan.no', !!doc.querySelector('a[href="/"]'));
+    // D — 257: tjenestene nettsiden henter fra står i tabellen, og regionene er satt
+    const rad = {};
+    doc.querySelectorAll('.tabell tbody tr').forEach(tr => { const td = tr.querySelectorAll('td'); if (td.length === 3) rad[td[0].textContent.trim()] = { hva: td[1].textContent.trim(), hvor: td[2].textContent.trim(), merke: !!td[2].querySelector('.kontroller') }; });
+    const har = (navn, hvor) => !!rad[navn] && rad[navn].hvor === hvor && !rad[navn].merke;
+    check('D1: Google Fonts står i tabellen (Google (USA))', har('Google Fonts', 'Google (USA)') && /IP-adressen/.test(rad['Google Fonts'].hva), JSON.stringify(rad['Google Fonts']));
+    check('D2: jsDelivr / unpkg står i tabellen (Globalt nettverk)', har('jsDelivr / unpkg', 'Globalt nettverk') && /IP-adressen/.test(rad['jsDelivr / unpkg'].hva), JSON.stringify(rad['jsDelivr / unpkg']));
+    check('D3: YouTube (youtube-nocookie) står i tabellen (Google (USA))', har('YouTube (youtube-nocookie)', 'Google (USA)'), JSON.stringify(rad['YouTube (youtube-nocookie)']));
+    check('D4: Fly.io er Stockholm, uten merke', har('Fly.io', 'Stockholm (Sverige)'), JSON.stringify(rad['Fly.io']));
+    check('D5: Resend er EU (Irland); står merket, sier det at regionen ikke er bekreftet', !!rad['Resend'] && /^EU \(Irland\)/.test(rad['Resend'].hvor) && (!rad['Resend'].merke || /rsend-euw1, ikke bekreftet hos Resend/.test(rad['Resend'].hvor)), JSON.stringify(rad['Resend']));
+    check('D6: Vercel er globalt nettverk (Vercel Inc., USA)', !!rad['Vercel'] && /^Globalt nettverk \(Vercel Inc\., USA\)/.test(rad['Vercel'].hvor), JSON.stringify(rad['Vercel']));
+    const brodtekst = (doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ');
+    check('D7: analyse-setningen gjelder app og nettside, uten merke', /Vi bruker ikke analyseverktøy eller reklame, verken i appen eller på nettsiden\./.test(brodtekst) && !/gjelder også nettsiden/.test(brodtekst));
+    check('D8: høyst to [KONTROLLER]-merker står igjen (Vercel og Resend)', merker <= 2 && merker === (rad['Vercel'] && rad['Vercel'].merke ? 1 : 0) + (rad['Resend'] && rad['Resend'].merke ? 1 : 0), merker);
+    // Hver tjeneste index.html, admin.html og personvernsiden henter fra utenfra, skal ha en rad. Ny adresse → ny rad.
+    const kjent = { 'fonts.googleapis.com': 'Google Fonts', 'fonts.gstatic.com': 'Google Fonts', 'cdn.jsdelivr.net': 'jsDelivr / unpkg', 'unpkg.com': 'jsDelivr / unpkg',
+      'www.youtube-nocookie.com': 'YouTube (youtube-nocookie)', 'ws.geonorge.no': 'Kartverket / Geonorge', 'cache.kartverket.no': 'Kartverket / Geonorge',
+      'varmeplan-roof.fly.dev': 'Fly.io', 'lumelo-backend.fly.dev': 'Fly.io' };
+    // Ikke tjenester: egen adresse, lenke ut, eksempeltekst og testadresser.
+    const ikkeTjeneste = /^(varmeplan\.no|www\.datatilsynet\.no|xxx\.trycloudflare\.com|example\.invalid|x)$/;
+    const ukjent = new Set(), utenRad = new Set();
+    let admTxt = ''; try { admTxt = await (await fetch('/admin.html', { cache: 'no-store' })).text(); } catch (e) {}
+    [document.documentElement.outerHTML, admTxt, txt].forEach(kilde => {
+      (kilde.match(/https:\/\/[A-Za-z0-9._-]+/g) || []).forEach(u => {
+        const h = u.slice(8);
+        if (ikkeTjeneste.test(h) || /\.supabase\.co$/.test(h)) return;
+        if (!kjent[h]) ukjent.add(h); else if (!rad[kjent[h]]) utenRad.add(h);
+      });
+    });
+    check('D9: ingen ukjent ekstern adresse i index.html, admin.html eller personvernsiden', ukjent.size === 0, [...ukjent].join(', '));
+    check('D10: hver eksterne tjeneste har en rad i tabellen', utenRad.size === 0 && !!rad['Supabase'], [...utenRad].join(', '));
   } catch (e) {
     results.push({ name: 'UVENTET FEIL', ok: false, got: String(e && e.message || e) });
   } finally {
