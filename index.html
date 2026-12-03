@@ -1256,8 +1256,7 @@ body.kunde-maal #minimap-widget{display:none !important}
 .doc-notes textarea{width:100%;min-height:150px;background:var(--surface2);border:1px solid var(--brd);border-radius:8px;padding:10px;font-size:13px;color:var(--text);outline:none;resize:vertical;font-family:inherit}
 /* ── AUTH SCREENS ── */
 #auth-screen{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:1100}
-.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:48px;width:440px;display:flex;flex-direction:column;gap:20px}
-.auth-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:4px}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:48px;width:440px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:20px}.auth-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:4px}
 .auth-tab{flex:1;text-align:center;padding:10px 0;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s, border-color .15s}
 .auth-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 .auth-tab:hover:not(.active){color:var(--text)}
@@ -1267,6 +1266,12 @@ body.kunde-maal #minimap-widget{display:none !important}
 .auth-field input:focus,.auth-field textarea:focus{border-color:var(--accent)}
 .auth-field textarea{resize:vertical;min-height:60px;font-family:inherit}
 .auth-field .auth-hint{font-size:12px;color:var(--dim);margin-top:2px}
+/* 249: lenken fra «Glemt passord»-e-posten åpnes ofte på telefonen — kortet må få plass på smal skjerm.
+   16 px i feltene hindrer at iPhone zoomer inn når feltet får fokus. Må stå ETTER grunnreglene over. */
+@media (max-width:520px){
+  .auth-card{padding:24px 18px;gap:16px}
+  .auth-field input,.auth-field textarea,.auth-field select{font-size:16px}
+}
 .auth-reg-steps{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:12px;text-transform:uppercase;letter-spacing:.04em}
 .auth-error{background:rgba(255,60,60,.12);border:1px solid rgba(255,60,60,.3);border-radius:8px;padding:10px 14px;font-size:13px;color:#ff6b6b;display:none}
 .auth-success{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:32px 24px;text-align:center}
@@ -1507,13 +1512,29 @@ body.kunde-maal #minimap-widget{display:none !important}
         <input id="auth-login-pass" type="password" placeholder="Passord">
       </div>
       <button class="auth-btn" onclick="_authLogin()" id="auth-login-btn">Logg inn</button>
-      <div id="auth-invite-link" style="text-align:center;margin-top:14px">
+      <!-- 249: «Glemt passord?» — sender e-post med lenke til «Velg nytt passord» -->
+      <div id="auth-forgot-link" style="text-align:center;margin-top:14px">
+        <a href="#" onclick="event.preventDefault();_glemtPassordShow()" style="font-size:13px;color:var(--accent);text-decoration:none">Glemt passord?</a>
+      </div>
+      <div id="auth-invite-link" style="text-align:center;margin-top:8px">
         <a href="#" onclick="event.preventDefault();_authShowInvite()" style="font-size:13px;color:var(--accent);text-decoration:none"><svg class="ic ic-mail" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:0 0 auto"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Har du en invitasjon?</a>
       </div>
       <!-- 169: selvregistrering for kundebedrifter — samme registrering som «Opprett konto» -->
       <div id="auth-apply-link" style="text-align:center;margin-top:8px">
         <a href="#" onclick="event.preventDefault();_authSwitchTab('register')" style="font-size:13px;color:var(--accent);text-decoration:none">Ny kunde? Søk om tilgang for bedriften din</a>
       </div>
+    </div>
+
+    <!-- 249: «Glemt passord?» — e-postadresse inn, lenke ut -->
+    <div id="auth-forgot-form" style="display:none">
+      <h3 style="font-size:18px;font-weight:600;margin:0 0 6px 0">Glemt passord?</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 14px 0;line-height:1.5">Skriv e-postadressen din, så sender vi deg en lenke der du kan velge nytt passord.</p>
+      <div class="auth-field">
+        <label>E-post</label>
+        <input id="auth-forgot-email" type="email" placeholder="din@epost.no" autocomplete="email" onkeydown="if(event.key==='Enter')_glemtPassordSend()">
+      </div>
+      <button class="auth-btn" onclick="_glemtPassordSend()" id="auth-forgot-btn" style="margin-top:14px">Send lenke</button>
+      <button class="auth-btn-ghost" onclick="_authSwitchTab('login')" style="margin-top:8px;width:100%;text-align:center">← Tilbake til innlogging</button>
     </div>
 
     <!-- 169: «Velkommen til Varmeplan — velg passord» (invitasjonslenke fra 045, eller type=recovery).
@@ -104675,13 +104696,17 @@ function _velkommenDecide(o) {
   const h = new URLSearchParams(String(o.hash || '').replace(/^#/, ''));
   const type = h.get('type');
   const velkommen = q.get('velkommen') === '1';
+  // 249: ?nyttpassord=1 står i redirectTo fra «Glemt passord» (web og montørappen). Den viser aldri
+  // skjermen alene (et bokmerke skal ikke spørre om nytt passord) — den forteller bare HVILKEN lenke
+  // det var: riktig tekst når lenken er utløpt, og «nytt passord»-teksten etter en omlasting.
+  const nytt = q.get('nyttpassord') === '1';
   if (!o.hasSession) {
-    if (h.get('error_code') || h.get('error')) return { show: false, reason: 'link-error', code: h.get('error_code') || h.get('error') };
+    if (h.get('error_code') || h.get('error')) return { show: false, reason: 'link-error', code: h.get('error_code') || h.get('error'), recovery: nytt };
     return { show: false, reason: 'no-session' };
   }
   if (type === 'recovery') return { show: true, reason: 'recovery' };
   if (type === 'invite') return { show: true, reason: 'invite' };
-  if (o.localFlag) return { show: true, reason: 'unfinished' };
+  if (o.localFlag) return { show: true, reason: nytt ? 'recovery' : 'unfinished' };
   // ?velkommen=1 alene (uten token i hashen): bare når kontoen faktisk mangler passord —
   // ellers ville et bokmerke med parameteren spurt en bruker som alt har passord.
   if (velkommen && !o.passwordSet) return { show: true, reason: 'invite' };
@@ -104695,6 +104720,7 @@ function _velkommenFlagClear() { try { localStorage.removeItem(_VELKOMMEN_FLAG);
 function _velkommenCleanUrl(href) {
   const u = new URL(href);
   u.searchParams.delete('velkommen');
+  u.searchParams.delete('nyttpassord');
   u.hash = '';
   return u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '');
 }
@@ -104710,9 +104736,11 @@ function _velkommenMaybeShow(user) {
   _velkommenShow(d.reason);
   return true;
 }
+let _velkommenReason = '';
 function _velkommenShow(reason) {
+  _velkommenReason = reason || '';
   _authShowScreen();
-  ['auth-login-form','auth-register-form','auth-tabs','auth-error','auth-invite-form','auth-invite-link','auth-status'].forEach(id => {
+  ['auth-login-form','auth-register-form','auth-tabs','auth-error','auth-invite-form','auth-invite-link','auth-status','auth-forgot-form'].forEach(id => {
     const el = document.getElementById(id); if (el) el.style.display = 'none';
   });
   const t = document.getElementById('auth-setpw-title');
@@ -104750,10 +104778,15 @@ async function _velkommenSubmit() {
     _VELKOMMEN_BOOT.search = ''; _VELKOMMEN_BOOT.hash = '';
     document.getElementById('auth-error').style.display = 'none';
     const f = document.getElementById('auth-setpw-form'); if (f) f.style.display = 'none';
+    // 249: kom brukeren fra «Glemt passord», får hun en kvittering før appen åpnes. Lenken er ofte
+    // åpnet på telefonen, og da er kvitteringen siste stopp — hun går tilbake til montørappen.
+    if (_velkommenReason === 'recovery') { _velkommenReason = ''; _nyttPassordDone(); return; }
+    _velkommenReason = '';
     await _authCheckProfileAndProceed();
   } catch (e) {
     const m = String((e && e.message) || e || '');
     _authShowError(/different from the old|same.*password/i.test(m) ? 'Velg et annet passord enn det gamle.'
+      : /session missing|not authenticated|jwt/i.test(m) ? 'Lenken er utløpt. Gå til innloggingen og trykk «Glemt passord?» for å få en ny.'
       : /weak|short|at least/i.test(m) ? 'Passordet er for svakt. Velg et lengre passord.'
       : 'Kunne ikke lagre passordet: ' + m);
   } finally {
@@ -104761,10 +104794,236 @@ async function _velkommenSubmit() {
   }
 }
 // Lenka var utløpt eller brukt (Supabase legger error_code i hashen og gir ingen økt).
-function _velkommenLinkErrorText(code) {
+function _velkommenLinkErrorText(code, recovery) {
+  if (recovery) return code === 'otp_expired'
+    ? 'Lenken i e-posten er utløpt eller allerede brukt. Trykk «Glemt passord?» for å få en ny.'
+    : 'Lenken i e-posten virket ikke. Trykk «Glemt passord?» for å få en ny.';
   return code === 'otp_expired'
     ? 'Lenken i e-posten er utløpt eller allerede brukt. Be om en ny invitasjon, eller logg inn hvis du alt har valgt passord.'
     : 'Lenken i e-posten virket ikke. Be om en ny invitasjon, eller logg inn hvis du alt har valgt passord.';
+}
+
+// ─── 249 · GLEMT PASSORD OG NYTT PASSORD ───
+// «Glemt passord?» under innloggingen sender e-post med lenke (resetPasswordForEmail). Lenken
+// logger brukeren inn og lander på NYTT_PASSORD_PATH; hashen har type=recovery, og 169-skjermen
+// over («Velg nytt passord») tar resten. Montørappen (250) bruker SAMME adresse i redirectTo:
+//   https://varmeplan.no/?nyttpassord=1
+// Adressen må være dekket av Supabase → Authentication → URL Configuration → Redirect URLs.
+const NYTT_PASSORD_PATH = '/?nyttpassord=1';
+const NYTT_PASSORD_DONE_TEXT = 'Passordet er endret. Du kan nå logge inn i appen og på varmeplan.no.';
+// Bygges på _PUBLIC_BASE_URL som alle andre utgående lenker (kundelenke-spec regel 8) — også fra
+// localhost peker e-posten til varmeplan.no.
+function _nyttPassordRedirectTo() { return _PUBLIC_BASE_URL + NYTT_PASSORD_PATH; }
+function _glemtPassordShow() {
+  ['auth-login-form','auth-register-form','auth-tabs','auth-error','auth-invite-form','auth-setpw-form','auth-status'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
+  const f = document.getElementById('auth-forgot-form'); if (f) f.style.display = '';
+  const inn = document.getElementById('auth-forgot-email');
+  if (inn) {
+    const fra = document.getElementById('auth-login-email');
+    if (!inn.value && fra && fra.value) inn.value = fra.value.trim();
+    try { inn.focus(); } catch (e) {}
+  }
+}
+function _glemtPassordCheck(email) {
+  const e = String(email || '').trim();
+  if (!e) return 'Skriv e-postadressen din.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return 'E-postadressen ser ikke riktig ut.';
+  return '';
+}
+async function _glemtPassordSend() {
+  const email = (document.getElementById('auth-forgot-email')?.value || '').trim();
+  const err = _glemtPassordCheck(email);
+  if (err) { _authShowError(err); return; }
+  const btn = document.getElementById('auth-forgot-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sender…'; }
+  try {
+    const { error } = await _db.auth.resetPasswordForEmail(email, { redirectTo: _nyttPassordRedirectTo() });
+    if (error) throw error;
+    // Samme svar enten kontoen finnes eller ikke — skjermen skal ikke røpe hvem som har konto.
+    _nyttPassordStatus('E-post sendt', 'Finnes det en konto med ' + email + ', har vi sendt en lenke dit. Åpne e-posten og trykk på lenken for å velge nytt passord. Sjekk søppelposten hvis den ikke kommer.',
+      '<button class="auth-btn-ghost" onclick="_authSwitchTab(\'login\')" style="margin-top:16px;width:100%;text-align:center">← Tilbake til innlogging</button>');
+  } catch (e) {
+    const m = String((e && e.message) || e || '');
+    _authShowError(/rate limit|security purposes|too many/i.test(m) ? 'Du har nettopp bedt om en lenke. Vent et minutt og prøv igjen.'
+      : /fetch|network/i.test(m) ? 'Fikk ikke kontakt med Varmeplan. Sjekk nettet og prøv igjen.'
+      : 'Kunne ikke sende e-posten. Prøv igjen om litt.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Send lenke'; }
+  }
+}
+// Grønn kvitteringsboks i #auth-status (samme utseende som _authShowStatus, egen tekst og knapp).
+function _nyttPassordStatus(title, body, btnHtml) {
+  ['auth-login-form','auth-register-form','auth-tabs','auth-error','auth-invite-form','auth-setpw-form','auth-forgot-form'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
+  const box = document.getElementById('auth-status');
+  if (!box) return;
+  box.innerHTML = '<div class="auth-success"><h3>' + _esc(title) + '</h3><p>' + _esc(body) + '</p></div>' + (btnHtml || '');
+  box.style.display = '';
+}
+function _nyttPassordDone() {
+  _authShowScreen();
+  _nyttPassordStatus('Ferdig', NYTT_PASSORD_DONE_TEXT,
+    '<button class="auth-btn" onclick="_nyttPassordFortsett()" id="auth-newpw-continue" style="margin-top:16px">Fortsett til Varmeplan</button>');
+}
+// Økta fra lenken er gyldig, så brukeren kan gå rett inn uten å skrive passordet en gang til.
+async function _nyttPassordFortsett() {
+  const box = document.getElementById('auth-status'); if (box) box.style.display = 'none';
+  await _authCheckProfileAndProceed();
+}
+
+// 249: skjemaet for nytt passord (ulike passord, for kort, riktig kall ved lagre), «Glemt passord?»
+// og adressen i redirectTo. Bytter _db og _authCheckProfileAndProceed med stubber og setter alt tilbake.
+async function _nyttPassordRegressionTest249() {
+  const results = [];
+  const check = (name, cond, got) => results.push({ name, ok: !!cond, got });
+  const $ = id => document.getElementById(id);
+  const ids = ['auth-screen','project-list-screen','module-screen','app','auth-login-form','auth-register-form','auth-tabs','auth-error','auth-invite-form','auth-invite-link','auth-status','auth-forgot-form','auth-setpw-form'];
+  const saved = { db: _db, user: _currentUser, proceed: _authCheckProfileAndProceed, reason: _velkommenReason,
+    disp: ids.map(id => [id, $(id) ? $(id).style.display : null]), err: $('auth-error').textContent, status: $('auth-status').innerHTML,
+    title: $('auth-setpw-title').textContent, sub: $('auth-setpw-sub').textContent, url: location.pathname + location.search + location.hash,
+    flag: (() => { try { return localStorage.getItem(_VELKOMMEN_FLAG); } catch (e) { return null; } })(),
+    boot: { search: _VELKOMMEN_BOOT.search, hash: _VELKOMMEN_BOOT.hash }, vals: ['auth-setpw-pass','auth-setpw-pass2','auth-forgot-email','auth-login-email'].map(id => [id, $(id).value]) };
+  const calls = { update: [], reset: [], proceed: 0 };
+  let updErr = null, resetErr = null;
+  const vis = id => $(id).style.display !== 'none';
+  const errTxt = () => vis('auth-error') ? $('auth-error').textContent : '';
+  try {
+    _db = { auth: {
+      updateUser: async a => { calls.update.push(a); return updErr ? { data: null, error: updErr } : { data: { user: { id: 'u-249', email: 't@x.no' } }, error: null }; },
+      resetPasswordForEmail: async (e, o) => { calls.reset.push([e, o]); return { data: {}, error: resetErr }; },
+    } };
+    _authCheckProfileAndProceed = async () => { calls.proceed++; };
+    const tok = '#access_token=abc&expires_in=3600&refresh_token=r&token_type=bearer';
+    const D = o => _velkommenDecide(o);
+
+    // A — når vises skjemaet
+    check('A1: lenken fra e-posten (?nyttpassord=1 + type=recovery + økt) → vis (recovery)', D({ search: '?nyttpassord=1', hash: tok + '&type=recovery', hasSession: true }).reason === 'recovery');
+    check('A2: ?nyttpassord=1 alene med økt → ikke vis (bokmerke)', !D({ search: '?nyttpassord=1', hasSession: true, passwordSet: true }).show);
+    check('A3: ?nyttpassord=1 uten økt → ikke vis', !D({ search: '?nyttpassord=1', hasSession: false }).show);
+    check('A4: omlasting midt i skjemaet (lokalt merke + ?nyttpassord=1) → fortsatt recovery', D({ search: '?nyttpassord=1', hasSession: true, localFlag: true }).reason === 'recovery');
+    check('A5: lokalt merke uten parameteren → unfinished som før', D({ hasSession: true, localFlag: true }).reason === 'unfinished');
+    const le = D({ search: '?nyttpassord=1', hash: '#error=access_denied&error_code=otp_expired&error_description=x', hasSession: false });
+    check('A6: utløpt glemt-passord-lenke → link-error merket recovery', le.reason === 'link-error' && le.code === 'otp_expired' && le.recovery === true, le);
+    check('A7: teksten for utløpt lenke peker på «Glemt passord?», ikke invitasjon', /Glemt passord/.test(_velkommenLinkErrorText('otp_expired', true)) && !/invitasjon/.test(_velkommenLinkErrorText('otp_expired', true)));
+    check('A8: invitasjonsteksten er uendret', /invitasjon/.test(_velkommenLinkErrorText('otp_expired')) && /invitasjon/.test(_velkommenLinkErrorText('x', false)));
+    check('A9: ryddet URL fjerner nyttpassord og hash', _velkommenCleanUrl('https://varmeplan.no/?nyttpassord=1' + tok + '&type=recovery') === '/');
+    const src = _kildeUtenKommentarer(initSupabase.toString());
+    check('A10: initSupabase sender spørrestrengen med til lenkefeil-sjekken', /_velkommenLinkErrorText\(\w+\.code, \w+\.recovery\)/.test(src), '');
+
+    // B — skjemaet
+    _velkommenShow('recovery');
+    check('B1: skjemaet vises med tittelen «Velg nytt passord»', vis('auth-setpw-form') && $('auth-setpw-title').textContent === 'Velg nytt passord');
+    check('B2: innlogging, faner og «Glemt passord»-skjemaet er skjult', !vis('auth-login-form') && !vis('auth-tabs') && !vis('auth-forgot-form'));
+    check('B3: to passordfelt og én lagre-knapp', $('auth-setpw-pass').type === 'password' && $('auth-setpw-pass2').type === 'password' && !!$('auth-setpw-btn'));
+    $('auth-setpw-pass').value = 'hemmelig1'; $('auth-setpw-pass2').value = 'hemmelig2';
+    await _velkommenSubmit();
+    check('B4: ulike passord → feilmelding, intet kall', /stemmer ikke/.test(errTxt()) && calls.update.length === 0, errTxt());
+    check('B5: skjemaet står etter feilen', vis('auth-setpw-form'));
+    $('auth-setpw-pass').value = '1234567'; $('auth-setpw-pass2').value = '1234567';
+    await _velkommenSubmit();
+    check('B6: 7 tegn → «minst 8 tegn», intet kall', /minst 8 tegn/.test(errTxt()) && calls.update.length === 0, errTxt());
+    $('auth-setpw-pass').value = ''; $('auth-setpw-pass2').value = '';
+    await _velkommenSubmit();
+    check('B7: tomme felt → feilmelding, intet kall', errTxt() !== '' && calls.update.length === 0);
+    updErr = { message: 'New password should be different from the old password.' };
+    $('auth-setpw-pass').value = 'hemmelig1'; $('auth-setpw-pass2').value = 'hemmelig1';
+    await _velkommenSubmit();
+    check('B8: serveren avviser samme passord → norsk melding, skjemaet står', /annet passord enn det gamle/.test(errTxt()) && vis('auth-setpw-form') && calls.proceed === 0, errTxt());
+    updErr = { message: 'Auth session missing!' };
+    await _velkommenSubmit();
+    check('B9: økta er borte → «Lenken er utløpt … Glemt passord?»', /utløpt/.test(errTxt()) && /Glemt passord/.test(errTxt()), errTxt());
+    check('B10: knappen er klar igjen etter feil', !$('auth-setpw-btn').disabled && $('auth-setpw-btn').textContent === 'Lagre passord og fortsett');
+    updErr = null; calls.update.length = 0;
+    $('auth-setpw-pass').value = 'hemmelig1'; $('auth-setpw-pass2').value = 'hemmelig1';
+    await _velkommenSubmit();
+    check('B11: 8+ like tegn → ett kall til updateUser', calls.update.length === 1, calls.update.length);
+    check('B12: kallet har passordet og password_set', calls.update[0] && calls.update[0].password === 'hemmelig1' && calls.update[0].data && calls.update[0].data.password_set === true, JSON.stringify(calls.update[0]));
+    check('B13: skjemaet er borte, kvitteringen vises', !vis('auth-setpw-form') && vis('auth-status') && !vis('auth-error'));
+    check('B14: teksten er «Passordet er endret. Du kan nå logge inn i appen og på varmeplan.no.»', $('auth-status').textContent.indexOf('Passordet er endret. Du kan nå logge inn i appen og på varmeplan.no.') >= 0, $('auth-status').textContent);
+    check('B15: appen åpnes ikke av seg selv etter «Glemt passord»', calls.proceed === 0, calls.proceed);
+    check('B16: innloggingsskjermen ligger over appen', $('auth-screen').style.display === 'flex');
+    check('B17: «Fortsett til Varmeplan» finnes', !!$('auth-newpw-continue'));
+    await _nyttPassordFortsett();
+    check('B18: «Fortsett» går videre inn (ett kall) og skjuler kvitteringen', calls.proceed === 1 && !vis('auth-status'), calls.proceed);
+
+    // C — invitasjonsveien (169) er som før: rett inn, ingen kvittering
+    calls.update.length = 0; calls.proceed = 0;
+    _velkommenShow('invite');
+    check('C1: invitasjon har velkomst-tittelen', /Velkommen til Varmeplan/.test($('auth-setpw-title').textContent));
+    $('auth-setpw-pass').value = 'hemmelig1'; $('auth-setpw-pass2').value = 'hemmelig1';
+    await _velkommenSubmit();
+    check('C2: invitasjon → rett inn i appen, ingen kvittering', calls.update.length === 1 && calls.proceed === 1 && !vis('auth-status'), calls.proceed);
+
+    // D — «Glemt passord?»
+    _authSwitchTab('login');
+    const lenke = $('auth-forgot-link');
+    check('D1: «Glemt passord?» står under innloggingen', !!lenke && /Glemt passord\?/.test(lenke.textContent) && $('auth-login-form').contains(lenke)
+      && !!(lenke.compareDocumentPosition($('auth-login-btn')) & Node.DOCUMENT_POSITION_PRECEDING));
+    $('auth-login-email').value = ' ola@firma.no '; $('auth-forgot-email').value = '';
+    _glemtPassordShow();
+    check('D2: skjemaet åpnes, innloggingen skjules, e-posten følger med', vis('auth-forgot-form') && !vis('auth-login-form') && !vis('auth-tabs') && $('auth-forgot-email').value === 'ola@firma.no', $('auth-forgot-email').value);
+    $('auth-forgot-email').value = '';
+    await _glemtPassordSend();
+    check('D3: tomt felt → feilmelding, intet kall', errTxt() !== '' && calls.reset.length === 0, errTxt());
+    $('auth-forgot-email').value = 'ola-uten-alfakrøll';
+    await _glemtPassordSend();
+    check('D4: ugyldig adresse → feilmelding, intet kall', /ser ikke riktig ut/.test(errTxt()) && calls.reset.length === 0, errTxt());
+    resetErr = { message: 'For security purposes, you can only request this after 48 seconds.' };
+    $('auth-forgot-email').value = ' ola@firma.no ';
+    await _glemtPassordSend();
+    check('D5: for mange forsøk → «Vent et minutt», skjemaet står', /Vent et minutt/.test(errTxt()) && vis('auth-forgot-form'), errTxt());
+    resetErr = null; calls.reset.length = 0;
+    await _glemtPassordSend();
+    check('D6: gyldig adresse → ett kall til resetPasswordForEmail (uten mellomrom)', calls.reset.length === 1 && calls.reset[0][0] === 'ola@firma.no', JSON.stringify(calls.reset[0]));
+    check('D7: redirectTo = https://varmeplan.no/?nyttpassord=1', calls.reset[0] && calls.reset[0][1] && calls.reset[0][1].redirectTo === 'https://varmeplan.no/?nyttpassord=1', calls.reset[0] && JSON.stringify(calls.reset[0][1]));
+    check('D8: adressen bygges på _PUBLIC_BASE_URL, ikke på siden man står på', _nyttPassordRedirectTo() === _PUBLIC_BASE_URL + NYTT_PASSORD_PATH && !/location\./.test(_nyttPassordRedirectTo.toString()));
+    check('D9: kvittering vises, skjemaet er borte', vis('auth-status') && !vis('auth-forgot-form') && /sendt en lenke/.test($('auth-status').textContent), $('auth-status').textContent);
+    check('D10: kvitteringen sier ikke om kontoen finnes', /^E-post sendt/.test($('auth-status').textContent.trim()) && /Finnes det en konto/.test($('auth-status').textContent));
+    check('D11: knappen er klar igjen', !$('auth-forgot-btn').disabled && $('auth-forgot-btn').textContent === 'Send lenke');
+    _authSwitchTab('login');
+    check('D12: «Tilbake til innlogging» viser innloggingen og skjuler resten', vis('auth-login-form') && vis('auth-tabs') && !vis('auth-forgot-form') && !vis('auth-status'));
+    _glemtPassordShow(); _authShowInvite();
+    check('D13: «Har du en invitasjon?» skjuler glemt-passord-skjemaet', !vis('auth-forgot-form') && vis('auth-invite-form'));
+
+    // E — smal skjerm (lenken åpnes på telefonen)
+    const cssRules = []; Array.from(document.styleSheets).forEach(sh => { try { Array.from(sh.cssRules).forEach(r => cssRules.push(r)); } catch (e) {} });
+    const kort = cssRules.find(r => r.selectorText === '.auth-card');
+    check('E1: kortet er aldri bredere enn vinduet (max-width mot 100vw)', !!kort && /100vw/.test(kort.style.maxWidth), kort && kort.style.maxWidth);
+    check('E2: kortet er aldri høyere enn vinduet og ruller selv', !!kort && /100dvh/.test(kort.style.maxHeight) && kort.style.overflowY === 'auto', kort && kort.style.maxHeight);
+    const smal = cssRules.find(r => r.media && /max-width:\s*520px/.test(r.media.mediaText) && Array.from(r.cssRules).some(x => x.selectorText === '.auth-card'));
+    const felt = cssRules.find(r => r.selectorText && r.selectorText.indexOf('.auth-field input,') === 0 && r.style.fontSize);
+    check('E3: smal skjerm har mindre luft og 16 px i feltene, og regelen står etter grunnregelen (ellers taper den)', !!smal && !!felt
+      && Array.from(smal.cssRules).some(x => /\.auth-field input/.test(x.selectorText) && x.style.fontSize === '16px') && cssRules.indexOf(smal) > cssRules.indexOf(felt));
+    _velkommenShow('recovery');
+    const r = document.querySelector('.auth-card').getBoundingClientRect();
+    check('E4: kortet med skjemaet ligger innenfor vinduet nå', r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5, [Math.round(r.left), Math.round(r.right), innerWidth, Math.round(r.bottom), innerHeight].join('/'));
+    const kn = $('auth-setpw-btn').getBoundingClientRect();
+    check('E5: «Lagre»-knappen er innenfor vinduet', kn.width > 0 && kn.left >= 0 && kn.right <= innerWidth + 0.5 && kn.bottom <= innerHeight + 0.5, [Math.round(kn.left), Math.round(kn.right), Math.round(kn.bottom)].join('/'));
+
+    // F — ingen logg av passord, ingen servernøkkel
+    const kode = _velkommenSubmit.toString() + _glemtPassordSend.toString() + _nyttPassordDone.toString() + _nyttPassordFortsett.toString();
+    check('F1: ingen console-logg i passordkoden', !/console\./.test(kode));
+    check('F2: ingen servernøkkel i passordkoden', !/service.role/i.test(kode));
+    const inn = _kildeUtenKommentarer(_authLogin.toString());
+    check('F3: innlogging med passord rydder alltid «passord mangler»-merket', inn.indexOf('_velkommenFlagClear()') > 0 && inn.indexOf('_velkommenFlagClear()') < inn.indexOf('invited_at'));
+  } catch (e) {
+    results.push({ name: 'UVENTET FEIL', ok: false, got: String(e && e.message || e) });
+  } finally {
+    _db = saved.db; _currentUser = saved.user; _authCheckProfileAndProceed = saved.proceed; _velkommenReason = saved.reason;
+    _VELKOMMEN_BOOT.search = saved.boot.search; _VELKOMMEN_BOOT.hash = saved.boot.hash;
+    saved.disp.forEach(([id, d]) => { if ($(id) && d != null) $(id).style.display = d; });
+    $('auth-error').textContent = saved.err; $('auth-status').innerHTML = saved.status;
+    $('auth-setpw-title').textContent = saved.title; $('auth-setpw-sub').textContent = saved.sub;
+    saved.vals.forEach(([id, v]) => { $(id).value = v; });
+    try { if (saved.flag == null) localStorage.removeItem(_VELKOMMEN_FLAG); else localStorage.setItem(_VELKOMMEN_FLAG, saved.flag); } catch (e) {}
+    try { window.history.replaceState({}, '', saved.url); } catch (e) {}
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_nyttPassordRegressionTest249: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results);
+  return { ok: allOk, results };
 }
 
 // Regresjonstest: når vises skjermen? (URL-varianter + kontotilstand). Ren — rører ingenting.
@@ -104816,6 +105075,7 @@ function _authSwitchTab(tab) {
   const statusEl = document.getElementById('auth-status'); if (statusEl) statusEl.style.display = 'none';
   const inviteForm = document.getElementById('auth-invite-form'); if (inviteForm) inviteForm.style.display = 'none';
   const setpw = document.getElementById('auth-setpw-form'); if (setpw) setpw.style.display = 'none';
+  const forgot = document.getElementById('auth-forgot-form'); if (forgot) forgot.style.display = 'none';
   // "Har du en invitasjon?"-link only makes sense on the login tab
   const inviteLink = document.getElementById('auth-invite-link'); if (inviteLink) inviteLink.style.display = tab === 'login' ? '' : 'none';
   document.getElementById('auth-tabs').style.display = '';
@@ -104923,6 +105183,7 @@ function _authShowInvite() {
   document.getElementById('auth-register-form').style.display = 'none';
   const statusEl = document.getElementById('auth-status'); if (statusEl) statusEl.style.display = 'none';
   const inviteLink = document.getElementById('auth-invite-link'); if (inviteLink) inviteLink.style.display = 'none';
+  const forgot = document.getElementById('auth-forgot-form'); if (forgot) forgot.style.display = 'none';
   document.getElementById('auth-invite-form').style.display = '';
   const inp = document.getElementById('auth-invite-code'); if (inp) inp.focus();
 }
@@ -104960,8 +105221,10 @@ async function _authLogin() {
     _currentUser = data.user;
     // 169: logget inn MED passord → kontoen har et. En invitert konto skal da ikke få
     // «velg passord»-skjermen ved neste sidelasting. Best effort.
+    // 249: merket «passord mangler» ryddes ALLTID her. Ellers ville en som ba om nytt passord, lukket
+    // fanen og så kom på det gamle, bli spurt om nytt passord ved neste sidelasting.
+    _velkommenFlagClear();
     if (data.user?.invited_at && !data.user?.user_metadata?.password_set) {
-      _velkommenFlagClear();
       _db.auth.updateUser({ data: { password_set: true } }).catch(() => {});
     }
     await _authCheckProfileAndProceed();
@@ -105161,7 +105424,7 @@ function _authShowStatus(key, vars) {
   if (!cfg0) return;
   const cfg = vars ? Object.assign({}, cfg0, { body: cfg0.body.replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? String(vars[k]) : m) }) : cfg0;
   _authShowScreen();
-  ['auth-login-form','auth-register-form','auth-tabs','auth-error','auth-invite-form','auth-invite-link','auth-setpw-form'].forEach(id => {
+  ['auth-login-form','auth-register-form','auth-tabs','auth-error','auth-invite-form','auth-invite-link','auth-setpw-form','auth-forgot-form'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -114387,10 +114650,11 @@ async function initSupabase() {
       _currentUser = session.user;
       // 169: invitert uten passord → «Velkommen — velg passord» før appen åpnes.
       if (!_velkommenMaybeShow(session.user)) await _authCheckProfileAndProceed();
-    } else if (_velkommenDecide({ hash: _VELKOMMEN_BOOT.hash, hasSession: false }).reason === 'link-error') {
-      // 169: invitasjons-/gjenopprettingslenka var utløpt eller brukt.
+    } else if (_velkommenDecide({ search: _VELKOMMEN_BOOT.search, hash: _VELKOMMEN_BOOT.hash, hasSession: false }).reason === 'link-error') {
+      // 169: invitasjons-/gjenopprettingslenka var utløpt eller brukt. 249: egen tekst for «Glemt passord».
+      const le = _velkommenDecide({ search: _VELKOMMEN_BOOT.search, hash: _VELKOMMEN_BOOT.hash, hasSession: false });
       _authShowScreen();
-      _authShowError(_velkommenLinkErrorText(_velkommenDecide({ hash: _VELKOMMEN_BOOT.hash, hasSession: false }).code));
+      _authShowError(_velkommenLinkErrorText(le.code, le.recovery));
       try { window.history.replaceState({}, '', _velkommenCleanUrl(location.href)); } catch (e) {}
     } else if (location.hostname === 'localhost' && new URLSearchParams(location.search).has('dev')) {
       // Dev auto-login: fetch credentials from server and sign in

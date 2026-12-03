@@ -1,0 +1,162 @@
+{
+ "smal": {
+  "innlogging": {
+   "vindu": "360x640",
+   "kort": [
+    12,
+    99,
+    348,
+    542
+   ],
+   "sideRuller": false,
+   "elementer": 6,
+   "utenfor": [],
+   "feltSkrift": "16px"
+  },
+  "glemt": {
+   "vindu": "360x640",
+   "kort": [
+    12,
+    133,
+    348,
+    507
+   ],
+   "sideRuller": false,
+   "elementer": 3,
+   "utenfor": [],
+   "feltSkrift": "16px"
+  },
+  "nytt": {
+   "vindu": "360x640",
+   "kort": [
+    12,
+    100,
+    348,
+    541
+   ],
+   "sideRuller": false,
+   "elementer": 4,
+   "utenfor": [],
+   "feltSkrift": "16px"
+  },
+  "nyttFeil": {
+   "vindu": "360x640",
+   "kort": [
+    12,
+    73,
+    348,
+    568
+   ],
+   "sideRuller": false,
+   "elementer": 4,
+   "utenfor": [],
+   "feltSkrift": "16px"
+  },
+  "ferdig": {
+   "vindu": "360x640",
+   "kort": [
+    12,
+    155,
+    348,
+    486
+   ],
+   "sideRuller": false,
+   "elementer": 1,
+   "utenfor": [],
+   "feltSkrift": "16px"
+  },
+  "registrerSteg2": {
+   "vindu": "360x640",
+   "kort": [
+    12,
+    34,
+    348,
+    606
+   ],
+   "sideRuller": false,
+   "elementer": 5,
+   "utenfor": [],
+   "feltSkrift": "16px"
+  }
+ },
+ "bred": {
+  "innlogging": {
+   "vindu": "1400x900",
+   "kort": [
+    480,
+    202,
+    920,
+    699
+   ],
+   "sideRuller": false,
+   "elementer": 6,
+   "utenfor": [],
+   "feltSkrift": "14px"
+  },
+  "glemt": {
+   "vindu": "1400x900",
+   "kort": [
+    480,
+    237,
+    920,
+    664
+   ],
+   "sideRuller": false,
+   "elementer": 3,
+   "utenfor": [],
+   "feltSkrift": "14px"
+  },
+  "nytt": {
+   "vindu": "1400x900",
+   "kort": [
+    480,
+    205,
+    920,
+    696
+   ],
+   "sideRuller": false,
+   "elementer": 4,
+   "utenfor": [],
+   "feltSkrift": "14px"
+  },
+  "nyttFeil": {
+   "vindu": "1400x900",
+   "kort": [
+    480,
+    176,
+    920,
+    725
+   ],
+   "sideRuller": false,
+   "elementer": 4,
+   "utenfor": [],
+   "feltSkrift": "14px"
+  },
+  "ferdig": {
+   "vindu": "1400x900",
+   "kort": [
+    480,
+    257,
+    920,
+    644
+   ],
+   "sideRuller": false,
+   "elementer": 1,
+   "utenfor": [],
+   "feltSkrift": "14px"
+  },
+  "registrerSteg2": {
+   "vindu": "1400x900",
+   "kort": [
+    480,
+    140,
+    920,
+    761
+   ],
+   "sideRuller": false,
+   "elementer": 5,
+   "utenfor": [],
+   "feltSkrift": "14px"
+  }
+ }
+}

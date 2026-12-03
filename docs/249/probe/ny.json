@@ -1,0 +1,25 @@
+{
+ "_kundelenkeRegressionTest": {
+  "pass": 330,
+  "total": 330,
+  "fail": []
+ },
+ "_takRegressionTest216": {
+  "pass": 56,
+  "total": 58,
+  "fail": [
+   "216: D: lista lukkes når feltet forlates ⇒ \"Fant ingen adresse som passer. Sjekk stavemåten eller ta med postnummer.\"",
+   "216: I: klikk i tegningen: ut av feltet, lista lukkes, teksten står ⇒ \"\""
+  ]
+ },
+ "_nyttPassordRegressionTest249": {
+  "pass": 51,
+  "total": 51,
+  "fail": []
+ },
+ "_velkommenRegressionTest": {
+  "pass": 23,
+  "total": 23,
+  "fail": []
+ }
+}
