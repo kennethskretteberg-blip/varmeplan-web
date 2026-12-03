@@ -1,0 +1,16 @@
+@@@ FINN
+    check('A: 4 × 3210 W i 33 m² gir advarsel', '389 > 300', w && w.wm2 === 389 && w.max === 300, w && w.kort);
+@@@ SETT
+    // 257: fasiten er endret fra 389 til 404, og minste rom fra 42,8 til 44,4 m². Før 257 var utlegget
+    // her UGYLDIG (fire soner på boustrophedon, 7,97 % for lite kabel lagt, søm 1,7 × CC); tallet 389
+    // var regnet på et utlegg som bare la 92 % av kabelen. Nå er det gyldig (geo i alle soner, hele
+    // lengden lagt, søm = CC 7,43), og flateeffekten der kabelen ligger er 12 840 W / (33 m² × 96,3 %) = 404.
+    check('A: 4 × 3210 W i 33 m² gir advarsel', '404 > 300', w && w.wm2 === 404 && w.max === 300, w && w.kort);
+@@@ SLUTT
+@@@ FINN
+    check('A: teksten har tall og tiltak', true, !!w && /389 W\/m²/.test(w.lang) && /89 W\/m² over taket på 300/.test(w.lang)
+      && /4 kabler/.test(w.lang) && /færre eller kortere/.test(w.lang) && /42,8 m²/.test(w.lang), w && w.lang);
+@@@ SETT
+    check('A: teksten har tall og tiltak', true, !!w && /404 W\/m²/.test(w.lang) && /104 W\/m² over taket på 300/.test(w.lang)
+      && /4 kabler/.test(w.lang) && /færre eller kortere/.test(w.lang) && /44,4 m²/.test(w.lang), w && w.lang);
+@@@ SLUTT

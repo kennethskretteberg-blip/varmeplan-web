@@ -1,0 +1,174 @@
+@@@ FINN
+  if (!_cblClipperReady()) {
+    // Fallback: hjørnevis offset (samme som motorene bruker) - mindre riktig i konkave hjørner.
+@@@ SETT
+  // ─── 257 · EN SØM ER IKKE EN VEGG ───────────────────────────────────────────────────────
+  // En sone i et flerkabelområde (`_seamParent`, satt av `_buildNCableZones`) fikk før sitt
+  // lovlige område ved å trekke HELE soneomrisset inn med kantavstanden, også langs kuttet mot
+  // nabokabelen. ⚠ MÅLT (Kenneth 03.12.2026, 500 × 500 cm, 3 × InSnow 30T 98 m, CC 7,65): løpet
+  // som skal ligge CC/2 = 3,8 cm fra kuttet, lå da UTENFOR det lovlige området (5 cm), falt ut
+  // på begge sider av sømmen, og avstanden over sømmen ble 3 × CC (22,96 cm). Feilen rammer
+  // alle CC under 2 × kantavstand, altså nesten all snøsmelting.
+  // Nå: sonens lovlige område = HELE rommets lovlige område klippet til sonens bånd. Vegger og
+  // hindringer beholder kantavstanden sin; kuttet har ingen.
+  if (room._seamParent && !window._seam257Av && _cblClipperReady()) {
+    try {
+      const sp = room._seamParent;
+      const base = _cableLegalRegion(sp.roomId, productId);
+      if (base && !base.approx && base.paths && base.paths.length) {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const pa of base.paths) for (const q of pa) {
+          if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+        x0 -= 100; x1 += 100; y0 -= 100; y1 += 100;
+        if (sp.axis === 'x') { if (sp.lo != null) x0 = sp.lo; if (sp.hi != null) x1 = sp.hi; }
+        else { if (sp.lo != null) y0 = sp.lo; if (sp.hi != null) y1 = sp.hi; }
+        const tc = pts => pts.map(p => ({ X: Math.round(p.x * _CBL_SC), Y: Math.round(p.y * _CBL_SC) }));
+        const cl = new ClipperLib.Clipper();
+        cl.AddPaths(base.paths.map(tc), ClipperLib.PolyType.ptSubject, true);
+        cl.AddPath(tc([{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]), ClipperLib.PolyType.ptClip, true);
+        const out = new ClipperLib.Paths();
+        cl.Execute(ClipperLib.ClipType.ctIntersection, out, ClipperLib.PolyFillType.pftNonZero, ClipperLib.PolyFillType.pftNonZero);
+        if (out.length) return { paths: out.map(p => p.map(q => ({ x: q.X / _CBL_SC, y: q.Y / _CBL_SC }))),
+          blockers, margin: base.margin, approx: false, seam257: true };
+      }
+    } catch (e) { /* fail-open: gammel regel under */ }
+  }
+  if (!_cblClipperReady()) {
+    // Fallback: hjørnevis offset (samme som motorene bruker) - mindre riktig i konkave hjørner.
+@@@ SLUTT
+@@@ FINN
+      const kMin = seam.min ? (pMin - marg) : null, kMax = seam.max ? (pMax + marg) : null;
+@@@ SETT
+      // 257: kuttet kommer fra sonen selv (`minCut`/`maxCut`) når den har det. Det lovlige
+      // området går nå helt ut til kuttet, så «pMin − marg» ville lagt kuttet én marg for langt ut.
+      const kMin = seam.min ? (seam.minCut != null ? seam.minCut : pMin - marg) : null,
+            kMax = seam.max ? (seam.maxCut != null ? seam.maxCut : pMax + marg) : null;
+@@@ SLUTT
+@@@ FINN
+    const kuttMin = seam.min ? (pMin - marg) : null;
+    const kuttMax = seam.max ? (pMax + marg) : null;
+@@@ SETT
+    const kuttMin = seam.min ? (seam.minCut != null ? seam.minCut : pMin - marg) : null;   // 257: se over
+    const kuttMax = seam.max ? (seam.maxCut != null ? seam.maxCut : pMax + marg) : null;
+@@@ SLUTT
+@@@ FINN
+      const seam = { min: i > 0, max: i < products.length - 1 };
+@@@ SETT
+      const seam = { min: i > 0, max: i < products.length - 1 };
+      if (!window._seam257Av) { if (seam.min) seam.minCut = bounds[i]; if (seam.max) seam.maxCut = bounds[i + 1]; }   // 257
+@@@ SLUTT
+@@@ FINN
+        dims: [], roomType: room.roomType, targetWm2: room.targetWm2, _cableSeam: seam };
+@@@ SETT
+        dims: [], roomType: room.roomType, targetWm2: room.targetWm2, _cableSeam: seam,
+        _seamParent: { roomId: room.id, axis, lo: seam.min ? bounds[i] : null, hi: seam.max ? bounds[i + 1] : null } };   // 257
+@@@ SLUTT
+@@@ FINN
+      const seam = { min: i > 0, max: i < nCables - 1 };
+@@@ SETT
+      const seam = { min: i > 0, max: i < nCables - 1 };
+      if (!window._seam257Av) { if (seam.min) seam.minCut = bounds[i]; if (seam.max) seam.maxCut = bounds[i + 1]; }   // 257
+@@@ SLUTT
+@@@ FINN
+        dims: [], roomType: room.roomType, targetWm2: room.targetWm2, _cableSeam: seam,
+        _forcedSpacingCm: sharedCC,      // identical CC in every zone (equal W/m²)
+@@@ SETT
+        dims: [], roomType: room.roomType, targetWm2: room.targetWm2, _cableSeam: seam,
+        // 257: sømmen er ikke en vegg — se `_cableLegalRegion`.
+        _seamParent: { roomId: room.id, axis, lo: seam.min ? bounds[i] : null, hi: seam.max ? bounds[i + 1] : null },
+        _forcedSpacingCm: sharedCC,      // identical CC in every zone (equal W/m²)
+@@@ SLUTT
+@@@ FINN
+    if (res && res.cables.length >= 2) results.push(res);
+  }
+  if (!results.length) return null;
+@@@ SETT
+    // ─── 257 · LIK CC OGSÅ OVER SØMMENE ───────────────────────────────────────────────────
+    // Bare når resultatet over bryter regelen (søm > 1,1 × CC, ugyldig sone, eller et rent
+    // rektangel under 95 % dekning). Et utlegg som alt holder, er bit for bit som før.
+    if (res && ccFelles != null) {
+      const g257 = _zoneGridFit257(room, products, dir, res, ccIdeal);
+      if (g257) res = g257;
+    }
+    if (res && res.cables.length >= 2) results.push(res);
+  }
+  if (!results.length) return null;
+@@@ SLUTT
+@@@ FINN
+function _autoFillCableZonesCore(room, products, forcedDir) {
+@@@ SETT
+// ─── 257 · AVSTAND OVER SØMMENE + FELLES RUTENETT ───────────────────────────────────────────
+// Kenneth 03.12.2026: «Kablene skal ligge med CC også mellom kablene.» Avstanden fra ytterste
+// løp i én kabel til ytterste løp i nabokabelen skal være lik den felles CC-en.
+// `_zoneSeamGaps`: perp-utstrekningen til hver sonekabel og avstanden over hver søm (cm).
+function _zoneSeamGaps(cables, dir) {
+  const k = dir === 'v' ? 'x' : 'y';
+  const ex = (cables || []).map(c => {
+    let lo = Infinity, hi = -Infinity;
+    if (c.centerline && c.centerline.length) for (const p of c.centerline) { if (p[k] < lo) lo = p[k]; if (p[k] > hi) hi = p[k]; }
+    else for (const r of (c.runs || [])) { if (r.pos_cm < lo) lo = r.pos_cm; if (r.pos_cm > hi) hi = r.pos_cm; }
+    return hi >= lo ? [lo, hi] : null; });
+  const gaps = [];
+  for (let i = 0; i + 1 < ex.length; i++) gaps.push(ex[i] && ex[i + 1] ? ex[i + 1][0] - ex[i][1] : null);
+  return { ex, gaps };
+}
+// `_zoneGridFit257`: ETT rutenett for hele området. Løpene står på x0 + j × CC fra kantavstand
+// til kantavstand (CC = bredde / (N − 1)), og hvert kutt flyttes til midt mellom to løp. Da har
+// hver sone et helt antall løp uten rest: CC over sømmen er nøyaktig CC, og avstanden til veggen
+// er kantavstanden. N telles oppover fra arealregelens CC, og det FØRSTE trinnet der alle
+// sonene er gyldige og innenfor lengden vinner — det er den største CC-en som bruker opp
+// kablene, altså overskuddet fordelt jevnt i stedet for som et tomt felt ved en søm eller vegg.
+// Returnerer null når dagens resultat alt holder regelen, eller når rutenettet ikke gir noe
+// gyldig (uregelmessige rom): da står dagens utlegg urørt.
+function _zoneGridFit257(room, products, dir, res, ccIdeal) {
+  if (window._seam257Av || !res || !res.cables || !res.bounds || res.bounds.length !== products.length + 1) return null;
+  const ok = r => !!(r && !r.invalid && r.cables.length === products.length && r.maxLenDevPct <= 1
+    && r.cables.every(c => c._geomOk === true));
+  const ratio = r => {
+    const g = _zoneSeamGaps(r.cables, dir).gaps; let m = 0;
+    if (g.length !== products.length - 1) return null;
+    for (let i = 0; i < g.length; i++) { if (g[i] == null) return null; m = Math.max(m, g[i] / (r.sharedCC || 1)); }
+    return m; };
+  const ok0 = ok(res), r0 = ratio(res), cov0 = _cableCoverageEst(room, res.cables) || 0;
+  if (ok0 && r0 != null && r0 <= 1.1 && !(_roomIsPlainRect(room) && cov0 < 0.95)) return null;
+  let legal = null;
+  try { legal = _cableLegalRegion(room.id, products[0].id); } catch (e) { legal = null; }
+  if (!legal || legal.approx || !legal.paths || !legal.paths.length) return null;
+  const k = dir === 'v' ? 'x' : 'y';
+  let pMin = Infinity, pMax = -Infinity;
+  for (const pa of legal.paths) for (const q of pa) { if (q[k] < pMin) pMin = q[k]; if (q[k] > pMax) pMax = q[k]; }
+  const EPS = 0.05, x0 = pMin + EPS, W = pMax - pMin - 2 * EPS;     // samme EDGE_EPS som _geoBuildGrid
+  if (!(W > 0) || !(ccIdeal > 0)) return null;
+  const lim = _ccLimits(products[0], room.id), bend = (products[0].min_bend_radius_mm || 0) / 10;
+  const ccLo = Math.max(lim.minSp, 2 * bend), ccHi = lim.maxHard;
+  const b0 = res.bounds;
+  let best = null;
+  // Arbeidstak: høyst åtte ombygginger (målt 0,1–0,2 s per stykk når geo tar sonene).
+  for (let N = Math.max(2 * products.length, Math.round(W / ccIdeal) - 1), forsok = 0; forsok < 8; N++, forsok++) {
+    const cc = W / (N - 1);
+    if (cc > ccHi + 1e-6) continue;
+    if (cc < ccLo - 1e-6) break;
+    const b = b0.slice(); let feil = false;
+    for (let i = 1; i < b.length - 1; i++) {
+      b[i] = x0 + (Math.round((b0[i] - x0) / cc - 0.5) + 0.5) * cc;
+      if (!(b[i] > b[i - 1] + cc)) feil = true;
+    }
+    if (feil || !(b[b.length - 1] > b[b.length - 2] + cc)) continue;
+    let r = null;
+    try { r = _buildNCableZones(room, products, dir, b, cc); } catch (e) { r = null; }
+    if (!ok(r)) continue;
+    const rr = ratio(r);
+    if (rr == null || rr > 1.1) continue;
+    best = r; break;
+  }
+  if (!best) return null;
+  const cov1 = _cableCoverageEst(room, best.cables) || 0;
+  // Var dagens utlegg gyldig, skal det nye ikke dekke merkbart dårligere.
+  if (ok0 && cov1 < cov0 - 0.02) return null;
+  if (ok0 && r0 != null && r0 <= 1.1 && cov1 <= cov0) return null;
+  best._rutenett257 = true;
+  return best;
+}
+
+function _autoFillCableZonesCore(room, products, forcedDir) {
+@@@ SLUTT

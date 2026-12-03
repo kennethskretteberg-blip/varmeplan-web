@@ -1,0 +1,69 @@
+@@@ FINN
+        if (n > 1) W = probe.cc * (n - 1);
+      }
+@@@ SETT
+        if (n > 1) W = probe.cc * (n - 1 + eS);
+      }
+@@@ SLUTT
+@@@ FINN
+      const probe = _geoBuildGrid(legal, dir, (ccLo + ccHi) / 2, 0, ccLo, ccHi, undefined, bind);
+      let W = null;
+@@@ SETT
+      const probe = _geoBuildGrid(legal, dir, (ccLo + ccHi) / 2, 0, ccLo, ccHi, undefined, bind);
+      // 257: med søm pinnet (forpasset, CC fri) spenner N løp over (N − 1 + eS) × CC, ikke
+      // (N − 1) × CC — et halvt trinn per søm. ⚠ MÅLT på en 100 cm sone med søm på begge sider
+      // (900 × 600, 6 × InSnow 30T 98 m): stigen ba om CC 9,52 og 8,57, rutenettet rundet til 10
+      // og 12 løp (89,4 og 107,2 m), og trinnet med 11 løp (CC 9,09, 98,3 m) ble aldri prøvd.
+      // Uten søm er eS = 0, og stigen er bit for bit som før.
+      const eS = (bind && bind.seam && !window._seam257Av) ? ((bind.seam.min ? 0.5 : 0) + (bind.seam.max ? 0.5 : 0)) : 0;
+      let W = null;
+@@@ SLUTT
+@@@ FINN
+        const nLo = Math.max(3, Math.ceil(W / ccHi) + 1);
+        const nHi = Math.min(400, Math.floor(W / ccLo) + 1);
+        for (let N = nLo; N <= nHi; N++) {
+          const cc = W / (N - 1);
+@@@ SETT
+        const nLo = Math.max(3, Math.ceil(W / ccHi + 1 - eS));
+        const nHi = Math.min(400, Math.floor(W / ccLo + 1 - eS));
+        for (let N = nLo; N <= nHi; N++) {
+          const cc = W / (N - 1 + eS);
+@@@ SLUTT
+@@@ FINN
+  let best = null;
+  // Arbeidstak: høyst åtte ombygginger (målt 0,1–0,2 s per stykk når geo tar sonene).
+  for (let N = Math.max(2 * products.length, Math.round(W / ccIdeal) - 1), forsok = 0; forsok < 8; N++, forsok++) {
+    const cc = W / (N - 1);
+@@@ SETT
+  let best = null;
+  // Arbeidstak: høyst åtte ombygginger (målt 0,1–0,2 s per stykk når geo tar sonene), og
+  // aldri mer enn 2,5 s til sammen.
+  const t0 = performance.now();
+  for (let N = Math.max(2 * products.length, Math.round(W / ccIdeal) - 1), forsok = 0; forsok < 8; N++, forsok++) {
+    if (performance.now() - t0 > 2500) break;
+    const cc = W / (N - 1);
+@@@ SLUTT
+@@@ FINN
+function _autoFillCableZonesCore(room, products, forcedDir) {
+@@@ SETT
+// 257 · SIKRINGEN: den nye sømregelen gjelder bare når den gir et HELT gyldig utlegg (alle
+// soner gyldige og innenfor ±1 % av kabellengden). Gjør den ikke det — typisk rom med
+// hindringer, der de gamle motorene tar over — legges rommet etter regelen fra før 257, og
+// resultatet er nøyaktig som i dag. «Uregelmessige rom skal ikke bli dårligere» er da et
+// faktum og ikke en vurdering.
+function _autoFillCableZonesCore(room, products, forcedDir) {
+  const ny = _autoFillCableZonesCore0(room, products, forcedDir);
+  if (window._seam257Av) return ny;
+  const helt = cs => !!(cs && cs.length === products.length && cs.every(c => {
+    const pr = HEATING_PRODUCTS.find(p => p.id === c.productId), t = pr && pr.cable_length_m ? pr.cable_length_m * 100 : 0;
+    return c._geomOk === true && (!(t > 0) || Math.abs((c.totalLength_cm || 0) - t) / t <= 0.01); }));
+  if (helt(ny)) return ny;
+  let gml = null;
+  window._seam257Av = true;
+  try { gml = _autoFillCableZonesCore0(room, products, forcedDir); } catch (e) { gml = null; }
+  finally { window._seam257Av = false; }
+  return gml || ny;
+}
+
+function _autoFillCableZonesCore0(room, products, forcedDir) {
+@@@ SLUTT

@@ -1,0 +1,29 @@
+ok=true 85/85 ms=5287
+
+500 × 500, 3 × InSnow 30T 98 m, loddrett
+   FOR   {"retning":"v","sømCm":"22.96 / 21.25","sømPerCc":"3.00","cc":"7.65","veggCm":"9.78 / 9.78","wm2":389,"dekPct":90.7,"avvikPct":"0.77 / 0.77 / 0.77","gyldig":true}
+   ETTER {"retning":"v","sømCm":"8.30 / 8.30","sømPerCc":"1.00","cc":"8.30","veggCm":"5.05 / 5.05","wm2":358,"dekPct":98.5,"avvikPct":"0.83 / 0.83 / 0.83","gyldig":true}
+500 × 500, 3 × InSnow 30T 98 m, vannrett
+   FOR   {"retning":"h","sømCm":"22.96 / 21.25","sømPerCc":"3.00","cc":"7.65","veggCm":"9.78 / 9.78","wm2":389,"dekPct":90.7,"avvikPct":"0.77 / 0.77 / 0.77","gyldig":true}
+   ETTER {"retning":"h","sømCm":"8.30 / 8.30","sømPerCc":"1.00","cc":"8.30","veggCm":"5.05 / 5.05","wm2":358,"dekPct":98.5,"avvikPct":"0.83 / 0.83 / 0.83","gyldig":true}
+500 × 500, 2 × InSnow 30T 98 m, loddrett
+   FOR   {"retning":"v","sømCm":"12.56","sømPerCc":"1.00","cc":"12.56","veggCm":"5.05 / 5.05","wm2":239,"dekPct":98.5,"avvikPct":"0.00 / 0.00","gyldig":true}
+   ETTER {"retning":"v","sømCm":"12.56","sømPerCc":"1.00","cc":"12.56","veggCm":"5.05 / 5.05","wm2":239,"dekPct":98.5,"avvikPct":"0.00 / 0.00","gyldig":true}
+500 × 500, 4 × InSnow 30T 70 m, loddrett
+   FOR   {"retning":"v","sømCm":"10.27 / 12.50 / 10.27","sømPerCc":"1.56","cc":"8.04","veggCm":"8.48 / 8.48","wm2":373,"dekPct":90,"avvikPct":"0.00 / 0.00 / 0.00 / 0.00","gyldig":true}
+   ETTER {"retning":"v","sømCm":"8.30 / 8.30 / 8.30","sømPerCc":"1.00","cc":"8.30","veggCm":"5.05 / 5.05","wm2":361,"dekPct":93,"avvikPct":"0.00 / 0.00 / 0.00 / 0.00","gyldig":true}
+700 × 400, 3 × InSnow 30T 98 m, loddrett
+   FOR   {"retning":"v","sømCm":"25.93 / 25.93","sømPerCc":"3.00","cc":"8.64","veggCm":"12.95 / 12.95","wm2":345,"dekPct":91.3,"avvikPct":"0.61 / 0.61 / 0.61","gyldig":true}
+   ETTER {"retning":"v","sømCm":"9.32 / 9.32","sømPerCc":"1.00","cc":"9.32","veggCm":"5.05 / 5.05","wm2":320,"dekPct":98.6,"avvikPct":"0.69 / 0.69 / 0.69","gyldig":true}
+Inne 600 × 500, 2 × InFloor 10T 150 m, auto
+   FOR   {"retning":"h","sømCm":"10.04","sømPerCc":"1.00","cc":"10.00","veggCm":"5.05 / 5.05","wm2":101,"dekPct":99.2,"avvikPct":"-0.82 / -0.82","gyldig":true}
+   ETTER {"retning":"h","sømCm":"10.00","sømPerCc":"1.00","cc":"10.00","veggCm":"5.05 / 5.05","wm2":101,"dekPct":99.2,"avvikPct":"-0.82 / -0.82","gyldig":true}
+Inne 820 × 822, 3 × InFloor 10T 150 m, auto
+   FOR   {"retning":"v","sømCm":"13.76 / 25.70","sømPerCc":"1.87","cc":"13.76","veggCm":"5.05 / 5.05","wm2":73,"dekPct":91.9,"avvikPct":"0.00 / 0.00 / 0.00","gyldig":true}
+   ETTER {"retning":"v","sømCm":"14.46 / 14.46","sømPerCc":"1.00","cc":"14.46","veggCm":"5.05 / 5.05","wm2":69,"dekPct":96.6,"avvikPct":"0.00 / 0.00 / 0.00","gyldig":true}
+L-rom 900 × 900 (arm 400), 2 × InFloor 10T 150 m, auto
+   FOR   {"retning":"h","sømCm":"17.95","sømPerCc":"1.00","cc":"17.95","veggCm":"15.23 / 5.05","wm2":56,"dekPct":96.2,"avvikPct":"0.00 / 0.00","gyldig":true}
+   ETTER {"retning":"h","sømCm":"17.95","sømPerCc":"1.00","cc":"17.95","veggCm":"15.22 / 5.05","wm2":56,"dekPct":96.2,"avvikPct":"0.00 / 0.00","gyldig":true}
+Rom 8 (096-rommet): 1200 × 419,5, 2 × InFloor 17T 200 m, auto
+   FOR   {"retning":"h","sømCm":"12.41","sømPerCc":"1.00","cc":"12.41","veggCm":"5.05 / 5.05","wm2":137,"dekPct":98.6,"avvikPct":"0.00 / 0.00","gyldig":true}
+   ETTER {"retning":"h","sømCm":"12.41","sømPerCc":"1.00","cc":"12.41","veggCm":"5.05 / 5.05","wm2":137,"dekPct":98.6,"avvikPct":"0.00 / 0.00","gyldig":true}

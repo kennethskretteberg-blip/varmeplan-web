@@ -1,0 +1,31 @@
+@@@ FINN
+  const ok0 = ok(res), r0 = ratio(res), cov0 = _cableCoverageEst(room, res.cables) || 0;
+  if (ok0 && r0 != null && r0 <= 1.1 && !(_roomIsPlainRect(room) && cov0 < 0.95)) return null;
+  let legal = null;
+@@@ SETT
+  const ok0 = ok(res), r0 = ratio(res), cov0 = _cableCoverageEst(room, res.cables) || 0;
+  const rekt = _roomIsPlainRect(room);
+  if (ok0 && r0 != null && r0 <= 1.1 && !rekt) return null;
+  let legal = null;
+@@@ SLUTT
+@@@ FINN
+  if (!(W > 0) || !(ccIdeal > 0)) return null;
+  const lim = _ccLimits(products[0], room.id), bend = (products[0].min_bend_radius_mm || 0) / 10;
+@@@ SETT
+  if (!(W > 0) || !(ccIdeal > 0)) return null;
+  // Rent rektangel: der skal det verken stå igjen slakk ved veggen eller ved en søm. Rutenettet
+  // prøves når dekningen er under 95 %, når ytterste løp står mer enn 1 cm innenfor
+  // kantavstanden, eller når en søm avviker mer enn 2 % fra CC.
+  if (ok0 && r0 != null && r0 <= 1.1) {
+    const ex0 = _zoneSeamGaps(res.cables, dir).ex, f = ex0[0], s = ex0[ex0.length - 1];
+    const slakk = (f && s) ? Math.max(f[0] - x0, (pMax - EPS) - s[1]) : 0;
+    if (!(cov0 < 0.95 || slakk > 1 || r0 > 1.02)) return null;
+  }
+  const lim = _ccLimits(products[0], room.id), bend = (products[0].min_bend_radius_mm || 0) / 10;
+@@@ SLUTT
+@@@ FINN
+  if (ok0 && cov1 < cov0 - 0.02) return null;
+  if (ok0 && r0 != null && r0 <= 1.1 && cov1 <= cov0) return null;
+@@@ SETT
+  if (ok0 && cov1 < cov0 - ((r0 != null && r0 <= 1.1) ? 0.005 : 0.02)) return null;
+@@@ SLUTT

@@ -1,0 +1,105 @@
+@@@ FINN
+  console[allOk ? 'log' : 'error'](`_cableZoneRegressionTest: ${allOk ? 'BESTÅTT' : 'FEILET'}`, results);
+  return { ok: allOk, results };
+}
+@@@ SETT
+  console[allOk ? 'log' : 'error'](`_cableZoneRegressionTest: ${allOk ? 'BESTÅTT' : 'FEILET'}`, results);
+  return { ok: allOk, results };
+}
+
+// ─── 257 · REGRESJON: LIK CC OGSÅ MELLOM KABLENE ────────────────────────────────────────────
+// Kenneth 03.12.2026 («Hitachi Gulliksen», 500 × 500 cm, 3 × InSnow 30T 98 m): avstanden fra
+// siste løp i én kabel til første løp i neste var 3 × CC. Testen legger hvert rom to ganger —
+// FØR (bryteren `_seam257Av`, som slår av sømregelen og rutenettet) og ETTER — og returnerer
+// `tabell` med sømavstand, CC, flateeffekt og dekning for begge. Egne produkter (kopi av
+// katalogfeltene), så den kjører uten innlogging og rører ikke prosjektet.
+function _multiCableSeamCcRegressionTest257() {
+  const savedProducts = HEATING_PRODUCTS.slice();
+  const savedRooms = S.rooms, savedHindrings = S.hindrings, savedZones = S.zones, savedCables = S.cables,
+    savedSel = S.ui.selectedRoomId, savedDir = S.varmefolie && S.varmefolie.direction,
+    savedExp = S.varmefolie && S.varmefolie.dirExplicit, savedNext = S.counters.nextCableId, savedAv = window._seam257Av;
+  const results = [], tabell = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got });
+  try {
+    const felles = { category_id: 9500, active: true, el_no: null, voltage: 230, min_gap_mm: 10,
+      min_wall_margin_mm: 50, recommended_spacing_mm: 100 };
+    const mkP = (id, fam, wm, m, w, minSp, maxSp, bend) => ({ ...felles, id, product_family: fam,
+      name: `${fam} ${w}W ${m}m`, article_no: 'T257-' + id, watt_per_m: wm, cable_length_m: m, total_effect_w: w,
+      min_spacing_mm: minSp, max_spacing_mm: maxSp, min_bend_radius_mm: bend, max_length_m: m });
+    const P98 = mkP(9701, 'InSnow 30T', 30, 98, 2940, 60, 200, 36);
+    const P70 = mkP(9702, 'InSnow 30T', 30, 70, 2100, 60, 200, 36);
+    const PIF = mkP(9703, 'InFloor 10T', 10, 150, 1500, 50, 500, 32);
+    const P17 = mkP(9704, 'InFloor 17T', 17, 200, 3400, 50, 200, 32);
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(P98, P70, PIF, P17);
+    const RID = 992570;
+    const mkRoom = pts => ({ id: RID, name: 'T257', floorId: null, partId: null, shape: 'polygon', wallThicknessCm: 0,
+      points: pts.map(p => ({ ...p })), walls: [], dims: [], area: Math.abs(compArea(pts)), roomType: null, targetWm2: null });
+    const rekt = (w, h) => [{x:0,y:0}, {x:w,y:0}, {x:w,y:h}, {x:0,y:h}];
+    const LROM = [{x:0,y:0}, {x:900,y:0}, {x:900,y:400}, {x:400,y:400}, {x:400,y:900}, {x:0,y:900}];
+    const CASES = [
+      { key: 'A', navn: '500 × 500, 3 × InSnow 30T 98 m, loddrett', pts: rekt(500, 500), p: P98, n: 3, dir: 'v', rekt: true, feilFoer: true },
+      { key: 'B', navn: '500 × 500, 3 × InSnow 30T 98 m, vannrett', pts: rekt(500, 500), p: P98, n: 3, dir: 'h', rekt: true, feilFoer: true },
+      { key: 'C', navn: '500 × 500, 2 × InSnow 30T 98 m, loddrett', pts: rekt(500, 500), p: P98, n: 2, dir: 'v', rekt: true },
+      { key: 'D', navn: '500 × 500, 4 × InSnow 30T 70 m, loddrett', pts: rekt(500, 500), p: P70, n: 4, dir: 'v', rekt: true, feilFoer: true },
+      { key: 'E', navn: '700 × 400, 3 × InSnow 30T 98 m, loddrett', pts: rekt(700, 400), p: P98, n: 3, dir: 'v', rekt: true, feilFoer: true },
+      { key: 'F', navn: 'Inne 600 × 500, 2 × InFloor 10T 150 m, auto', pts: rekt(600, 500), p: PIF, n: 2, dir: null, rekt: true },
+      { key: 'G', navn: 'Inne 820 × 822, 3 × InFloor 10T 150 m, auto', pts: rekt(820, 822), p: PIF, n: 3, dir: null, rekt: true, feilFoer: true },
+      { key: 'H', navn: 'L-rom 900 × 900 (arm 400), 2 × InFloor 10T 150 m, auto', pts: LROM, p: PIF, n: 2, dir: null },
+      { key: 'I', navn: 'Rom 8 (096, sømmen flyttes): 1200 × 419,5, 2 × InFloor 17T 200 m, auto', pts: rekt(1200, 419.5), p: P17, n: 2, dir: null, rekt: true },
+    ];
+    const legg = (c, av) => {
+      window._seam257Av = av;
+      S.rooms = [mkRoom(c.pts)]; S.hindrings = []; S.zones = []; S.cables = []; S.counters.nextCableId = 1;
+      S.varmefolie.direction = c.dir || null; S.varmefolie.dirExplicit = !!c.dir;
+      let cs = null;
+      try { cs = _autoFillNCables(RID, c.p.id, c.n, c.dir || null); } catch (e) { cs = null; }
+      if (!cs || cs.length !== c.n) return null;
+      const d = c.dir || (cs.find(x => x.direction) || {}).direction || 'v', k = d === 'v' ? 'x' : 'y';
+      const g = _zoneSeamGaps(cs, d), cc = cs.map(x => x.spacing_cm || 0);
+      const room = S.rooms[0], net = roomAreas(room).net / 10000, dek = _cableCoverageEst(room, cs);
+      const pv = c.pts.map(p => p[k]), lo = Math.min(...pv), hi = Math.max(...pv);
+      const sist = g.ex[g.ex.length - 1];
+      return { cs, d, cc, gaps: g.gaps, dek,
+        forhold: Math.max(...g.gaps.map(x => x == null ? Infinity : x / cc[0])),
+        minForhold: Math.min(...g.gaps.map(x => x == null ? -Infinity : x / cc[0])),
+        vegg: g.ex[0] && sist ? [g.ex[0][0] - lo, hi - sist[1]] : null,
+        dev: cs.map(x => ((x.totalLength_cm || 0) - c.p.cable_length_m * 100) / (c.p.cable_length_m * 100) * 100),
+        wm2: dek ? c.n * c.p.total_effect_w / net / dek : null,
+        gyldig: cs.every(x => x._geomOk === true) };
+    };
+    const f2 = x => (x == null || !isFinite(x)) ? '–' : (+x).toFixed(2);
+    const rad = r => r ? { retning: r.d, sømCm: r.gaps.map(f2).join(' / '), sømPerCc: f2(r.forhold), cc: f2(r.cc[0]),
+      veggCm: r.vegg ? r.vegg.map(f2).join(' / ') : '–', wm2: r.wm2 ? Math.round(r.wm2) : null,
+      dekPct: r.dek ? +(r.dek * 100).toFixed(1) : null, avvikPct: r.dev.map(f2).join(' / '), gyldig: r.gyldig } : null;
+    for (const c of CASES) {
+      const f = legg(c, true), e = legg(c, false);
+      tabell.push({ rom: c.navn, før: rad(f), etter: rad(e) });
+      check(`${c.key}: ${c.navn} — ${c.n} kabler lagt`, c.n, !!e, e ? e.cs.length : 0);
+      if (!e) continue;
+      check(`${c.key}: avstand over hver søm ≤ 1,1 × CC`, '≤ 1,10', e.forhold <= 1.1, rad(e).sømCm + ' ved CC ' + rad(e).cc);
+      check(`${c.key}: avstand over hver søm ≥ 0,9 × CC (ikke tettere enn inne i kabelen)`, '≥ 0,90', e.minForhold >= 0.9, f2(e.minForhold));
+      check(`${c.key}: lik CC i alle sonene`, 'identisk', Math.max(...e.cc) - Math.min(...e.cc) < 0.01, e.cc.map(f2).join(' / '));
+      check(`${c.key}: kabellengde innenfor ±1 % i alle sonene`, '≤ 1 %', e.dev.every(x => Math.abs(x) <= 1), rad(e).avvikPct);
+      check(`${c.key}: alle sonene gyldige (ingen kryssing, ingenting utenfor)`, 'gyldig', e.gyldig, e.cs.map(x => x._geomOk).join('/'));
+      check(`${c.key}: nabokablene krysser ikke hverandre`, 'avstand > 0', e.gaps.every(x => x != null && x > 0.5), rad(e).sømCm);
+      if (c.rekt) check(`${c.key}: avstand til veggen er kantavstanden (5 cm), ikke mer`, '≤ 5,2', !!e.vegg && e.vegg.every(x => x >= 4.9 && x <= 5.2), rad(e).veggCm);
+      if (f && f.dek && e.dek) check(`${c.key}: dekningen er ikke dårligere enn før 257`, '≥ før − 0,5', e.dek >= f.dek - 0.005,
+        (f.dek * 100).toFixed(1) + ' → ' + (e.dek * 100).toFixed(1) + ' %');
+      if (c.feilFoer) check(`${c.key}: FØR 257 var sømmen over 1,1 × CC (testen biter)`, '> 1,10', !f || f.forhold > 1.1 || !f.gyldig, f ? f2(f.forhold) : 'ingen utlegg');
+    }
+  } finally {
+    window._seam257Av = savedAv;
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(...savedProducts);
+    S.rooms = savedRooms; S.cables = savedCables; S.zones = savedZones; S.hindrings = savedHindrings;
+    S.ui.selectedRoomId = savedSel; S.counters.nextCableId = savedNext;
+    if (S.varmefolie) { S.varmefolie.direction = savedDir; S.varmefolie.dirExplicit = savedExp; }
+    if (typeof _invalidateCableCache === 'function') _invalidateCableCache();
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_multiCableSeamCcRegressionTest257: ${allOk ? 'BESTÅTT' : 'FEILET'}`, results);
+  try { console.table(tabell.map(t => ({ rom: t.rom, 'søm før': t.før && t.før.sømCm, 'søm etter': t.etter && t.etter.sømCm,
+    'CC før': t.før && t.før.cc, 'CC etter': t.etter && t.etter.cc, 'W/m² før': t.før && t.før.wm2, 'W/m² etter': t.etter && t.etter.wm2,
+    'dekning før': t.før && t.før.dekPct, 'dekning etter': t.etter && t.etter.dekPct }))); } catch (e) {}
+  return { ok: allOk, results, tabell };
+}
+@@@ SLUTT
