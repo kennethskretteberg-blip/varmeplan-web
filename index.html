@@ -1621,6 +1621,12 @@ body.kunde-maal #minimap-widget{display:none !important}
 
     <!-- Consolidated status component (replaces the former 6 separate message divs) -->
     <div id="auth-status" style="display:none"></div>
+
+    <!-- 251: lenke til personvernerklæringen (egen statisk side, personvern/index.html). Står nederst
+         på kortet uansett hvilket skjema som vises. -->
+    <div id="auth-personvern-link" style="text-align:center;font-size:12px">
+      <a href="/personvern" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:underline">Personvern</a>
+    </div>
   </div>
 </div>
 
@@ -105026,6 +105032,59 @@ async function _nyttPassordRegressionTest249() {
   return { ok: allOk, results };
 }
 
+// 251: personvernerklæringen er en egen statisk side (personvern/index.html → /personvern). Testen
+// sjekker de to lenkene i index.html, og at siden finnes, er uten skript og er merket som utkast
+// så lenge et [KONTROLLER]-merke står igjen. Setter _currentUser tilbake.
+async function _personvernRegressionTest251() {
+  const results = [];
+  const check = (name, cond, got) => results.push({ name, ok: !!cond, got });
+  const savedUser = _currentUser;
+  try {
+    // A — lenken nederst på innloggingskortet
+    const a = document.querySelector('#auth-personvern-link a');
+    check('A1: innloggingskortet har lenken «Personvern»', a && a.textContent.trim() === 'Personvern', a && a.textContent);
+    check('A2: lenken går til /personvern', a && a.getAttribute('href') === '/personvern', a && a.getAttribute('href'));
+    check('A3: lenken åpnes i ny fane', a && a.target === '_blank' && /noopener/.test(a.rel));
+    const kort = document.querySelector('#auth-screen .auth-card');
+    check('A4: lenken ligger sist på kortet, utenfor skjemaene', kort && kort.lastElementChild && kort.lastElementChild.id === 'auth-personvern-link',
+      kort && kort.lastElementChild && kort.lastElementChild.id);
+    // B — menyen (avatar-menyen)
+    _currentUser = { email: 'test@example.no', user_metadata: {}, app_metadata: {} };
+    const tmp = document.createElement('div'); tmp.innerHTML = _avatarMenuHTML('t251');
+    const m = tmp.querySelector('[data-uam="personvern"]');
+    check('B1: menyen har raden «Personvern»', m && m.textContent.trim() === 'Personvern', m && m.textContent);
+    check('B2: raden åpner /personvern i ny fane', m && /window\.open\('\/personvern','_blank'/.test(m.getAttribute('onclick') || ''), m && m.getAttribute('onclick'));
+    const rader = Array.from(tmp.querySelectorAll('.uam-item'));
+    check('B3: «Logg ut» er fortsatt siste rad', rader.length && /Logg ut/.test(rader[rader.length - 1].textContent));
+    // C — selve siden
+    let txt = '', status = 0, ctype = '';
+    try { const r = await fetch('/personvern/index.html', { cache: 'no-store' }); status = r.status; ctype = r.headers.get('content-type') || ''; txt = await r.text(); } catch (e) { txt = ''; }
+    check('C1: siden svarer med HTML', status === 200 && /text\/html/.test(ctype), status + ' ' + ctype);
+    const doc = new DOMParser().parseFromString(txt, 'text/html');
+    const h1 = doc.querySelector('h1');
+    check('C2: overskriften er «Personvernerklæring for Varmeplan»', h1 && h1.textContent.trim() === 'Personvernerklæring for Varmeplan', h1 && h1.textContent);
+    check('C3: siden er ikke appen (ingen skript, ingen innlogging)', doc.querySelectorAll('script').length === 0 && !doc.getElementById('auth-screen'), doc.querySelectorAll('script').length);
+    check('C4: har viewport for telefon', !!doc.querySelector('meta[name="viewport"][content*="width=device-width"]'));
+    const merker = doc.querySelectorAll('.kontroller').length;
+    const iTekst = (doc.body ? doc.body.textContent : '').split('[KONTROLLER').length - 1;
+    const boks = doc.getElementById('utkast-boks');
+    // Boksens egen linje nevner «[KONTROLLER]» én gang — den telles ikke som et merke.
+    const iTekstUtenBoks = iTekst - (boks ? boks.textContent.split('[KONTROLLER').length - 1 : 0);
+    check('C5: hvert [KONTROLLER]-merke i teksten er uthevet', merker === iTekstUtenBoks, merker + ' uthevet / ' + iTekstUtenBoks + ' i teksten');
+    check('C6: gul boks «Utkast — ikke publisert» står så lenge et merke står igjen', merker === 0 || (boks && /Utkast — ikke publisert/.test(boks.textContent)), merker + ' merker, boks: ' + !!boks);
+    check('C7: utkastet er ikke åpent for søkemotorer', merker === 0 || !!doc.querySelector('meta[name="robots"][content*="noindex"]'));
+    check('C8: kontaktadressen er post@varmeplan.no', /post@varmeplan\.no/.test(txt));
+    check('C9: lenke tilbake til varmeplan.no', !!doc.querySelector('a[href="/"]'));
+  } catch (e) {
+    results.push({ name: 'UVENTET FEIL', ok: false, got: String(e && e.message || e) });
+  } finally {
+    _currentUser = savedUser;
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_personvernRegressionTest251: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results);
+  return { ok: allOk, results };
+}
+
 // Regresjonstest: når vises skjermen? (URL-varianter + kontotilstand). Ren — rører ingenting.
 function _velkommenRegressionTest() {
   const results = [];
@@ -105569,6 +105628,7 @@ function _avatarMenuHTML(id) {
     <div class="uam-item" onclick="_openProfile()"><span class="uam-ico"><svg class="ic ic-settings" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:0 0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.2A1.6 1.6 0 0 0 6.7 19l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.5a2 2 0 0 1 0-4 1.6 1.6 0 0 0 1.8-1.4l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 3.2V3a2 2 0 0 1 4 0v.2a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8 1.6 1.6 0 0 0 1.5 1.4 2 2 0 0 1 0 4 1.6 1.6 0 0 0-1.5 1z"/></svg></span>Innstillinger</div>
     ${_currentUser.app_metadata?.is_superadmin ? '<div class="uam-item" onclick="_openAdminPanel()"><span class="uam-ico"><svg class="ic ic-shield" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:0 0 auto"><path d="M12 3 5 6v6c0 4 3 6.5 7 9 4-2.5 7-5 7-9V6z"/></svg></span>Systemadmin</div><div class="uam-item" onclick="_viewAsPicker()"><span class="uam-ico"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>Vis som…</div>' + (_viewAsOrg ? '<div class="uam-item" onclick="_viewAsEnd()"><span class="uam-ico">✕</span>Avslutt vis som</div>' : '') : (_userOrg && (_userOrg._role === 'owner' || _userOrg._role === 'admin') ? '<div class="uam-item" onclick="_openOrgAdminPanel()"><span class="uam-ico"><svg class="ic ic-users" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:0 0 auto"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 21a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M17.5 21a6.5 6.5 0 0 0-3-5.5"/></svg></span>Administrer</div>' : '')}
     ${_pwaCanInstall() ? `<div class="uam-item" onclick="_pwaInstall()"><span class="uam-ico">⬇</span> Installer Varmeplan</div>` : ''}
+    <div class="uam-item" data-uam="personvern" onclick="window.open('/personvern','_blank','noopener')"><span class="uam-ico"><svg class="ic ic-lock" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:0 0 auto"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Personvern</div>
     <div class="uam-sep"></div>
     <div class="uam-item danger" onclick="_authLogout()"><span class="uam-ico"><svg class="ic ic-door" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:0 0 auto"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="15.5" cy="12.5" r="1" fill="currentColor" stroke="none"/></svg></span>Logg ut</div>
   `;

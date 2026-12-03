@@ -1,0 +1,257 @@
+{
+ "side": "http://localhost:4000/personvern/index.html",
+ "smal": {
+  "vindu": "360x640",
+  "tittel": "Personvernerklæring – Varmeplan",
+  "h1": "Personvernerklæring for Varmeplan",
+  "sideRullerSidelengs": false,
+  "sideHoyde": 3387,
+  "ark": [
+   12,
+   348
+  ],
+  "utenforVinduet": [],
+  "tabellRullerInniSegSelv": false,
+  "tabell": [
+   300,
+   300
+  ],
+  "skrift": "Inter, system-ui, -apple-system, \"Segoe ",
+  "interLastet": true,
+  "brodtekstPx": "16px",
+  "bakgrunn": "rgb(245, 247, 250)",
+  "tekstfarge": "rgb(15, 23, 41)",
+  "lenkefarge": "rgb(8, 145, 178)",
+  "boks": {
+   "tekst": "Utkast — ikke publisert Punkter merket [KONTROLLER] er ikke bekreftet.",
+   "farge": "rgb(255, 244, 194)",
+   "topp": 76,
+   "overOverskriften": true
+  },
+  "kontrollerMerker": [
+   "[KONTROLLER: gjelder også nettsiden?]",
+   "[KONTROLLER region]",
+   "[KONTROLLER region]",
+   "[KONTROLLER region]"
+  ],
+  "sistOppdatert": "Sist oppdatert: [dato]",
+  "h2": [
+   "Hvem er ansvarlig",
+   "To roller",
+   "Hvilke opplysninger vi behandler",
+   "Hvorfor",
+   "Hvor dataene lagres, og hvem som hjelper oss",
+   "Hvor lenge",
+   "Dine rettigheter"
+  ],
+  "skript": 0,
+  "avsnitt": 33
+ },
+ "smalKort": {
+  "innlogging": {
+   "kort": [
+    12,
+    83,
+    348,
+    557
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "glemt": {
+   "kort": [
+    12,
+    118,
+    348,
+    523
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "nytt": {
+   "kort": [
+    12,
+    84,
+    348,
+    556
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "registrerSteg1": {
+   "kort": [
+    12,
+    74,
+    348,
+    566
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "registrerSteg2": {
+   "kort": [
+    12,
+    19,
+    348,
+    622
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  }
+ },
+ "bred": {
+  "vindu": "1400x900",
+  "tittel": "Personvernerklæring – Varmeplan",
+  "h1": "Personvernerklæring for Varmeplan",
+  "sideRullerSidelengs": false,
+  "sideHoyde": 2347,
+  "ark": [
+   340,
+   1060
+  ],
+  "utenforVinduet": [],
+  "tabellRullerInniSegSelv": false,
+  "tabell": [
+   644,
+   644
+  ],
+  "skrift": "Inter, system-ui, -apple-system, \"Segoe ",
+  "interLastet": true,
+  "brodtekstPx": "16px",
+  "bakgrunn": "rgb(245, 247, 250)",
+  "tekstfarge": "rgb(15, 23, 41)",
+  "lenkefarge": "rgb(8, 145, 178)",
+  "boks": {
+   "tekst": "Utkast — ikke publisert Punkter merket [KONTROLLER] er ikke bekreftet.",
+   "farge": "rgb(255, 244, 194)",
+   "topp": 84,
+   "overOverskriften": true
+  },
+  "kontrollerMerker": [
+   "[KONTROLLER: gjelder også nettsiden?]",
+   "[KONTROLLER region]",
+   "[KONTROLLER region]",
+   "[KONTROLLER region]"
+  ],
+  "sistOppdatert": "Sist oppdatert: [dato]",
+  "h2": [
+   "Hvem er ansvarlig",
+   "To roller",
+   "Hvilke opplysninger vi behandler",
+   "Hvorfor",
+   "Hvor dataene lagres, og hvem som hjelper oss",
+   "Hvor lenge",
+   "Dine rettigheter"
+  ],
+  "skript": 0,
+  "avsnitt": 33
+ },
+ "bredKort": {
+  "innlogging": {
+   "kort": [
+    480,
+    184,
+    920,
+    716
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "glemt": {
+   "kort": [
+    480,
+    219,
+    920,
+    681
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "nytt": {
+   "kort": [
+    480,
+    187,
+    920,
+    713
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "registrerSteg1": {
+   "kort": [
+    480,
+    177,
+    920,
+    724
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  },
+  "registrerSteg2": {
+   "kort": [
+    480,
+    122,
+    920,
+    778
+   ],
+   "kortRuller": false,
+   "lenke": "Personvern",
+   "href": "/personvern",
+   "lenkeSynlig": true,
+   "lenkeInnenforVinduet": true,
+   "utenfor": [],
+   "sideRuller": false
+  }
+ },
+ "meny": [
+  "Innstillinger",
+  "⬇ Installer Varmeplan",
+  "Personvern → window.open('/personvern','_blank','noopener')",
+  "Logg ut"
+ ]
+}

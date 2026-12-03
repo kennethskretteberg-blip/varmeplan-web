@@ -1,0 +1,85 @@
+{
+ "ruter": [
+  {
+   "sti": "/personvern",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "tegn": 8936,
+   "tittel": "Personvernerklæring – Varmeplan",
+   "personvernsiden": true,
+   "appen": false
+  },
+  {
+   "sti": "/personvern/",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "tegn": 8936,
+   "tittel": "Personvernerklæring – Varmeplan",
+   "personvernsiden": true,
+   "appen": false
+  },
+  {
+   "sti": "/personvern?x=1",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "tegn": 8936,
+   "tittel": "Personvernerklæring – Varmeplan",
+   "personvernsiden": true,
+   "appen": false
+  },
+  {
+   "sti": "/personvern/index.html",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "tegn": 8936,
+   "tittel": "Personvernerklæring – Varmeplan",
+   "personvernsiden": true,
+   "appen": false
+  },
+  {
+   "sti": "/",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "tegn": 7918258,
+   "tittel": "Varmeplan",
+   "personvernsiden": false,
+   "appen": true
+  },
+  {
+   "sti": "/personvernx",
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "tegn": 7918258,
+   "tittel": "Varmeplan",
+   "personvernsiden": false,
+   "appen": true
+  },
+  {
+   "sti": "/icons/favicon.svg",
+   "status": 200,
+   "type": "image/svg+xml",
+   "tegn": 397,
+   "personvernsiden": false,
+   "appen": false
+  }
+ ],
+ "vercel": {
+  "rewrites": [
+   {
+    "source": "/personvern",
+    "destination": "/personvern/index.html"
+   }
+  ],
+  "redirects": [
+   {
+    "source": "/romtegner.html",
+    "destination": "/",
+    "permanent": true
+   }
+  ],
+  "headers": [
+   "/sw.js",
+   "/manifest.webmanifest"
+  ]
+ }
+}

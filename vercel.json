@@ -2,6 +2,9 @@
   "redirects": [
     { "source": "/romtegner.html", "destination": "/", "permanent": true }
   ],
+  "rewrites": [
+    { "source": "/personvern", "destination": "/personvern/index.html" }
+  ],
   "headers": [
     {
       "source": "/sw.js",

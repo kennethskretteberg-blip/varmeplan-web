@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personvernerklæring – Varmeplan</title>
+<!-- 251: UTKAST. Fjern linja under (noindex) samtidig med den gule boksen, når teksten er kontrollert. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  251 · PERSONVERNERKLÆRING — egen, statisk side. Svarer på https://varmeplan.no/personvern.
+  Ingen innlogging, ingen skript, ingen kobling til index.html.
+
+  Teksten er hentet uendret fra
+  «Varmeplan-personvernerklaering-utkast.md» (Cowork, 02.12.2026). IKKE skriv om innholdet her.
+
+  NÅR KENNETH HAR KONTROLLERT TEKSTEN:
+    1. Fjern hvert [KONTROLLER …]-merke (søk på class="kontroller") og sett inn riktig verdi.
+    2. Fjern den gule boksen (blokken mellom «UTKAST-BOKS START» og «UTKAST-BOKS SLUTT»).
+    3. Fjern <meta name="robots" content="noindex"> over.
+    4. Bytt [dato] under overskriften med datoen siden publiseres.
+  Fargene og skriften er de samme som det lyse temaet i index.html (body.light-theme).
+-->
+<style>
+:root{
+  --bg:#f5f7fa; --surface:#ffffff; --surface2:#f2f4f7; --border:#e3e8ef; --border-strong:#cbd3e0;
+  --text:#0f1729; --muted:#45506b; --dim:#5d6c87; --accent:#0891b2;
+  --utkast-bg:#fff4c2; --utkast-kant:#e0b100; --utkast-tekst:#4a3a00;
+  --font-ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:16px;line-height:1.6}
+a{color:var(--accent)}
+.topp{background:var(--surface);border-bottom:1px solid var(--border)}
+.topp-inn{max-width:760px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;color:var(--accent);text-decoration:none}
+.topp-lenke{font-size:14px;color:var(--muted);text-decoration:none}
+.topp-lenke:hover{color:var(--accent)}
+main{max-width:760px;margin:0 auto;padding:20px 20px 48px}
+.utkast{background:var(--utkast-bg);border:2px solid var(--utkast-kant);border-radius:12px;color:var(--utkast-tekst);padding:14px 16px;margin:0 0 20px}
+.utkast strong{display:block;font-size:18px;font-weight:700}
+.utkast span{display:block;font-size:14px;margin-top:2px}
+.ark{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px 36px}
+h1{font-size:28px;line-height:1.25;font-weight:700;margin:0 0 6px}
+.oppdatert{color:var(--muted);font-style:italic;margin:0 0 8px}
+h2{font-size:19px;line-height:1.3;font-weight:700;margin:32px 0 8px}
+p{margin:0 0 12px}
+ul{margin:0 0 12px;padding-left:22px}
+li{margin:0 0 8px}
+.kontroller{background:var(--utkast-bg);border:1px solid var(--utkast-kant);border-radius:4px;color:var(--utkast-tekst);padding:0 4px;font-weight:700}
+.tabell{overflow-x:auto;margin:0 0 12px;border:1px solid var(--border);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--border)}
+th{background:var(--surface2);font-weight:600;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+footer{max-width:760px;margin:0 auto;padding:0 20px 32px;color:var(--dim);font-size:13px}
+@media (max-width:600px){
+  .topp-inn{padding:12px 16px}
+  main{padding:16px 12px 32px}
+  .ark{padding:20px 16px;border-radius:12px}
+  h1{font-size:24px}
+  h2{font-size:18px;margin-top:26px}
+  table{font-size:13px}
+  th,td{padding:8px 7px}
+  footer{padding:0 16px 24px}
+}
+</style>
+</head>
+<body>
+
+<header class="topp">
+  <div class="topp-inn">
+    <a class="logo" href="/">Varmeplan</a>
+    <a class="topp-lenke" href="/">Til varmeplan.no</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- UTKAST-BOKS START — fjernes av Kenneth når alle [KONTROLLER]-merker er borte -->
+  <div class="utkast" id="utkast-boks" role="note">
+    <strong>Utkast — ikke publisert</strong>
+    <span>Punkter merket <b>[KONTROLLER]</b> er ikke bekreftet.</span>
+  </div>
+  <!-- UTKAST-BOKS SLUTT -->
+
+  <article class="ark">
+    <h1>Personvernerklæring for Varmeplan</h1>
+    <p class="oppdatert">Sist oppdatert: [dato]</p>
+
+    <h2>Hvem er ansvarlig</h2>
+    <p>Varmeplan (nettsiden varmeplan.no og mobilappen Varmeplan Felt) eies og drives av
+    Kenneth Skretteberg som privatperson.</p>
+    <p>Spørsmål om personvern, innsyn eller sletting: <strong><a href="mailto:post@varmeplan.no">post@varmeplan.no</a></strong></p>
+
+    <h2>To roller</h2>
+    <p><strong>Din brukerkonto.</strong> For opplysningene om deg som bruker (navn, e-post, hvilken bedrift du
+    tilhører) er Varmeplan ansvarlig.</p>
+    <p><strong>Bedriftens prosjekter.</strong> Prosjekter, kundeopplysninger, målinger, bilder og garantibevis som en
+    elektrobedrift legger inn, tilhører bedriften. Der behandler Varmeplan opplysningene på vegne av
+    bedriften (databehandler). Bedriften er ansvarlig overfor sine egne kunder. Dette reguleres i en
+    egen databehandleravtale med hver bedrift.</p>
+
+    <h2>Hvilke opplysninger vi behandler</h2>
+    <ul>
+      <li><strong>Brukerkonto:</strong> navn, e-postadresse, passord (lagret kryptert, vi kan ikke se det), bedrift og rolle.</li>
+      <li><strong>Prosjekter:</strong> prosjektnavn, anleggsadresse, kartutsnitt og tegninger.</li>
+      <li><strong>Dokumentasjon fra appen:</strong> sluttkundens navn, adresse og e-post, matrikkel- og
+      boligmappenummer, måleverdier, bilder av installasjonen og montørens navn og signatur.</li>
+      <li><strong>Teknisk:</strong> tidspunkt for innlogging og synkronisering. Vi bruker ikke analyseverktøy eller
+      reklame i appen. <strong class="kontroller">[KONTROLLER: gjelder også nettsiden?]</strong></li>
+    </ul>
+
+    <h2>Hvorfor</h2>
+    <ul>
+      <li>For at du skal kunne logge inn og bruke Varmeplan.</li>
+      <li>For at bedriften skal kunne prosjektere og dokumentere elektriske varmeanlegg, og overlevere
+      dokumentasjonen til eier slik forskrift om elektriske lavspenningsanlegg krever.</li>
+      <li>For å sende e-post som hører til tjenesten (invitasjon, nytt passord).</li>
+    </ul>
+    <p>Grunnlaget er avtalen om bruk av tjenesten (personvernforordningen art. 6 nr. 1 b), og for
+    dokumentasjonen bedriftens rettslige plikt (art. 6 nr. 1 c).</p>
+
+    <h2>Hvor dataene lagres, og hvem som hjelper oss</h2>
+    <div class="tabell">
+      <table>
+        <thead>
+          <tr><th>Tjeneste</th><th>Hva den gjør</th><th>Hvor</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Supabase</td><td>Database, innlogging og lagring av bilder og PDF</td><td>Irland (EU)</td></tr>
+          <tr><td>Vercel</td><td>Drifter nettsiden varmeplan.no</td><td><strong class="kontroller">[KONTROLLER region]</strong></td></tr>
+          <tr><td>Resend</td><td>Sender e-post fra Varmeplan</td><td><strong class="kontroller">[KONTROLLER region]</strong></td></tr>
+          <tr><td>Fly.io</td><td>Leser plantegninger og henter bygg fra kart</td><td><strong class="kontroller">[KONTROLLER region]</strong></td></tr>
+          <tr><td>Kartverket / Geonorge</td><td>Adressesøk og kart</td><td>Norge</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Vi selger ikke opplysninger og deler dem ikke med andre enn disse, med mindre loven krever det.
+    Et prosjekt som en bedrift selv deler med en leverandør (for eksempel Cenika), blir synlig for
+    leverandøren.</p>
+
+    <h2>Hvor lenge</h2>
+    <ul>
+      <li><strong>Brukerkonto:</strong> til du sletter den. Du kan slette kontoen i appen (Mer → Profil → Slett konto)
+      eller ved å skrive til <a href="mailto:post@varmeplan.no">post@varmeplan.no</a>.</li>
+      <li><strong>Dokumentasjon og garantibevis:</strong> blir hos bedriften også etter at en montør sletter sin
+      konto. Installatøren skal oppbevare dokumentasjonen i minst fem år (forskrift om elektriske
+      lavspenningsanlegg § 13). Bedriften avgjør når den slettes.</li>
+    </ul>
+
+    <h2>Dine rettigheter</h2>
+    <p>Du kan be om innsyn, retting, sletting og å få utlevert opplysningene dine. Skriv til
+    <a href="mailto:post@varmeplan.no">post@varmeplan.no</a>. Gjelder det en bedrifts prosjekt eller dokumentasjon, sender vi henvendelsen
+    videre til bedriften.</p>
+    <p>Du kan klage til Datatilsynet (<a href="https://www.datatilsynet.no" rel="noopener">datatilsynet.no</a>) hvis du mener vi behandler opplysninger feil.</p>
+  </article>
+
+</main>
+
+<footer>Varmeplan · <a href="/">varmeplan.no</a></footer>
+
+</body>
+</html>

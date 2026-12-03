@@ -103,6 +103,18 @@ http.createServer((req, res) => {
     return;
   }
 
+  // 251: personvernerklaeringen er en egen statisk side (personvern/index.html). Uten denne ruten
+  // faller /personvern tilbake til index.html som alt annet uten filendelse. Paa Vercel svarer
+  // mappa selv paa /personvern (og vercel.json har en omskriving i tillegg).
+  if (req.method === 'GET' && /^\/personvern\/?$/.test(req.url.split('?')[0])) {
+    fs.readFile(path.join(__dirname, 'personvern', 'index.html'), (err, data) => {
+      if (err) { res.writeHead(404); res.end('Not found'); return; }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(data);
+    });
+    return;
+  }
+
   const ext = path.extname(req.url).toLowerCase();
   if (ext && MIME[ext]) {
     const filePath = path.join(__dirname, decodeURIComponent(req.url));
