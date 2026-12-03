@@ -1,6 +1,6 @@
 # 257 – Flere kabler i ett område: lik CC også mellom kablene
 
-03.12.2026, `main`, committet, ikke pushet. Bare `index.html` er endret i koden.
+03.12.2026, `main`, commit `659467e`, ikke pushet. Bare `index.html` er endret i koden.
 
 ## Årsaken (målt)
 

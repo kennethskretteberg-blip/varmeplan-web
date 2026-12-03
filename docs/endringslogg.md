@@ -4,7 +4,7 @@ Kronologisk logg over arbeid i `romtegner.html`. Nyeste øverst.
 
 ---
 
-## 257 — Flere kabler i ett område: lik CC også mellom kablene (03.12.2026, `main`, ikke pushet)
+## 257 — Flere kabler i ett område: lik CC også mellom kablene (03.12.2026, `main`, `659467e`, ikke pushet)
 
 Kenneth («Hitachi Gulliksen», 500 × 500 cm, 3 × InSnow 30T 98 m): kalde striper mellom kablene. **Årsak, målt:** sømmen mellom to kabler ble behandlet som en vegg med 5 cm kantavstand, så løpet som skal ligge CC/2 fra kuttet falt ut når CC er under 10 cm. Avstanden over sømmene var 22,96 og 21,25 cm ved CC 7,65 (3 × CC), 9,78 cm til veggen, dekning 90,7 %. **Endret i `index.html`:** (1) `_cableLegalRegion`: sonens lovlige område er hele rommets lovlige område klippet til sonens bånd (`_seamParent`, kuttet i `minCut`/`maxCut`); (2) ny `_zoneGridFit257`: ett rutenett fra kantavstand til kantavstand, kuttene midt mellom to løp, største CC som bruker opp kablene, bare når utlegget ellers bryter regelen; (3) CC-stigen i forpasset regner et halvt trinn per søm; (4) sikring i `_autoFillCableZonesCore`: gir den nye regelen ikke et helt gyldig utlegg, legges rommet som før 257; (5) `_zoneSeamGaps` og `_multiCableSeamCcRegressionTest257` (85/85). **Etter:** søm 8,30 / 8,30 ved CC 8,30, 5,05 cm til veggen, dekning 98,5 %, 358 W/m². **Suiten:** 114 tester, de samme åtte røde uten innlogging. Én gammel fasit endret: `_wm2OverWarnTest` A (389 → 404 W/m², 42,8 → 44,4 m²), fordi utlegget før var ugyldig og la 92 % av kabelen. Én kabel i et område har ikke feilen. Eksisterende prosjekter endres ikke; legg kablene på nytt. Se `docs/257/RAPPORT.md` og `docs/257/SPØRSMÅL.md`.
 
