@@ -3,7 +3,7 @@
 // (Node 23.6+ leser logikk.ts direkte. Eldre Node: node --experimental-strip-types --test …)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slettKonto, finnSperre, MELDING } from './logikk.ts';
+import { slettKonto, finnSperre, MELDING, normEpost, sammeEpost } from './logikk.ts';
 
 // En liten falsk database. `jwt-<id>` er gyldig innlogging for bruker <id>.
 function verden(over = {}) {
@@ -31,6 +31,19 @@ function verden(over = {}) {
     // Det som skal bli hos bedriften. Logikken har ingen vei til å røre det.
     bevis: [{ id: 'b1', org_id: 'elfirma', created_by: 'bo', installer_name: 'Bo Montør' }],
     prosjekter: [{ id: 'p1', org_id: 'elfirma', user_id: 'bo', locked_by: 'bo', locked_by_name: 'Bo Montør' }],
+    // 258: invitasjoner. i1–i3 er til cato (annen skrift, mellomrom), resten er andres.
+    invitasjoner: [
+      { id: 'i1', org_id: 'alene', email: 'cato@elfirma.no', status: 'pending' },
+      { id: 'i2', org_id: 'tofirma', email: '  Cato@ElFirma.NO ', status: 'pending' },
+      { id: 'i3', org_id: 'alene', email: 'CATO@ELFIRMA.NO', status: 'accepted' },
+      { id: 'i4', org_id: 'alene', email: 'bo@elfirma.no', status: 'pending' },
+      { id: 'i5', org_id: 'alene', email: 'xcato@elfirma.no', status: 'pending' },
+      { id: 'i6', org_id: 'alene', email: 'cato@elfirma.no.example', status: 'pending' },
+      { id: 'i7', org_id: 'alene', email: 'ny@annet.no', status: 'pending' },
+    ],
+    invKall: [],          // egen liste, så rekkefølgetestene fra 252 står urørt
+    invFeiler: false,     // 'les' | 'slett' | false
+    authEpost: {},        // e-posten slik Auth har den, når den avviker fra profilen
     kall: [],
     logg: [],
     authFeiler: false,
@@ -41,7 +54,9 @@ function verden(over = {}) {
   v.lager = {
     async hentBruker(jwt) {
       const id = String(jwt).startsWith('jwt-') ? String(jwt).slice(4) : '';
-      return v.auth.has(id) ? { id, superadmin: v.superadmin.has(id) } : null;
+      if (!v.auth.has(id)) return null;
+      const epost = id in v.authEpost ? v.authEpost[id] : v.profiler[id]?.email;
+      return { id, superadmin: v.superadmin.has(id), epost };
     },
     async hentMedlemskap(userId) {
       if (v.medlemskapFeiler) throw new Error('db');
@@ -71,8 +86,19 @@ function verden(over = {}) {
       if (v.ryddFeiler) throw new Error('db');
       for (const p of v.prosjekter) if (p.locked_by === userId) { p.locked_by = null; p.locked_by_name = null; }
     },
+    // Som databasen: leter romslig (inneholder, uten forskjell på store/små). Logikken siler.
+    async hentInvitasjoner(epost) {
+      v.invKall.push('les');
+      if (v.invFeiler === 'les' || v.ryddFeiler) throw new Error('db ' + epost);
+      return v.invitasjoner.filter(i => i.email.toLowerCase().includes(epost)).map(i => ({ id: i.id, email: i.email }));
+    },
+    async slettInvitasjoner(ider) {
+      v.invKall.push('slett:' + ider.join(','));
+      if (v.invFeiler === 'slett') throw new Error('db');
+      v.invitasjoner = v.invitasjoner.filter(i => !ider.includes(i.id));
+    },
   };
-  v.kjor = (jwt) => slettKonto(jwt, v.lager, (ord) => v.logg.push(ord));
+  v.kjor =(jwt) => slettKonto(jwt, v.lager, (ord) => v.logg.push(ord));
   return v;
 }
 
@@ -251,4 +277,92 @@ test('finnSperre: tabellen', () => {
   assert.equal(finnSperre('a', jeg('member'), { o: m(['a', 'member'], ['b', 'member']) }), null);
   assert.equal(finnSperre('a', jeg('Admin'), { o: m(['a', 'Admin'], ['b', 'member']) }), 'o');
   assert.equal(finnSperre('a', [], {}), null);
+});
+
+// ── 258: invitasjoner til e-posten slettes også ─────────────────────────────
+const invIder = (v) => v.invitasjoner.map(i => i.id);
+
+test('258: invitasjoner med samme e-post slettes — også med annen skrift og mellomrom, og uansett status', async () => {
+  const v = verden();
+  const s = await v.kjor('jwt-cato');
+  assert.deepEqual(s, { status: 200, body: { ok: true } });
+  assert.deepEqual(v.invKall, ['les', 'slett:i1,i2,i3']);
+  assert.equal(invIder(v).some(id => ['i1', 'i2', 'i3'].includes(id)), false);
+});
+
+test('258: andre e-poster røres ikke (heller ikke de som bare ligner)', async () => {
+  const v = verden();
+  await v.kjor('jwt-cato');
+  assert.deepEqual(invIder(v), ['i4', 'i5', 'i6', 'i7']);
+  assert.equal(v.invitasjoner.find(i => i.id === 'i4').email, 'bo@elfirma.no');
+});
+
+test('258: e-posten i Auth har store bokstaver og mellomrom → de samme invitasjonene slettes', async () => {
+  const v = verden({ authEpost: { cato: ' CATO@elfirma.NO  ' } });
+  const s = await v.kjor('jwt-cato');
+  assert.equal(s.body.ok, true);
+  assert.deepEqual(invIder(v), ['i4', 'i5', 'i6', 'i7']);
+});
+
+test('258: ingen invitasjoner til e-posten → ingenting slettes, fortsatt ok', async () => {
+  const v = verden();
+  const s = await v.kjor('jwt-dina');
+  assert.equal(s.body.ok, true);
+  assert.deepEqual(v.invKall, ['les']);
+  assert.equal(v.invitasjoner.length, 7);
+});
+
+test('258: bruker uten e-post i Auth → det letes ikke, ingenting slettes', async () => {
+  for (const tom of [null, undefined, '', '   ']) {
+    const v = verden({ authEpost: { cato: tom } });
+    const s = await v.kjor('jwt-cato');
+    assert.equal(s.body.ok, true);
+    assert.deepEqual(v.invKall, []);
+    assert.equal(v.invitasjoner.length, 7);
+  }
+});
+
+test('258: ryddingen feiler (lesing eller sletting) → fortsatt ok:true, én logglinje uten e-post', async () => {
+  for (const hvor of ['les', 'slett']) {
+    const v = verden({ invFeiler: hvor });
+    const s = await v.kjor('jwt-cato');
+    assert.deepEqual(s, { status: 200, body: { ok: true } });
+    assert.equal(v.auth.has('cato'), false);
+    assert.equal(v.invitasjoner.length, 7, 'ingenting er slettet når ryddingen feiler');
+    assert.deepEqual(v.logg, ['rydding feilet: invitasjoner', 'slettet']);
+    assert.equal(v.logg.join(' ').toLowerCase().includes('cato'), false);
+    assert.equal(v.logg.join(' ').includes('@'), false);
+  }
+});
+
+test('258: invitasjoner røres ikke når kontoen ikke slettes (401, 403, 409, 500)', async () => {
+  for (const [jwt, over] of [['', {}], ['jwt-kenneth', {}], ['jwt-anna', {}], ['jwt-cato', { authFeiler: true }], ['jwt-cato', { medlemskapFeiler: true }]]) {
+    const v = verden(over);
+    v.invitasjoner.push({ id: 'i8', org_id: 'alene', email: 'anna@elfirma.no', status: 'pending' },
+                        { id: 'i9', org_id: 'alene', email: 'k@varmeplan.no', status: 'pending' });
+    const s = await v.kjor(jwt);
+    assert.equal(s.body.ok, false);
+    assert.deepEqual(v.invKall, []);
+    assert.equal(v.invitasjoner.length, 9);
+  }
+});
+
+test('258: invitasjonene slettes etter Auth og etter den andre ryddingen', async () => {
+  const v = verden();
+  const rekke = [];
+  for (const navn of ['slettAuthBruker', 'fjernMedlemskap', 'fjernProfil', 'slippLaaser', 'hentInvitasjoner', 'slettInvitasjoner']) {
+    const orig = v.lager[navn];
+    v.lager[navn] = async (...a) => { rekke.push(navn); return orig(...a); };
+  }
+  await v.kjor('jwt-cato');
+  assert.deepEqual(rekke, ['slettAuthBruker', 'fjernMedlemskap', 'fjernProfil', 'slippLaaser', 'hentInvitasjoner', 'slettInvitasjoner']);
+});
+
+test('258: normEpost og sammeEpost', () => {
+  assert.equal(normEpost('  Cato@ElFirma.NO\n'), 'cato@elfirma.no');
+  assert.equal(normEpost(null), '');
+  assert.equal(sammeEpost('a@b.no', ' A@B.NO '), true);
+  assert.equal(sammeEpost('a@b.no', 'aa@b.no'), false);
+  assert.equal(sammeEpost('', ''), false);
+  assert.equal(sammeEpost(null, undefined), false);
 });

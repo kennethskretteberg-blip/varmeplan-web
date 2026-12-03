@@ -19,7 +19,11 @@
 //     fremmednokkel uten "set null", migrasjon 252 ikke kjort), er INGENTING endret,
 //     og brukeren har fortsatt en konto som virker. Medlemskap og profil fjernes
 //     saa en gang til for sikkerhets skyld (gjor ingenting naar cascade alt har tatt dem).
-//  5. Ingenting her logger e-post eller navn. `logg` faar bare faste ord.
+//  5. (258) Invitasjoner til brukerens e-post (org_invitations) slettes etter at brukeren
+//     er borte. E-posten sammenlignes uten forskjell paa store og smaa bokstaver og uten
+//     mellomrom foran/bak (`sammeEpost`). Lageret henter kandidater; HVILKE som slettes,
+//     avgjores her. Feiler det, er svaret fortsatt ok (kontoen er slettet).
+//  6. Ingenting her logger e-post eller navn. `logg` faar bare faste ord.
 // ============================================================================
 
 export const ADMIN_ROLLER = ["owner", "admin"];
@@ -32,7 +36,8 @@ export const MELDING = {
     `Du er eneste administrator i ${bedrift}. Gi en annen administratorrollen først, eller skriv til post@varmeplan.no.`,
 };
 
-export type Bruker = { id: string; superadmin: boolean };
+export type Bruker = { id: string; superadmin: boolean; epost?: string | null };
+export type Invitasjon = { id: string; email: string | null };
 export type Medlemskap = { org_id: string; role: string };
 export type Medlem = { user_id: string; role: string };
 
@@ -50,6 +55,10 @@ export interface Lager {
   fjernMedlemskap(userId: string): Promise<void>;
   fjernProfil(userId: string): Promise<void>;
   slippLaaser(userId: string): Promise<void>;
+  /** (258) Invitasjoner som KAN vaere til e-posten (gjerne for mange; logikken siler). */
+  hentInvitasjoner(epost: string): Promise<Invitasjon[]>;
+  /** (258) Sletter invitasjonene med disse id-ene, og ingen andre. */
+  slettInvitasjoner(ider: string[]): Promise<void>;
 }
 
 export type Svar = { status: number; body: { ok: true } | { ok: false; melding: string } };
@@ -74,6 +83,10 @@ export function finnSperre(
   }
   return null;
 }
+
+/** E-post slik den sammenlignes: uten mellomrom foran/bak, smaa bokstaver. */
+export const normEpost = (e: unknown) => String(e ?? "").trim().toLowerCase();
+export const sammeEpost = (a: unknown, b: unknown) => normEpost(a) !== "" && normEpost(a) === normEpost(b);
 
 const avslag = (status: number, melding: string): Svar => ({ status, body: { ok: false, melding } });
 
@@ -123,6 +136,13 @@ export async function slettKonto(
     ["medlemskap", () => lager.fjernMedlemskap(bruker!.id)],
     ["profil", () => lager.fjernProfil(bruker!.id)],
     ["laaser", () => lager.slippLaaser(bruker!.id)],
+    ["invitasjoner", async () => {
+      const epost = normEpost(bruker!.epost);
+      if (!epost) return;                          // uten e-post finnes ingenting aa lete etter
+      const ider = (await lager.hentInvitasjoner(epost))
+        .filter((i) => i && i.id && sammeEpost(i.email, epost)).map((i) => i.id);
+      if (ider.length) await lager.slettInvitasjoner(ider);
+    }],
   ];
   for (const [hva, gjor] of rydd) {
     try { await gjor(); } catch { logg("rydding feilet: " + hva); }

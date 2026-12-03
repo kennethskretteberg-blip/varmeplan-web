@@ -105356,6 +105356,9 @@ async function _personvernRegressionTest251() {
     });
     check('D9: ingen ukjent ekstern adresse i index.html, admin.html eller personvernsiden', ukjent.size === 0, [...ukjent].join(', '));
     check('D10: hver eksterne tjeneste har en rad i tabellen', utenRad.size === 0 && !!rad['Supabase'], [...utenRad].join(', '));
+    // E — 258: «Hvor lenge → Brukerkonto» sier at invitasjoner til e-posten slettes sammen med kontoen
+    const kontoLi = [...doc.querySelectorAll('li')].find(li => /^Brukerkonto:\s*til du sletter den/.test(li.textContent.trim()));
+    check('E1: Brukerkonto under «Hvor lenge» sier at ventende invitasjoner slettes samtidig', !!kontoLi && /Ventende invitasjoner til e-postadressen din slettes samtidig\./.test(kontoLi.textContent.replace(/\s+/g, ' ')), kontoLi && kontoLi.textContent.replace(/\s+/g, ' ').slice(0, 200));
   } catch (e) {
     results.push({ name: 'UVENTET FEIL', ok: false, got: String(e && e.message || e) });
   } finally {

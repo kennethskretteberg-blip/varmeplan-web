@@ -6,6 +6,7 @@
 // Kenneths beslutning 02.12.2026: innlogging, profil og medlemskap slettes. Garantibevis,
 // bilder, signatur og prosjekter BLIR hos bedriften (fel § 13: installatøren oppbevarer
 // dokumentasjonen i minst 5 år). Navnet på et signert bevis blir stående.
+// 03.12.2026 (258, spørsmål 36 i løp 246): invitasjoner til e-posten (org_invitations) slettes også.
 //
 // Kall:  POST, Authorization: Bearer <brukerens JWT>. Ingen body. Funksjonen tar ALDRI imot
 //        en bruker-id — den sletter den JWT-en tilhører, og ingen andre.
@@ -60,7 +61,7 @@ function lagLager(db: any): Lager {
       const u = data?.user;
       if (!u) return null;
       const meta = u.app_metadata as Record<string, unknown> | undefined;
-      return { id: u.id, superadmin: meta?.is_superadmin === true };
+      return { id: u.id, superadmin: meta?.is_superadmin === true, epost: u.email ?? null };
     },
     async hentMedlemskap(userId) {
       const { data, error } = await db.from("organization_members")
@@ -96,6 +97,21 @@ function lagLager(db: any): Lager {
         .update({ locked_by: null, locked_by_name: null, locked_at: null, lock_seen_at: null, lock_session: null })
         .eq("locked_by", userId);
       kast("slipp låser", error);
+    },
+    // (258) Invitasjoner til e-posten. Databasen leter romslig (ilike med % rundt, så rader
+    // med store bokstaver eller mellomrom foran/bak kommer med); logikk.ts avgjør hvilke som
+    // er NØYAKTIG samme e-post, og bare de slettes — på id.
+    async hentInvitasjoner(epost) {
+      const monster = "%" + epost.replace(/[\\%_]/g, (t: string) => "\\" + t) + "%";
+      const { data, error } = await db.from("org_invitations")
+        .select("id, email").ilike("email", monster);
+      kast("les invitasjoner", error);
+      return data || [];
+    },
+    async slettInvitasjoner(ider) {
+      if (!ider.length) return;
+      const { error } = await db.from("org_invitations").delete().in("id", ider);
+      kast("slett invitasjoner", error);
     },
   };
 }
