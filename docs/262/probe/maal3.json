@@ -1,0 +1,15 @@
+{
+ "versjonerTotalt": 1158,
+ "versjonerFeil": null,
+ "versjonerStorste": 19,
+ "hentMs": 1050,
+ "stringifyMs": 4,
+ "jsonTegn": 6879555,
+ "idbSkrivMs": 9,
+ "idbBruktByte": 6808681,
+ "kvoteMB": 10246,
+ "bruktForMB": 0,
+ "idbLesMs": 2,
+ "persisted": false,
+ "indexHtmlByte": 8083813
+}
