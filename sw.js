@@ -1,4 +1,4 @@
-// Varmeplan service worker (065, bygget om i 265).
+// Varmeplan service worker (065, bygget om i 265; 271: ny logo, logo/ i fillista).
 //
 // HOVEDREGEL (065, og den står): med nett får brukeren ALLTID nyeste versjon. Appen endres flere
 // ganger om dagen, og en worker som serverte en lagret index.html, ville gitt gårsdagens kode.
@@ -12,7 +12,7 @@
 //     nettet mangler. Ingenting lagres.
 //   - Nett først, alltid. Kopien brukes bare når nettet mangler eller ikke svarer innen
 //     NETT_VENT_MS. Hvert vellykket svar bytter kopien.
-//   - Bare egne filer: navigasjon til appen (/), vendor/, produktbilder/, icons/,
+//   - Bare egne filer: navigasjon til appen (/), vendor/, produktbilder/, icons/, logo/,
 //     varmeplan-3d.js og manifestet. Supabase, karttjenesten, tolkemotoren og Kartverket ligger
 //     på andre adresser og går urørt forbi (sjekken på `origin` under). De caches aldri.
 //   - Kundens sider (?kunde=, ?present=, ?embed=, ?invite=, &forslag=) får aldri kopien.
@@ -74,6 +74,17 @@ const FILER = [
   '/icons/favicon-32.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/favicon.ico',
+  '/icons/favicon-16.png',
+  '/icons/apple-touch-icon.png',
+  '/icons/icon-maskable-512.png',
+  '/logo/light_med-undertekst.svg',
+  '/logo/light_uten-undertekst.svg',
+  '/logo/dark_med-undertekst.svg',
+  '/logo/dark_uten-undertekst.svg',
+  '/logo/light_ikon.svg',
+  '/logo/dark_ikon.svg',
+  '/logo/light_uten-undertekst_1200px.png',
 ];
 
 // Er offline slått på? Svaret huskes i minnet mens workeren lever. `null` = ikke lest ennå.
@@ -173,7 +184,7 @@ function erKundeflate(url) {
 }
 function erProgramfil(url) {
   const p = url.pathname;
-  return p.startsWith('/vendor/') || p.startsWith('/produktbilder/') || p.startsWith('/icons/')
+  return p.startsWith('/vendor/') || p.startsWith('/produktbilder/') || p.startsWith('/icons/') || p.startsWith('/logo/')
     || p === '/varmeplan-3d.js' || p === '/manifest.webmanifest';
 }
 // Nett først. Har vi en kopi, venter vi ikke lenger enn NETT_VENT_MS på nettet.
@@ -185,18 +196,20 @@ function hentMedFrist(request, ms) {
   });
 }
 
+// 271: logoen (mørk variant, uten undertekst) står INNE i siden som SVG. Siden vises når nettet mangler, og uten
+// «Ta med offline» finnes det ingen kopi av /logo/ å hente bildet fra.
 const OFFLINE_HTML = `<!DOCTYPE html>
 <html lang="nb"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Varmeplan</title>
 <style>
   html,body{height:100%;margin:0;background:#0d0e10;color:#eef0f4;font-family:'Space Grotesk',system-ui,sans-serif}
   .boks{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
-  .logo{font-size:30px;font-weight:800;color:#22d3ee;letter-spacing:-.01em}
+  .logo{width:280px;max-width:100%;height:auto;display:block}
   p{color:#9097a8;max-width:420px;line-height:1.5;margin:0}
   button{margin-top:8px;background:#22d3ee;color:#0d0e10;border:0;border-radius:8px;padding:11px 24px;font-size:15px;font-weight:600;cursor:pointer}
 </style></head>
 <body><div class="boks">
-  <div class="logo">Varmeplan</div>
+  <svg role="img" aria-label="Varmeplan" class="logo" xmlns="http://www.w3.org/2000/svg" width="639" height="118" viewBox="0 0 639 118"><g transform="translate(20 20) scale(0.7275390625)"><rect x="2" y="2" width="96" height="96" rx="16" fill="none" stroke="white" stroke-width="3"/><path d="M25 28 H64 A11 11 0 0 1 64 50 H36 A11 11 0 0 0 36 72 H75" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><circle cx="25" cy="28" r="5.8" fill="#F2A541"/></g><g fill="#FFFFFF" transform="translate(112.75390625 92.75390625) scale(0.048828125 -0.048828125)"><path transform="translate(0 0)" d="M532 0H924L1436 1490H1105L872 765C829 623 783 463 731 280C677 463 630 623 585 765L344 1490H9Z"/><path transform="translate(1445 0)" d="M427 -18C589 -18 680 46 736 149H740V0H1028V716C1028 942 862 1078 573 1078C283 1078 111 940 98 722H375C382 803 454 859 564 859C672 859 737 805 737 727V720C737 652 669 643 476 624C256 604 64 536 64 298C64 87 216 -18 427 -18ZM509 187C410 187 346 231 346 306C346 390 426 429 527 444C622 459 705 473 739 492V386C739 272 651 187 509 187Z"/><path transform="translate(2577 0)" d="M104 0H399V572C399 731 488 815 609 815C659 815 714 811 736 810V1061C712 1062 683 1063 649 1063C510 1063 430 1003 391 876H388V1056H104Z"/><path transform="translate(3341 0)" d="M104 0H399V623C399 759 483 835 588 835C691 835 763 764 763 654V0H1047V636C1047 754 1118 835 1232 835C1333 835 1411 773 1411 646V0H1705V700C1705 942 1554 1078 1351 1078C1198 1078 1068 1001 1013 872C969 1001 850 1078 708 1078C574 1078 451 1009 388 866V1056H104Z"/><path transform="translate(5151 0)" d="M586 -24C842 -24 1046 122 1085 332H816C789 250 710 197 595 197C440 197 350 298 345 454H1096V533C1096 855 887 1080 576 1080C273 1080 58 849 58 527C58 206 266 -24 586 -24ZM347 642C363 774 450 856 582 856C715 856 803 774 818 642Z"/><path transform="translate(6301 0)" d="M104 -418H399V158H402C463 39 570 -22 709 -22C985 -22 1166 198 1166 529C1166 853 981 1078 711 1078C574 1078 463 1023 398 913H395V1056H104ZM633 218C484 218 385 340 385 529C385 717 484 840 633 840C776 840 869 727 869 529C869 331 776 218 633 218Z"/><path transform="translate(7525 0)" d="M399 1490H104V0H399Z"/><path transform="translate(8028 0)" d="M427 -18C589 -18 680 46 736 149H740V0H1028V716C1028 942 862 1078 573 1078C283 1078 111 940 98 722H375C382 803 454 859 564 859C672 859 737 805 737 727V720C737 652 669 643 476 624C256 604 64 536 64 298C64 87 216 -18 427 -18ZM509 187C410 187 346 231 346 306C346 390 426 429 527 444C622 459 705 473 739 492V386C739 272 651 187 509 187Z"/><path transform="translate(9160 0)" d="M399 587C399 751 484 824 606 824C729 824 800 749 800 607V0H1094V661C1094 928 949 1078 724 1078C572 1078 465 1010 394 890V1056H104V0H399Z"/></g></svg>
   <p>Varmeplan trenger internett. Prosjektene ligger trygt i skyen, men kan ikke åpnes uten nett.</p>
   <button onclick="location.reload()">Prøv igjen</button>
 </div></body></html>`;
@@ -233,7 +246,7 @@ async function navigasjon(event) {
   }
 }
 
-// ── Programfiler (vendor/, produktbilder/, icons/, varmeplan-3d.js) ─────────────────────────
+// ── Programfiler (vendor/, produktbilder/, icons/, logo/, varmeplan-3d.js) ─────────────────────────
 async function programfil(event) {
   const request = event.request;
   if (!(await erPaa())) return fetch(request);

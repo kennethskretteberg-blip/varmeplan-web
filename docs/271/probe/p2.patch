@@ -1,0 +1,73 @@
+@@@ FINN
+    el.innerHTML = `<img src="${url}" alt="logo" style="height:20px;max-width:120px;object-fit:contain;vertical-align:middle;margin-right:7px" onerror="this.remove()"><span style="vertical-align:middle">Varmeplan</span>`;
+@@@ SETT
+    el.innerHTML = `<img src="${url}" alt="logo" style="height:20px;max-width:120px;object-fit:contain;vertical-align:middle;margin-right:7px" onerror="this.remove()">` + _VP_LOGO_LINJE_HTML;
+@@@ SLUTT
+@@@ FINN
+    el.textContent = 'Varmeplan';
+    el.style.display = '';
+@@@ SETT
+    el.innerHTML = _VP_LOGO_LINJE_HTML;
+    el.style.display = '';
+@@@ SLUTT
+@@@ FINN
+function _applyAppBranding() {
+@@@ SETT
+// 271: logoen i verktøylinja (Standard 01, uten undertekst) — samme markup som står i #topbar fra start. Lys og mørk
+// variant og ikonet alene (smalt vindu); CSS-en i blokken «271 · LOGO» velger hvilket bilde som vises.
+const _vpLogoImg = (tema, fil, kl, w, h) => `<img class="vp-logo vp-logo--${tema} ${kl}" src="/logo/${tema}_${fil}.svg" alt="Varmeplan" width="${w}" height="${h}">`;
+const _VP_LOGO_LINJE_HTML = _vpLogoImg('light', 'uten-undertekst', 'vp-logo-linje', 180, 33) + _vpLogoImg('dark', 'uten-undertekst', 'vp-logo-linje', 180, 33)
+  + _vpLogoImg('light', 'ikon', 'vp-logo--ikon', 26, 26) + _vpLogoImg('dark', 'ikon', 'vp-logo--ikon', 26, 26);
+function _applyAppBranding() {
+@@@ SLUTT
+@@@ FINN
+          <span style="font-size:15px;font-weight:700;color:var(--accent);border-left:1px solid var(--border);padding-left:10px">Varmeplan</span>
+@@@ SETT
+          <span style="border-left:1px solid var(--border);padding-left:6px;display:inline-flex;align-items:center">${_VP_LOGO_LINJE_HTML}</span>
+@@@ SLUTT
+@@@ FINN
+    html = box('Forside', card(`<div style="font-size:12px;color:var(--accent);font-weight:700;letter-spacing:1px">VARMEPLAN</div>
+@@@ SETT
+    html = box('Forside', card(`<div style="margin:-8px 0 0 -6px">${_VP_LOGO_LINJE_HTML}</div>
+@@@ SLUTT
+@@@ FINN
+  await _pdfBranding();   // last inn org-logo (co-brand) iht. flagg — stemples før save
+@@@ SETT
+  await _pdfBranding();   // last inn org-logo (co-brand) iht. flagg — stemples før save
+  const _vpLogoPdf = opts.cover ? await _vpLogoPdfPreload() : null;   // 271: Varmeplan-logoen til forsiden; null → teksten som før
+@@@ SLUTT
+@@@ FINN
+  doc.text('VARMEPLAN', M, y + 2);
+  y += 50;
+@@@ SETT
+  // 271: logoen (lys, uten undertekst) i stedet for teksten. Flisen står i venstremargen (bildet har 20/639 luft).
+  let _vpLogoTegnet = false;
+  if (_vpLogoPdf) {
+    const _lh = 12, _lw = _lh * _vpLogoPdf.w / _vpLogoPdf.h;
+    try { doc.addImage(_vpLogoPdf.dataUrl, 'PNG', M - _lw * 20 / 639, y - 5, _lw, _lh, 'vp271-logo', 'FAST'); _vpLogoTegnet = true; } catch (e) {}
+  }
+  if (!_vpLogoTegnet) doc.text('VARMEPLAN', M, y + 2);
+  y += 50;
+@@@ SLUTT
+@@@ FINN
+// spec-pdf-nytt-filnavn.md: delt filnavn-bygger — exportPDF kaller den under. XLSX-eksporten
+@@@ SETT
+// 271: Varmeplan-logoen på PDF-forsiden. PNG (jsPDF tar ikke SVG), lastet FØR PDF-en bygges, som produktbildene i
+// 245. Lastes den ikke (uten nett, 404, tidsfrist), lages forsiden som før: teksten «VARMEPLAN».
+const _VP_LOGO_PDF_URL = '/logo/light_uten-undertekst_1200px.png';
+let _vpLogoPdfCache = null;
+async function _vpLogoPdfPreload(timeoutMs) {
+  if (_vpLogoPdfCache) return _vpLogoPdfCache;
+  const en = async () => {
+    const img = new Image(); img.src = _VP_LOGO_PDF_URL; await img.decode();
+    if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) return null;
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return (_vpLogoPdfCache = { dataUrl: c.toDataURL('image/png'), w: c.width, h: c.height });
+  };
+  const frist = new Promise(ok => setTimeout(() => ok(null), timeoutMs || 3000));
+  return Promise.race([en().catch(() => null), frist]);
+}
+
+// spec-pdf-nytt-filnavn.md: delt filnavn-bygger — exportPDF kaller den under. XLSX-eksporten
+@@@ SLUTT

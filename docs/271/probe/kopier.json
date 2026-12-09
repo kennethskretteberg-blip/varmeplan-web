@@ -1,0 +1,125 @@
+[
+ {
+  "til": "logo/light_med-undertekst.svg",
+  "fra": "01_Logo/light_med-undertekst.svg",
+  "bytes": 9362,
+  "sha": "3c8ba7e190bcb5fa",
+  "lik": true
+ },
+ {
+  "til": "logo/light_uten-undertekst.svg",
+  "fra": "01_Logo/light_uten-undertekst.svg",
+  "bytes": 2650,
+  "sha": "00a656ea526f4d6c",
+  "lik": true
+ },
+ {
+  "til": "logo/dark_med-undertekst.svg",
+  "fra": "01_Logo/dark_med-undertekst.svg",
+  "bytes": 9389,
+  "sha": "2f2297b79d3b032a",
+  "lik": true
+ },
+ {
+  "til": "logo/dark_uten-undertekst.svg",
+  "fra": "01_Logo/dark_uten-undertekst.svg",
+  "bytes": 2677,
+  "sha": "1928b45c4c943d10",
+  "lik": true
+ },
+ {
+  "til": "logo/light_uten-undertekst_1200px.png",
+  "fra": "01_Logo/light_uten-undertekst_1200px.png",
+  "bytes": 24513,
+  "sha": "2888edc59706cf23",
+  "lik": true
+ },
+ {
+  "til": "logo/light_ikon.svg",
+  "fra": "02_Ikon/light_ikon.svg",
+  "bytes": 390,
+  "sha": "913306ca14d257f5",
+  "lik": true
+ },
+ {
+  "til": "logo/dark_ikon.svg",
+  "fra": "02_Ikon/dark_ikon.svg",
+  "bytes": 417,
+  "sha": "bd1a823d98a3b238",
+  "lik": true
+ },
+ {
+  "til": "icons/favicon.svg",
+  "fra": "02_Ikon/light_ikon.svg",
+  "bytes": 390,
+  "sha": "913306ca14d257f5",
+  "lik": true
+ },
+ {
+  "til": "icons/favicon.ico",
+  "fra": "02_Ikon/favicon.ico",
+  "bytes": 6615,
+  "sha": "8fd946687a32e1e2",
+  "lik": true
+ },
+ {
+  "til": "icons/favicon-16.png",
+  "fra": "02_Ikon/light_ikon_16px.png",
+  "bytes": 489,
+  "sha": "412859bbbf8f1d94",
+  "lik": true
+ },
+ {
+  "til": "icons/favicon-32.png",
+  "fra": "02_Ikon/light_ikon_32px.png",
+  "bytes": 849,
+  "sha": "2860ccc808414120",
+  "lik": true
+ },
+ {
+  "til": "icons/icon-192.png",
+  "fra": "02_Ikon/light_ikon_192px.png",
+  "bytes": 4857,
+  "sha": "9b25f76278106fea",
+  "lik": true
+ },
+ {
+  "til": "icons/icon-512.png",
+  "fra": "02_Ikon/light_ikon_512px.png",
+  "bytes": 14280,
+  "sha": "b6d8a5bb0637d5c8",
+  "lik": true
+ },
+ {
+  "til": "icons/apple-touch-icon.png",
+  "fra": "02_Ikon/appikon_ios_heldekkende.svg (180 px)",
+  "bytes": 4109,
+  "sha": "bad407e2cdb09401",
+  "hjorne": "22,50,79,255"
+ },
+ {
+  "til": "icons/icon-maskable-512.png",
+  "fra": "02_Ikon/appikon_ios_heldekkende.svg (512 px)",
+  "bytes": 15793,
+  "sha": "5b844de090bae90e",
+  "hjorne": "22,50,79,255"
+ },
+ {
+  "fjernet": "icons/varmeplan.svg"
+ },
+ {
+  "fjernet": "icons/varmeplan-maskable.svg"
+ },
+ {
+  "fjernet": "icons/preview-48.png"
+ },
+ {
+  "fjernet": "icons/preview-full-16.png"
+ },
+ {
+  "fjernet": "icons/preview-full-32.png"
+ },
+ {
+  "fjernet": "docs/pwa/ikon-forhandsvisning.html"
+ }
+]

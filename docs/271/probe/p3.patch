@@ -1,0 +1,5 @@
+@@@ FINN
+        d.addImage = function (data, fmt, x, y, w, h, alias, ...r) { ut.b.push({ x, y, w, h, alias }); return b0(data, fmt, x, y, w, h, alias, ...r); };
+@@@ SETT
+        d.addImage = function (data, fmt, x, y, w, h, alias, ...r) { if (alias !== 'vp271-logo') ut.b.push({ x, y, w, h, alias }); return b0(data, fmt, x, y, w, h, alias, ...r); };   // 271: logoen på forsiden er ikke et produktbilde
+@@@ SLUTT

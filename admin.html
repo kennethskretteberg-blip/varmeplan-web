@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Varmeplan Admin</title>
-<!-- 065: samme ikon som appen (Varmeplans, ikke org-logo). Ingen manifest her — admin er ikke appen. -->
+<!-- 065: samme ikon som appen (Varmeplans, ikke org-logo). Ingen manifest her — admin er ikke appen. 271: ny logo (mørk variant, siden er mørk). -->
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32">
+<link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0d0e10">
 <!-- 264: skriftene og supabase-js ligger i vendor/ (samme låste versjon som index.html) -->
@@ -125,6 +125,7 @@ table.admin-table{width:100%;border-collapse:collapse;font-size:13px}
 <!-- Login -->
 <div id="admin-login" class="admin-login" style="display:none">
   <div class="admin-login-card">
+    <img src="/logo/dark_uten-undertekst.svg" alt="" width="180" height="33" style="display:block;margin:0 auto 6px">
     <h1>Varmeplan Admin</h1>
     <p style="color:var(--muted);font-size:13px">Logg inn med superadmin-konto</p>
     <div class="login-error" id="admin-login-error"></div>
@@ -137,6 +138,7 @@ table.admin-table{width:100%;border-collapse:collapse;font-size:13px}
 <!-- No access -->
 <div id="admin-no-access" class="admin-login" style="display:none">
   <div class="admin-login-card">
+    <img src="/logo/dark_uten-undertekst.svg" alt="" width="180" height="33" style="display:block;margin:0 auto 6px">
     <h1>Varmeplan Admin</h1>
     <div class="no-access">
       <p>🚫 Du har ikke tilgang til admin-panelet.</p>
@@ -149,7 +151,7 @@ table.admin-table{width:100%;border-collapse:collapse;font-size:13px}
 <!-- Main admin layout -->
 <div id="admin-app" class="admin-layout" style="display:none">
   <aside class="admin-sidebar">
-    <div class="admin-logo">Varmeplan<span>Admin-panel</span></div>
+    <div class="admin-logo"><img src="/logo/dark_uten-undertekst.svg" alt="Varmeplan" width="180" height="33" style="display:block;margin-left:-6px"><span>Admin-panel</span></div>
     <nav class="admin-nav">
       <button class="admin-nav-item active" data-section="overview" onclick="adminNavigate('overview')">
         <span class="nav-ico">📊</span> Oversikt

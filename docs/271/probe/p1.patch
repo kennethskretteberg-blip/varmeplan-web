@@ -1,0 +1,64 @@
+@@@ FINN
+.np-sub{color:var(--muted);font-size:14px;margin-top:-12px}
+@@@ SETT
+.np-sub{color:var(--muted);font-size:14px;margin-top:-12px}
+/* ═══ 271 · LOGO (Standard 01) ═══ Filene ligger i /logo/ (kopiert fra designpakka, endres ikke). Lys logo på lyst
+   tema, mørk på mørkt: begge bildene står i HTML-en, temaet velger. Logofilene har friplassen innebygd (20 av 118),
+   derfor de små negative margene. Minste bredde: 180 px uten undertekst, 320 px med. Under 1360 px vindusbredde
+   viser verktøylinja ikonet alene (linja er full fra før). */
+.vp-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.vp-logo{display:block;flex:0 0 auto;height:auto}
+.vp-logo--dark,.vp-logo--ikon{display:none}
+body:not(.light-theme) .vp-logo--light{display:none}
+body:not(.light-theme) .vp-logo--dark:not(.vp-logo--ikon){display:block}
+.vp-logo-stor{width:360px;max-width:100%;align-self:center;margin:-8px auto -6px}
+.vp-logo-linje{width:180px;height:33px}
+.tb-logo .vp-logo-linje{margin:0 -3px 0 -6px}
+.tb-logo .vp-logo--ikon{width:26px;height:26px}
+@media (max-width:1359px){
+  .tb-logo .vp-logo-linje{display:none !important}
+  body.light-theme .tb-logo .vp-logo--light.vp-logo--ikon{display:block}
+  body:not(.light-theme) .tb-logo .vp-logo--dark.vp-logo--ikon{display:block}
+}
+/* 271: mer luft i skjemaene på innloggingskortet (innlogging, registrering, glemt passord, nytt passord, invitasjon). */
+#auth-screen .auth-field + .auth-field{margin-top:18px}
+#auth-screen .auth-field + .auth-btn{margin-top:26px}
+@media (max-width:520px){ .auth-card .vp-logo-stor{width:calc(100% + 16px);max-width:none;margin:-6px -8px -4px} }
+@@@ SLUTT
+@@@ FINN
+.tb-logo{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800;color:var(--accent);margin-right:2px;flex-shrink:0}
+@@@ SETT
+.tb-logo{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800;color:var(--accent);margin-right:2px;flex-shrink:0;display:inline-flex;align-items:center}
+@@@ SLUTT
+@@@ FINN
+    <div class="np-logo" style="font-size:32px;margin-bottom:0">Varmeplan</div>
+    <div class="np-sub" style="margin-bottom:4px">Prosjektering av elektrisk varme</div>
+@@@ SETT
+    <!-- 271: lys logo med undertekst (mørk i mørkt tema). Overskriften står igjen for skjermlesere. -->
+    <h1 class="vp-sr">Varmeplan</h1>
+    <p class="vp-sr">Prosjektering av elektrisk varme</p>
+    <img class="vp-logo vp-logo--light vp-logo-stor" src="/logo/light_med-undertekst.svg" alt="" width="639" height="165">
+    <img class="vp-logo vp-logo--dark vp-logo-stor" src="/logo/dark_med-undertekst.svg" alt="" width="639" height="165">
+@@@ SLUTT
+@@@ FINN
+      <button class="auth-btn" onclick="_glemtPassordSend()" id="auth-forgot-btn" style="margin-top:14px">Send lenke</button>
+@@@ SETT
+      <button class="auth-btn" onclick="_glemtPassordSend()" id="auth-forgot-btn">Send lenke</button>
+@@@ SLUTT
+@@@ FINN
+    <div class="np-logo" style="font-size:36px;margin-bottom:0">Varmeplan</div>
+    <div class="np-sub" style="margin-bottom:8px">Prosjektering av elektrisk varme</div>
+@@@ SETT
+    <img class="vp-logo vp-logo--light vp-logo-stor" src="/logo/light_med-undertekst.svg" alt="Varmeplan – prosjektering av elektrisk varme" width="639" height="165">
+    <img class="vp-logo vp-logo--dark vp-logo-stor" src="/logo/dark_med-undertekst.svg" alt="Varmeplan – prosjektering av elektrisk varme" width="639" height="165">
+@@@ SLUTT
+@@@ FINN
+      <span class="np-logo">Varmeplan</span>
+@@@ SETT
+      <img class="vp-logo vp-logo--light vp-logo-linje" src="/logo/light_uten-undertekst.svg" alt="Varmeplan" width="180" height="33"><img class="vp-logo vp-logo--dark vp-logo-linje" src="/logo/dark_uten-undertekst.svg" alt="Varmeplan" width="180" height="33">
+@@@ SLUTT
+@@@ FINN
+    <span class="tb-logo">Varmeplan</span>
+@@@ SETT
+    <span class="tb-logo"><img class="vp-logo vp-logo--light vp-logo-linje" src="/logo/light_uten-undertekst.svg" alt="Varmeplan" width="180" height="33"><img class="vp-logo vp-logo--dark vp-logo-linje" src="/logo/dark_uten-undertekst.svg" alt="Varmeplan" width="180" height="33"><img class="vp-logo vp-logo--light vp-logo--ikon" src="/logo/light_ikon.svg" alt="Varmeplan" width="26" height="26"><img class="vp-logo vp-logo--dark vp-logo--ikon" src="/logo/dark_ikon.svg" alt="Varmeplan" width="26" height="26"></span>
+@@@ SLUTT

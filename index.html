@@ -8,7 +8,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32">
+<link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
@@ -78,6 +78,28 @@ input,textarea{font-family:var(--font-ui);color:var(--text)}
 .np-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:48px;width:480px;display:flex;flex-direction:column;gap:20px}
 .np-logo{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:800;color:var(--accent)}
 .np-sub{color:var(--muted);font-size:14px;margin-top:-12px}
+/* ═══ 271 · LOGO (Standard 01) ═══ Filene ligger i /logo/ (kopiert fra designpakka, endres ikke). Lys logo på lyst
+   tema, mørk på mørkt: begge bildene står i HTML-en, temaet velger. Logofilene har friplassen innebygd (20 av 118),
+   derfor de små negative margene. Minste bredde: 180 px uten undertekst, 320 px med. Under 1360 px vindusbredde
+   viser verktøylinja ikonet alene (linja er full fra før). */
+.vp-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.vp-logo{display:block;flex:0 0 auto;height:auto}
+.vp-logo--dark,.vp-logo--ikon{display:none}
+body:not(.light-theme) .vp-logo--light{display:none}
+body:not(.light-theme) .vp-logo--dark:not(.vp-logo--ikon){display:block}
+.vp-logo-stor{width:360px;max-width:100%;align-self:center;margin:-8px auto -6px}
+.vp-logo-linje{width:180px;height:33px}
+.tb-logo .vp-logo-linje{margin:0 -3px 0 -6px}
+.tb-logo .vp-logo--ikon{width:26px;height:26px}
+@media (max-width:1359px){
+  .tb-logo .vp-logo-linje{display:none !important}
+  body.light-theme .tb-logo .vp-logo--light.vp-logo--ikon{display:block}
+  body:not(.light-theme) .tb-logo .vp-logo--dark.vp-logo--ikon{display:block}
+}
+/* 271: mer luft i skjemaene på innloggingskortet (innlogging, registrering, glemt passord, nytt passord, invitasjon). */
+#auth-screen .auth-field + .auth-field{margin-top:18px}
+#auth-screen .auth-field + .auth-btn{margin-top:26px}
+@media (max-width:520px){ .auth-card .vp-logo-stor{width:calc(100% + 16px);max-width:none;margin:-6px -8px -4px} }
 /* 065: diskret engangslinje på dashbordet — «Varmeplan kan installeres som app på denne PC-en» */
 .dash-pwa-hint{display:none;align-items:center;gap:10px;font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;margin:-2px 0 8px}
 .dash-pwa-hint.on{display:inline-flex}
@@ -529,7 +551,7 @@ body.app-embed #embed-bar{display:flex;flex-direction:column;gap:6px;padding:8px
 #topbar{background:var(--tb-bg);color:var(--tb-fg);border-bottom:1px solid var(--tb-line);display:flex;align-items:center;padding:0 56px 0 10px;flex-shrink:0;z-index:10;gap:4px;height:56px;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #topbar::-webkit-scrollbar{display:none}
 .tb-grp{display:flex;align-items:center;gap:3px;flex-shrink:0}
-.tb-logo{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800;color:var(--accent);margin-right:2px;flex-shrink:0}
+.tb-logo{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800;color:var(--accent);margin-right:2px;flex-shrink:0;display:inline-flex;align-items:center}
 #topbar .tool-chip,#topbar .snap-chip,#topbar .zoom-fit,#topbar .zoom-btn,#topbar .file-btn{height:32px;font-size:13px;border-radius:6px}
 #topbar .tool-chip,#topbar .snap-chip{padding:0 9px;gap:4px}
 #topbar .zoom-fit{padding:0 8px;font-size:13px}
@@ -1491,8 +1513,11 @@ body.kunde-maal #minimap-widget{display:none !important}
 <!-- ══════════════ AUTH SCREEN ══════════════ -->
 <div id="auth-screen">
   <div class="auth-card">
-    <div class="np-logo" style="font-size:32px;margin-bottom:0">Varmeplan</div>
-    <div class="np-sub" style="margin-bottom:4px">Prosjektering av elektrisk varme</div>
+    <!-- 271: lys logo med undertekst (mørk i mørkt tema). Overskriften står igjen for skjermlesere. -->
+    <h1 class="vp-sr">Varmeplan</h1>
+    <p class="vp-sr">Prosjektering av elektrisk varme</p>
+    <img class="vp-logo vp-logo--light vp-logo-stor" src="/logo/light_med-undertekst.svg" alt="" width="639" height="165">
+    <img class="vp-logo vp-logo--dark vp-logo-stor" src="/logo/dark_med-undertekst.svg" alt="" width="639" height="165">
 
     <!-- Login / Register tabs -->
     <div class="auth-tabs" id="auth-tabs">
@@ -1535,7 +1560,7 @@ body.kunde-maal #minimap-widget{display:none !important}
         <label>E-post</label>
         <input id="auth-forgot-email" type="email" placeholder="din@epost.no" autocomplete="email" onkeydown="if(event.key==='Enter')_glemtPassordSend()">
       </div>
-      <button class="auth-btn" onclick="_glemtPassordSend()" id="auth-forgot-btn" style="margin-top:14px">Send lenke</button>
+      <button class="auth-btn" onclick="_glemtPassordSend()" id="auth-forgot-btn">Send lenke</button>
       <button class="auth-btn-ghost" onclick="_authSwitchTab('login')" style="margin-top:8px;width:100%;text-align:center">← Tilbake til innlogging</button>
     </div>
 
@@ -1771,8 +1796,8 @@ body.kunde-maal #minimap-widget{display:none !important}
     <!-- User avatar (fixed top-right) -->
     <div id="dash-avatar-wrap" class="dash-avatar-wrap" style="position:fixed;top:16px;right:24px;z-index:50"></div>
     <!-- Logo -->
-    <div class="np-logo" style="font-size:36px;margin-bottom:0">Varmeplan</div>
-    <div class="np-sub" style="margin-bottom:8px">Prosjektering av elektrisk varme</div>
+    <img class="vp-logo vp-logo--light vp-logo-stor" src="/logo/light_med-undertekst.svg" alt="Varmeplan – prosjektering av elektrisk varme" width="639" height="165">
+    <img class="vp-logo vp-logo--dark vp-logo-stor" src="/logo/dark_med-undertekst.svg" alt="Varmeplan – prosjektering av elektrisk varme" width="639" height="165">
     <!-- 065: vises bare når nettleseren har meldt at appen kan installeres (beforeinstallprompt),
          appen ikke alt kjører installert, og «Ikke nå» ikke er valgt før (localStorage). -->
     <div class="dash-pwa-hint" id="dash-pwa-hint">Varmeplan kan installeres som app på denne PC-en
@@ -2118,7 +2143,7 @@ body.kunde-maal #minimap-widget{display:none !important}
 <div id="module-screen">
   <div class="module-card">
     <div class="module-header">
-      <span class="np-logo">Varmeplan</span>
+      <img class="vp-logo vp-logo--light vp-logo-linje" src="/logo/light_uten-undertekst.svg" alt="Varmeplan" width="180" height="33"><img class="vp-logo vp-logo--dark vp-logo-linje" src="/logo/dark_uten-undertekst.svg" alt="Varmeplan" width="180" height="33">
       <span style="color:var(--muted);font-size:18px">/</span>
       <span id="module-proj-name" style="font-size:16px;font-weight:500;color:var(--fg)"></span>
     </div>
@@ -2308,7 +2333,7 @@ body.kunde-maal #minimap-widget{display:none !important}
 
   <!-- TOPBAR (single row: logo, modules, tools) -->
   <div id="topbar">
-    <span class="tb-logo">Varmeplan</span>
+    <span class="tb-logo"><img class="vp-logo vp-logo--light vp-logo-linje" src="/logo/light_uten-undertekst.svg" alt="Varmeplan" width="180" height="33"><img class="vp-logo vp-logo--dark vp-logo-linje" src="/logo/dark_uten-undertekst.svg" alt="Varmeplan" width="180" height="33"><img class="vp-logo vp-logo--light vp-logo--ikon" src="/logo/light_ikon.svg" alt="Varmeplan" width="26" height="26"><img class="vp-logo vp-logo--dark vp-logo--ikon" src="/logo/dark_ikon.svg" alt="Varmeplan" width="26" height="26"></span>
     <span class="tc-sep" data-modules="indoor stair snow list"></span>
     <!-- 059 (Kenneth 12.10.2026): «Kan vi få alle rom/områdene over til listevisningen» — en
          tegnet del (inne/ute) kan nå vises som SAMME tabell som Hurtig prosjektering. Valget
@@ -96941,7 +96966,7 @@ function _expPreviewSection(kind) {
       ? `<div style="display:flex;gap:10px;padding:2px 0"><div style="min-width:110px;color:var(--muted);font-size:12px">${E(lbl)}</div><div style="font-weight:600;font-size:12px">${E(val)}</div></div>`
       : `<div style="height:8px"></div>`
     ).join('');
-    html = box('Forside', card(`<div style="font-size:12px;color:var(--accent);font-weight:700;letter-spacing:1px">VARMEPLAN</div>
+    html = box('Forside', card(`<div style="margin:-8px 0 0 -6px">${_VP_LOGO_LINJE_HTML}</div>
       <div style="font-size:22px;font-weight:800;margin:12px 0 12px;color:var(--text)">${E(proj.name || 'Prosjekt')}</div>
       <div style="margin-bottom:8px">${_rowsHtml}</div>
       ${proj.description ? `<div style="color:var(--muted);font-size:13px;margin-top:8px">${E(proj.description)}</div>` : ''}
@@ -99596,6 +99621,23 @@ function _pdfStampBranding(doc, M) {
   }
 }
 
+// 271: Varmeplan-logoen på PDF-forsiden. PNG (jsPDF tar ikke SVG), lastet FØR PDF-en bygges, som produktbildene i
+// 245. Lastes den ikke (uten nett, 404, tidsfrist), lages forsiden som før: teksten «VARMEPLAN».
+const _VP_LOGO_PDF_URL = '/logo/light_uten-undertekst_1200px.png';
+let _vpLogoPdfCache = null;
+async function _vpLogoPdfPreload(timeoutMs) {
+  if (_vpLogoPdfCache) return _vpLogoPdfCache;
+  const en = async () => {
+    const img = new Image(); img.src = _VP_LOGO_PDF_URL; await img.decode();
+    if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) return null;
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return (_vpLogoPdfCache = { dataUrl: c.toDataURL('image/png'), w: c.width, h: c.height });
+  };
+  const frist = new Promise(ok => setTimeout(() => ok(null), timeoutMs || 3000));
+  return Promise.race([en().catch(() => null), frist]);
+}
+
 // spec-pdf-nytt-filnavn.md: delt filnavn-bygger — exportPDF kaller den under. XLSX-eksporten
 // (_exportMaterialListXLSX) er IKKE endret denne runden (ikke bedt om — rapportert i commit-
 // meldingen at de to avviker i format nå), men skrevet slik at den kan overta der senere uten en
@@ -99770,6 +99812,7 @@ async function exportPDF(opts, lev) {
     saveHandle = lev.handle = valg.handle;
   }
   await _pdfBranding();   // last inn org-logo (co-brand) iht. flagg — stemples før save
+  const _vpLogoPdf = opts.cover ? await _vpLogoPdfPreload() : null;   // 271: Varmeplan-logoen til forsiden; null → teksten som før
   await _tilesPreloadForPdf();   // 194: _renderRoomToImage er synkron — kartflisene må ligge i cache
   // 245: produktbildene til materiallista lastes ferdig her. Feiler det, er lista som før 245.
   let _matImgs = {};
@@ -99826,7 +99869,13 @@ async function exportPDF(opts, lev) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(140, 150, 170);
-  doc.text('VARMEPLAN', M, y + 2);
+  // 271: logoen (lys, uten undertekst) i stedet for teksten. Flisen står i venstremargen (bildet har 20/639 luft).
+  let _vpLogoTegnet = false;
+  if (_vpLogoPdf) {
+    const _lh = 12, _lw = _lh * _vpLogoPdf.w / _vpLogoPdf.h;
+    try { doc.addImage(_vpLogoPdf.dataUrl, 'PNG', M - _lw * 20 / 639, y - 5, _lw, _lh, 'vp271-logo', 'FAST'); _vpLogoTegnet = true; } catch (e) {}
+  }
+  if (!_vpLogoTegnet) doc.text('VARMEPLAN', M, y + 2);
   y += 50;
 
   // Project name (large, accent color)
@@ -106848,6 +106897,139 @@ async function _pwaRegressionTest() {
 }
 function _pwaBoot_src() { return (window.__pwaBootSrc || ''); }
 
+// ═══ 271 · NY LOGO (Standard 01) — regresjon ═══
+// Ikonfilene finnes og manifestet peker riktig; logoen står på innlogging og i verktøylinja (med alt-tekst / skjult
+// <h1>); luften i skjemaene på innloggingskortet; ingen henvisning til de fjernede ikonfilene; sw.js tar med logo/.
+async function _logoRegressionTest271() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got });
+  const hent = async (sti) => { try { const r = await fetch(sti, { cache: 'no-store' }); const type = r.headers.get('content-type') || ''; const blob = await r.blob(); return { ok: r.ok, type, blob }; } catch (e) { return { ok: false, type: '', blob: null }; } };
+  const bilde = async (sti) => { const img = new Image(); img.src = sti; try { await img.decode(); } catch (e) { return null; } return img; };
+  const piksler = (img) => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
+  const NAVY = [0x16, 0x32, 0x4F];
+  const erNavy = (d, i) => Math.abs(d[i] - NAVY[0]) <= 2 && Math.abs(d[i + 1] - NAVY[1]) <= 2 && Math.abs(d[i + 2] - NAVY[2]) <= 2 && d[i + 3] === 255;
+
+  // A — ikonfilene
+  const IKON = [['favicon.svg', 0], ['favicon.ico', 0], ['favicon-16.png', 16], ['favicon-32.png', 32], ['apple-touch-icon.png', 180], ['icon-192.png', 192], ['icon-512.png', 512], ['icon-maskable-512.png', 512]];
+  for (const [fil, px] of IKON) {
+    const r = await hent('/icons/' + fil);
+    const img = /\.ico$/.test(fil) ? null : await bilde('/icons/' + fil);
+    const stor = px ? (img && img.naturalWidth === px && img.naturalHeight === px) : true;
+    check('A: icons/' + fil + ' finnes' + (px ? ' og er ' + px + ' px' : ''), 'bilde', r.ok && /^image\//.test(r.type) && stor, r.type + (img ? ' ' + img.naturalWidth + 'x' + img.naturalHeight : ''));
+  }
+  const fav = await hent('/icons/favicon.svg'); const favTxt = fav.blob ? await fav.blob.text() : '';
+  check('A: favicon.svg er det nye merket (mørkeblå flis, oransje prikk)', '#16324F og #F2A541', /#16324F/i.test(favTxt) && /#F2A541/i.test(favTxt) && !/22d3ee/i.test(favTxt), favTxt.slice(0, 80));
+  for (const fil of ['apple-touch-icon.png', 'icon-maskable-512.png']) {
+    const img = await bilde('/icons/' + fil);
+    if (!img) { check('A: ' + fil + ' er heldekkende mørkeblå', 'ja', false, 'lastes ikke'); continue; }
+    const p = piksler(img), w = p.width, d = p.data;
+    const hj = [0, (w - 1) * 4, (w * (w - 1)) * 4, (w * w - 1) * 4].every(i => erNavy(d, i));
+    let utenfor = 0; const lo = Math.floor(w * 0.1), hi = Math.ceil(w * 0.9);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { if (x >= lo && x < hi && y >= lo && y < hi) continue; if (!erNavy(d, (y * w + x) * 4)) utenfor++; }
+    check('A: ' + fil + ' er heldekkende #16324F, merket innenfor den trygge sonen (80 %)', 'hjørner mørkeblå, 0 piksler av merket utenfor', hj && utenfor === 0, 'hjørner ' + hj + ', utenfor ' + utenfor);
+  }
+  // B — manifestet
+  try {
+    const j = await (await fetch('/manifest.webmanifest', { cache: 'no-store' })).json();
+    const src = (j.icons || []).map(i => i.src);
+    const svar = await Promise.all(src.map(async s => { const r = await hent(s); return r.ok && /^image\//.test(r.type) ? null : s; }));
+    check('B: manifestet har 192, 512, maskable 512 og favicon.svg, og alle finnes', 'alle', ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/favicon.svg'].every(s => src.includes(s)) && svar.every(x => x === null), svar.filter(Boolean).join(', ') || src.join(' '));
+    const mask = (j.icons || []).filter(i => /maskable/.test(i.purpose || '')).map(i => i.src);
+    check('B: bare det heldekkende ikonet er merket maskable', '/icons/icon-maskable-512.png', mask.length === 1 && mask[0] === '/icons/icon-maskable-512.png', mask.join(' '));
+    check('B: theme_color #16324F og background_color #F6F8FB', '#16324F / #F6F8FB', /^#16324f$/i.test(j.theme_color) && /^#f6f8fb$/i.test(j.background_color), j.theme_color + ' / ' + j.background_color);
+  } catch (e) { check('B: manifestet hentes som JSON', 'ok', false, String(e.message)); }
+  const lenker = Array.from(document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')).map(l => l.getAttribute('href'));
+  check('B: <head> peker på favicon.svg, favicon-32.png, favicon.ico og apple-touch-icon.png', '4 lenker', ['/icons/favicon.svg', '/icons/favicon-32.png', '/icons/favicon.ico', '/icons/apple-touch-icon.png'].every(s => lenker.includes(s)), lenker.join(' '));
+
+  // C — innloggingskortet: logo, skjult <h1>, og luften i skjemaene
+  const $ = id => document.getElementById(id);
+  const auth = $('auth-screen');
+  const rort = [];
+  const vis = (el, d) => { if (!el) return; rort.push([el, el.style.display]); el.style.display = d; };
+  const lyst = document.body.classList.contains('light-theme');
+  try {
+    document.body.classList.add('light-theme');
+    vis(auth, 'flex');
+    const h1 = auth.querySelector('h1');
+    check('C: innloggingskortet har <h1> «Varmeplan», visuelt skjult', 'h1.vp-sr, 1 px', h1 && h1.textContent.trim() === 'Varmeplan' && h1.classList.contains('vp-sr') && h1.getBoundingClientRect().width <= 1, h1 && (h1.textContent + ' ' + h1.className));
+    const stor = Array.from(auth.querySelectorAll('img.vp-logo-stor'));
+    const lys = stor.find(i => /\/logo\/light_med-undertekst\.svg$/.test(i.getAttribute('src'))), mork = stor.find(i => /\/logo\/dark_med-undertekst\.svg$/.test(i.getAttribute('src')));
+    const bL = lys ? lys.getBoundingClientRect() : { width: 0 };
+    const smal = window.innerWidth < 400;
+    check('C: lys logo med undertekst vises på innloggingskortet, minst 320 px bred', '>= 320 px (smal skjerm: >= 300)', lys && lys.complete && lys.naturalWidth > 0 && bL.width >= (smal ? 300 : 320) && Math.abs(bL.width / bL.height - 639 / 165) < 0.05, Math.round(bL.width) + ' x ' + Math.round(bL.height || 0));
+    check('C: mørk variant finnes og er skjult i lyst tema', 'display none', mork && getComputedStyle(mork).display === 'none', mork && getComputedStyle(mork).display);
+    document.body.classList.remove('light-theme');
+    check('C: mørkt tema viser den mørke logoen og skjuler den lyse', 'mørk synlig', mork && lys && getComputedStyle(mork).display !== 'none' && getComputedStyle(lys).display === 'none', mork && lys && (getComputedStyle(mork).display + ' / ' + getComputedStyle(lys).display));
+    document.body.classList.add('light-theme');
+    const dash = document.querySelector('#project-list-screen img.vp-logo-stor');
+    check('C: prosjektlista har logoen med alt-tekst', 'alt «Varmeplan …»', dash && /^Varmeplan/.test(dash.getAttribute('alt') || ''), dash && dash.getAttribute('alt'));
+    // Luft: siste felt → knappen minst 24 px, felt → neste felt 16–20 px. Hvert skjema vises et øyeblikk og måles.
+    const SKJEMA = [['innlogging', ['auth-login-form'], 'auth-login-btn'], ['glemt passord', ['auth-forgot-form'], 'auth-forgot-btn'], ['nytt passord / invitasjonslenke', ['auth-setpw-form'], 'auth-setpw-btn'],
+      ['invitasjonskode', ['auth-invite-form'], 'auth-invite-btn'], ['registrering steg 1', ['auth-register-form', 'auth-reg-step1'], 'auth-reg-next'], ['registrering steg 2', ['auth-register-form', 'auth-reg-step2'], 'auth-reg-btn']];
+    const ALLE = ['auth-login-form', 'auth-forgot-form', 'auth-setpw-form', 'auth-invite-form', 'auth-register-form', 'auth-reg-step1', 'auth-reg-step2'];
+    for (const [navn, ider, knappId] of SKJEMA) {
+      const for0 = rort.length;
+      ALLE.forEach(i => vis($(i), ider.includes(i) ? 'block' : 'none'));
+      const knapp = $(knappId), felt = knapp && knapp.previousElementSibling;
+      const gap = (knapp && felt) ? knapp.getBoundingClientRect().top - felt.getBoundingClientRect().bottom : -1;
+      check('C: ' + navn + ' — siste felt → knappen minst 24 px', '24–28 px', gap >= 24 && gap <= 28.5, Math.round(gap * 10) / 10);
+      const feltene = Array.from($(ider[ider.length - 1]).querySelectorAll('.auth-field')).filter(f => f.getBoundingClientRect().height > 0);
+      const mellom = feltene.slice(1).map((f, i) => Math.round((f.getBoundingClientRect().top - feltene[i].getBoundingClientRect().bottom) * 10) / 10);
+      if (mellom.length) check('C: ' + navn + ' — felt → neste etikett 16–20 px', '16–20 px', mellom.every(g => g >= 16 && g <= 20), mellom.join(', '));
+      while (rort.length > for0) { const [el, d] = rort.pop(); el.style.display = d; }
+    }
+    const pass = $('auth-login-pass'), lbtn = $('auth-login-btn'), epost = $('auth-login-email');
+    const etikett = pass.closest('.auth-field').querySelector('label');
+    const g1 = lbtn.getBoundingClientRect().top - pass.getBoundingClientRect().bottom, g2 = etikett.getBoundingClientRect().top - epost.getBoundingClientRect().bottom;
+    const synlig = $('auth-login-form').getBoundingClientRect().height > 0;
+    check('C: passordfeltet → «Logg inn» minst 24 px, e-postfeltet → «PASSORD» 16–20 px', '>= 24 og 16–20', !synlig || (g1 >= 24 && g2 >= 16 && g2 <= 20), synlig ? Math.round(g1) + ' / ' + Math.round(g2) : 'skjemaet er ikke framme (annet skjema vises)');
+  } catch (e) { check('C: innloggingskortet kan måles', 'ok', false, String(e && e.message)); }
+  finally { while (rort.length) { const [el, d] = rort.pop(); el.style.display = d; } document.body.classList.toggle('light-theme', lyst); }
+
+  // D — verktøylinja
+  const tb = document.querySelector('#topbar .tb-logo');
+  const tbImg = tb ? Array.from(tb.querySelectorAll('img')) : [];
+  const tbLys = tbImg.find(i => /\/logo\/light_uten-undertekst\.svg$/.test(i.getAttribute('src'))), tbMork = tbImg.find(i => /\/logo\/dark_uten-undertekst\.svg$/.test(i.getAttribute('src')));
+  check('D: verktøylinja har lys og mørk logo uten undertekst, begge med alt «Varmeplan»', 'to bilder', tbLys && tbMork && tbLys.alt === 'Varmeplan' && tbMork.alt === 'Varmeplan', tbImg.map(i => i.getAttribute('src')).join(' '));
+  check('D: logoen i verktøylinja er 180 px bred og 33 px høy (minste bredde uten undertekst)', '180 x 33', tbLys && getComputedStyle(tbLys).width === '180px' && getComputedStyle(tbLys).height === '33px', tbLys && (getComputedStyle(tbLys).width + ' x ' + getComputedStyle(tbLys).height));
+  check('D: ikonet alene finnes for smalt vindu', 'light_ikon.svg og dark_ikon.svg', tbImg.some(i => /\/logo\/light_ikon\.svg$/.test(i.getAttribute('src'))) && tbImg.some(i => /\/logo\/dark_ikon\.svg$/.test(i.getAttribute('src'))), tbImg.length + ' bilder');
+  check('D: uten bedriftslogo bygger _applyAppBranding den samme logoen', 'samme markup', (() => { const el = document.createElement('span'); el.innerHTML = _VP_LOGO_LINJE_HTML; return el.querySelectorAll('img.vp-logo').length === 4 && /el\.innerHTML = _VP_LOGO_LINJE_HTML/.test(_applyAppBranding.toString()) && !/textContent = .Varmeplan./.test(_applyAppBranding.toString()); })(), 'ok');
+  check('D: logoen har ingen klikkhandling (som teksten før)', 'ingen onclick', tb && !tb.hasAttribute('onclick') && !tb.onclick && tbImg.every(i => !i.hasAttribute('onclick')), 'ok');
+
+  // E — PDF-forsiden: PNG lastet før PDF-en bygges; lastes den ikke, er forsiden som før
+  const logoPdf = await _vpLogoPdfPreload(6000);
+  check('E: PNG-logoen til PDF-forsiden lastes (1200 px bred)', '1200 px', logoPdf && logoPdf.w === 1200 && /^data:image\/png/.test(logoPdf.dataUrl), logoPdf && logoPdf.w);
+  const ex = exportPDF.toString();
+  check('E: logoen lastes før PDF-en bygges, bare når forsiden er med', 'opts.cover ? await _vpLogoPdfPreload()', /const _vpLogoPdf = opts\.cover \? await _vpLogoPdfPreload\(\) : null;/.test(ex) && ex.indexOf('_vpLogoPdfPreload()') < ex.indexOf('new jsPDF('), 'ok');
+  check('E: uten logo skrives teksten «VARMEPLAN» som før', 'if (!_vpLogoTegnet) doc.text', /if \(!_vpLogoTegnet\) doc\.text\('VARMEPLAN', M, y \+ 2\);/.test(ex), 'ok');
+
+  // F — ingen henvisning til de fjernede filene, og de finnes ikke lenger
+  const BORTE = ['varmeplan' + '.svg', 'varmeplan-' + 'maskable.svg', 'preview-' + '48.png', 'preview-' + 'full-16.png', 'preview-' + 'full-32.png'];
+  const kilder = {};
+  for (const s of ['/', '/sw.js', '/manifest.webmanifest', '/admin.html', '/personvern']) { const r = await hent(s); kilder[s] = r.blob ? await r.blob.text() : ''; }
+  const treff = [];
+  for (const s of Object.keys(kilder)) for (const b of BORTE) if (kilder[s].includes('icons/' + b)) treff.push(s + ' → ' + b);
+  check('F: ingen henvisning til fjernede ikonfiler (index.html, sw.js, manifestet, admin, personvern)', 'ingen', kilder['/'].length > 100000 && treff.length === 0, treff.join(', ') || 'ingen');
+  const finnes = [];
+  for (const b of BORTE) { const r = await hent('/icons/' + b); if (r.ok && /^image\//.test(r.type)) finnes.push(b); }
+  check('F: de gamle ikonfilene er borte', 'ingen', finnes.length === 0, finnes.join(', ') || 'ingen');
+  check('F: admin og personvern bruker logoen fra /logo/', 'begge', /\/logo\/dark_uten-undertekst\.svg/.test(kilder['/admin.html']) && /\/logo\/light_uten-undertekst\.svg/.test(kilder['/personvern']), 'ok');
+
+  // G — offline: sw.js tar med logo/
+  const sw = kilder['/sw.js'];
+  const filer = (((sw.match(/const FILER = \[([\s\S]*?)\];/) || [])[1] || '').match(/'[^']+'/g) || []).map(s => s.slice(1, -1));
+  const brukt = Array.from(new Set(Array.from(document.querySelectorAll('img[src^="/logo/"]')).map(i => i.getAttribute('src')).concat([_VP_LOGO_PDF_URL])));
+  const mangler = brukt.filter(s => !filer.includes(s));
+  check('G: fillista i sw.js har alle logofilene siden bruker (og PNG-en til PDF)', 'ingen mangler', brukt.length >= 7 && mangler.length === 0, mangler.join(', ') || brukt.length + ' filer');
+  check('G: sw.js regner /logo/ som programfil', "p.startsWith('/logo/')", /p\.startsWith\('\/logo\/'\)/.test(sw), 'ok');
+  check('G: fillista har ingen gammel ikonfil, og hver ikon- og logofil finnes', 'alle finnes', !filer.some(s => BORTE.some(b => s.endsWith(b))) && (await Promise.all(filer.filter(s => /^\/(icons|logo)\//.test(s)).map(async s => { const r = await hent(s); return r.ok && /^image\//.test(r.type); }))).every(Boolean), filer.filter(s => /^\/(icons|logo)\//.test(s)).length + ' filer');
+  check('G: «trenger internett»-siden har logoen innebygd (ingen fil å hente uten nett)', '<svg … aria-label="Varmeplan">', /<svg role="img" aria-label="Varmeplan" class="logo"/.test(sw) && !/class="logo">Varmeplan</.test(sw), 'ok');
+
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_logoRegressionTest271: ${allOk ? 'BESTÅTT' : 'FEILET'}`, results);
+  return { ok: allOk, results };
+}
+
 function _updateAuthUserBar() {
   // Topbar avatar
   const tbWrap = document.getElementById('topbar-avatar-wrap');
@@ -108442,17 +108624,22 @@ async function _loadOrgBranding(orgId) {
 }
 // App-header: co-brand «[org-logo] Varmeplan» når «I appen» er på + logo finnes; ellers nøytral «Varmeplan».
 // Bruker _effectiveOrg() så superbruker «vis som» (Del 5) også brander header-en.
+// 271: logoen i verktøylinja (Standard 01, uten undertekst) — samme markup som står i #topbar fra start. Lys og mørk
+// variant og ikonet alene (smalt vindu); CSS-en i blokken «271 · LOGO» velger hvilket bilde som vises.
+const _vpLogoImg = (tema, fil, kl, w, h) => `<img class="vp-logo vp-logo--${tema} ${kl}" src="/logo/${tema}_${fil}.svg" alt="Varmeplan" width="${w}" height="${h}">`;
+const _VP_LOGO_LINJE_HTML = _vpLogoImg('light', 'uten-undertekst', 'vp-logo-linje', 180, 33) + _vpLogoImg('dark', 'uten-undertekst', 'vp-logo-linje', 180, 33)
+  + _vpLogoImg('light', 'ikon', 'vp-logo--ikon', 26, 26) + _vpLogoImg('dark', 'ikon', 'vp-logo--ikon', 26, 26);
 function _applyAppBranding() {
   const el = document.querySelector('.tb-logo');
   if (!el) return;
   const org = _effectiveOrg();
   const url = (org && org.logo_show_inapp && org.logo_path) ? _orgLogoUrl(org) : null;
   if (url) {
-    el.innerHTML = `<img src="${url}" alt="logo" style="height:20px;max-width:120px;object-fit:contain;vertical-align:middle;margin-right:7px" onerror="this.remove()"><span style="vertical-align:middle">Varmeplan</span>`;
+    el.innerHTML = `<img src="${url}" alt="logo" style="height:20px;max-width:120px;object-fit:contain;vertical-align:middle;margin-right:7px" onerror="this.remove()">` + _VP_LOGO_LINJE_HTML;
     el.style.display = 'inline-flex';
     el.style.alignItems = 'center';
   } else {
-    el.textContent = 'Varmeplan';
+    el.innerHTML = _VP_LOGO_LINJE_HTML;
     el.style.display = '';
   }
 }
@@ -108571,7 +108758,7 @@ function _orgAdmRenderBranding(el) {
       <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)">
           ${logoUrl ? `<img src="${logoUrl}" alt="logo" style="max-height:44px;max-width:160px;object-fit:contain">` : '<span style="color:var(--dim);font-size:12px">Ingen logo</span>'}
-          <span style="font-size:15px;font-weight:700;color:var(--accent);border-left:1px solid var(--border);padding-left:10px">Varmeplan</span>
+          <span style="border-left:1px solid var(--border);padding-left:6px;display:inline-flex;align-items:center">${_VP_LOGO_LINJE_HTML}</span>
         </div>
         <div style="display:flex;gap:8px">
           <label class="adm-btn" style="cursor:pointer">${logoUrl ? 'Bytt logo' : 'Last opp logo'}
@@ -113339,7 +113526,7 @@ async function _productImagesRegressionTest245() {
       window.jspdf.jsPDF = function (...a) {
         const d = new Ekte(...a), t0 = d.text.bind(d), b0 = d.addImage.bind(d);
         d.text = function (t, x, y, ...r) { if (typeof t === "string") ut.t.push({ t, x, y }); return t0(t, x, y, ...r); };
-        d.addImage = function (data, fmt, x, y, w, h, alias, ...r) { ut.b.push({ x, y, w, h, alias }); return b0(data, fmt, x, y, w, h, alias, ...r); };
+        d.addImage = function (data, fmt, x, y, w, h, alias, ...r) { if (alias !== 'vp271-logo') ut.b.push({ x, y, w, h, alias }); return b0(data, fmt, x, y, w, h, alias, ...r); };   // 271: logoen på forsiden er ikke et produktbilde
         d.save = function () { const s = d.output(); ut.bytes = s.length; ut.n = (s.match(/\/Subtype\s*\/Image/g) || []).length; return d; };
         return d;
       };

@@ -651,6 +651,27 @@ Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 14 DAGER, UTLOGG
 
 ---
 
+# Logo og ikoner (271) — Standard 01
+
+`logo/` (SVG, og én PNG til PDF) og `icons/` er kopiert **uendret** fra designpakka
+(`~/Documents/Claude Cowork/Romtegner/Romtegner/Design/`, les `LES-MEG.md` der). Endre aldri filene for hånd —
+ny utgave kopieres inn på nytt med `docs/271/probe/kopier.mjs` (lager også de to heldekkende PNG-ene).
+
+- **Lys logo på lyst tema, mørk på mørkt:** begge `<img>` står i HTML-en (`.vp-logo--light` / `.vp-logo--dark`),
+  og CSS-blokken «271 · LOGO» velger. Aldri bare den ene.
+- **Minste bredde:** 180 px uten undertekst, 320 px med. Logofilene har friplassen innebygd.
+- **Verktøylinja:** `_VP_LOGO_LINJE_HTML` (samme markup som i `#topbar`; `_applyAppBranding` setter bedriftens
+  logo foran). Under 1360 px vindusbredde vises ikonet alene.
+- **Turkis (`--accent`) er UI-fargen og er ikke logofarge lenger.** Mørkeblå #16324F er merkevaren, oransje
+  #F2A541 brukes bare i merket.
+- **Ny logofil som siden bruker → også i `FILER` i `sw.js`** (ellers mangler den uten nett; testen sammenligner).
+  «Trenger internett»-siden i `sw.js` har logoen innebygd som SVG, fordi den vises når ingenting kan hentes.
+- **PDF-forsiden:** `_vpLogoPdfPreload` laster PNG-en før PDF-en bygges (som produktbildene i 245). Lastes den
+  ikke, står teksten «VARMEPLAN» som før.
+- Regresjon: `_logoRegressionTest271`. Skjermbilder før/etter: `docs/271/probe/bilder.mjs`.
+
+---
+
 # Future (not yet implemented)
 
 The following features are planned but do not exist in the codebase yet.
