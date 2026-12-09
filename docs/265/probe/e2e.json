@@ -1,0 +1,1159 @@
+{
+ "port": 4071,
+ "start": "2026-12-09T12:48:38.866Z",
+ "steg": {
+  "A_medNett": {
+   "lager": {
+    "cacher": [],
+    "iCache": 0,
+    "harOfflineDb": false,
+    "flagg": null,
+    "sw": true,
+    "styrt": true
+   },
+   "tilstand": {
+    "utenNett": false,
+    "bruker": true,
+    "org": true,
+    "liste": 438,
+    "tattMed": 0,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 211,
+    "merker": 0,
+    "linjer": [],
+    "tittel": "Varmeplan",
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
+   }
+  },
+  "A_sw": {
+   "ok": true,
+   "versjon": "265-1",
+   "paa": false,
+   "fraKopi": false,
+   "etag": null,
+   "lagret": null
+  },
+  "A_utenNett": {
+   "tittel": "Varmeplan",
+   "tekst": "Varmeplan\n\nVarmeplan trenger internett. Prosjektene ligger trygt i skyen, men kan ikke åpnes uten nett.\n\nPrøv igjen"
+  },
+  "B_valg": {
+   "med": 286,
+   "uten": 406,
+   "knapper": 211,
+   "rader": 211
+  },
+  "B": {
+   "ms": 567,
+   "tok": [
+    true,
+    true
+   ],
+   "lager": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "iCache": 44,
+    "harOfflineDb": true,
+    "flagg": "1",
+    "sw": true,
+    "styrt": true
+   },
+   "db": {
+    "prosjekter": [
+     {
+      "nr": 286,
+      "bytes": 83139,
+      "baseRev": null,
+      "usynket": false,
+      "harBg": 1,
+      "rom": 4,
+      "egenBruker": true
+     },
+     {
+      "nr": 406,
+      "bytes": 146906,
+      "baseRev": null,
+      "usynket": false,
+      "harBg": 0,
+      "rom": 6,
+      "egenBruker": true
+     }
+    ],
+    "identitet": [
+     {
+      "harBruker": true,
+      "harProfil": true,
+      "medlemskap": 1,
+      "aktivOrg": true,
+      "logo": false,
+      "alderMs": 97,
+      "org": [
+       {
+        "erp": "visma_paste,gbao10",
+        "moduler": null,
+        "logoSti": false
+       }
+      ]
+     }
+    ],
+    "katalog": [
+     {
+      "produkter": 265,
+      "kategorier": 6,
+      "romtyper": 11,
+      "kunder": 135,
+      "bytes": 403976
+     }
+    ],
+    "persisted": false,
+    "bruktMB": 12.8,
+    "kvoteGB": 10.8
+   },
+   "sw": {
+    "ok": true,
+    "versjon": "265-1",
+    "paa": true,
+    "fraKopi": false,
+    "etag": "\"1b449888345fec5827f9\"",
+    "lagret": "Wed, 09 Dec 2026 12:49:10 GMT"
+   },
+   "persistFoer": false,
+   "merker": 2
+  },
+  "C_start": {
+   "tilstand": {
+    "utenNett": true,
+    "bruker": true,
+    "org": true,
+    "liste": 2,
+    "tattMed": 2,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 2,
+    "merker": 2,
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "tittel": "Varmeplan"
+   },
+   "feil": []
+  },
+  "C_skrift": "49/49",
+  "C_getSession_gyldig": {
+   "nokkel": "sb-nhzh…-auth-token",
+   "bytes": 2500,
+   "utloperOmMin": 59,
+   "ms": 0,
+   "harOkt": true,
+   "feil": null,
+   "kastet": null,
+   "sammeBruker": true,
+   "lestBrukerId": true
+  },
+  "C_prosjekt": {
+   "medPlantegning": {
+    "nr": 286,
+    "aapnet": {
+     "aapent": true,
+     "ro": true,
+     "grunn": "utenNett",
+     "banner": "Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+     "rom": 4,
+     "kabler": 4,
+     "folie": 0,
+     "plantegninger": 1,
+     "nr": 286,
+     "indikator": "Skrivebeskyttet",
+     "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+     "undo": false,
+     "skjerm": [
+      "app"
+     ]
+    },
+    "pdf": {
+     "feil": null,
+     "sider": 11,
+     "bytes": 5370776,
+     "bilder": 11
+    },
+    "excel": {
+     "feil": null,
+     "ark": 3,
+     "bytes": 34520
+    }
+   },
+   "utenPlantegning": {
+    "nr": 406,
+    "aapnet": {
+     "aapent": true,
+     "ro": true,
+     "grunn": "utenNett",
+     "banner": "Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+     "rom": 6,
+     "kabler": 3,
+     "folie": 16,
+     "plantegninger": 1,
+     "nr": 406,
+     "indikator": "Skrivebeskyttet",
+     "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+     "undo": false,
+     "skjerm": [
+      "app"
+     ]
+    },
+    "pdf": {
+     "feil": null,
+     "sider": 15,
+     "bytes": 1224323,
+     "bilder": 16
+    },
+    "excel": {
+     "feil": null,
+     "ark": 3,
+     "bytes": 54576
+    }
+   }
+  },
+  "C_krevNett": {
+   "toast": [
+    "Krever internett",
+    "Krever internett",
+    "Krever internett",
+    "Krever internett",
+    "Krever internett"
+   ],
+   "statusUendret": true,
+   "graa": "0.38",
+   "fjernKnapp": "1",
+   "stille": {
+    "ok": false,
+    "reason": "uten-nett"
+   },
+   "fane": false,
+   "app": "none",
+   "krevNett": false
+  },
+  "C_getSession_utlopt": {
+   "ms": 19601,
+   "harOkt": false,
+   "feil": "AuthRetryableFetchError: Failed to fetch",
+   "kastet": null,
+   "nokkelFinnesFortsatt": true,
+   "lestBrukerId": true
+  },
+  "C_grense": {
+   "dag11": [
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager."
+   ],
+   "dag15": [
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet."
+   ]
+  },
+  "D": {
+   "tilstand": {
+    "utenNett": false,
+    "bruker": true,
+    "org": true,
+    "liste": 438,
+    "tattMed": 2,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 211,
+    "merker": 2,
+    "linjer": [],
+    "tittel": "Varmeplan"
+   },
+   "lager": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "iCache": 44,
+    "harOfflineDb": true,
+    "flagg": "1",
+    "sw": true,
+    "styrt": true
+   },
+   "feil": []
+  },
+  "E_medNett": {
+   "r": true,
+   "vist": true,
+   "linjer": [
+    "Ny versjon av Varmeplan er klar. Last inn på nytt.Last inn på nytt"
+   ],
+   "knapp": true
+  },
+  "E_fraKopi": {
+   "fraKopi": true,
+   "merke": true,
+   "r": true,
+   "linjer": [
+    "Ny versjon av Varmeplan er klar. Last inn på nytt.Last inn på nytt",
+    "Nettet er tilbake. Last inn på nytt for å arbeide som vanlig.Last inn på nytt"
+   ]
+  },
+  "F": {
+   "f1": {
+    "a": true,
+    "b": true,
+    "midt": {
+     "cacher": 1,
+     "flagg": "1"
+    }
+   },
+   "lager": {
+    "cacher": [],
+    "iCache": 0,
+    "harOfflineDb": true,
+    "flagg": null,
+    "sw": true,
+    "styrt": true
+   },
+   "db": {
+    "p": 0,
+    "i": 0,
+    "k": 0
+   }
+  },
+  "G": {
+   "g0": true,
+   "foer": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "iCache": 44,
+    "harOfflineDb": true,
+    "flagg": "1",
+    "sw": true,
+    "styrt": true
+   },
+   "etter": {
+    "cacher": [],
+    "reg": 0,
+    "kopier": 1
+   }
+  },
+  "G_etter": {
+   "cacher": [
+    "varmeplan-offline-v1"
+   ],
+   "st": {
+    "ok": true,
+    "versjon": "265-1",
+    "paa": true,
+    "fraKopi": false,
+    "etag": "\"1b449888345fec5827f9\"",
+    "lagret": "Wed, 09 Dec 2026 12:50:40 GMT"
+   }
+  },
+  "H": {
+   "kopier": 0,
+   "ident": 0,
+   "cacher": 0,
+   "flagg": null,
+   "bruker": false,
+   "skjerm": [
+    "auth-screen"
+   ]
+  }
+ },
+ "sjekker": [
+  {
+   "navn": "A1 innlogget, lista lastet",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "bruker": true,
+    "org": true,
+    "liste": 438,
+    "tattMed": 0,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 211,
+    "merker": 0,
+    "linjer": [],
+    "tittel": "Varmeplan",
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
+   }
+  },
+  {
+   "navn": "A2 workeren styrer siden",
+   "ok": true,
+   "fikk": {
+    "cacher": [],
+    "iCache": 0,
+    "harOfflineDb": false,
+    "flagg": null,
+    "sw": true,
+    "styrt": true
+   }
+  },
+  {
+   "navn": "A3 ingen cache",
+   "ok": true,
+   "fikk": {
+    "cacher": [],
+    "iCache": 0,
+    "harOfflineDb": false,
+    "flagg": null,
+    "sw": true,
+    "styrt": true
+   }
+  },
+  {
+   "navn": "A4 ingen offline-database og ikke noe flagg",
+   "ok": true,
+   "fikk": {
+    "cacher": [],
+    "iCache": 0,
+    "harOfflineDb": false,
+    "flagg": null,
+    "sw": true,
+    "styrt": true
+   }
+  },
+  {
+   "navn": "A5 workeren er 265 og sier «ikke på»",
+   "ok": true,
+   "fikk": {
+    "ok": true,
+    "versjon": "265-1",
+    "paa": false,
+    "fraKopi": false,
+    "etag": null,
+    "lagret": null
+   }
+  },
+  {
+   "navn": "A6 uten nett: «Varmeplan trenger internett» (som i dag)",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "bruker": false,
+    "org": false,
+    "liste": null,
+    "tattMed": null,
+    "produkter": null,
+    "romtyper": null,
+    "kunder": null,
+    "skjerm": [],
+    "rader": 0,
+    "merker": 0,
+    "linjer": [],
+    "tittel": "Varmeplan",
+    "tekst": "Varmeplan\n\nVarmeplan trenger internett. Prosjektene ligger trygt i skyen, men kan ikke åpnes uten nett.\n\nPrøv igjen"
+   }
+  },
+  {
+   "navn": "A7 tjeneren nede (maskinen har nett): samme side",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "bruker": false,
+    "org": false,
+    "liste": null,
+    "tattMed": null,
+    "produkter": null,
+    "romtyper": null,
+    "kunder": null,
+    "skjerm": [],
+    "rader": 0,
+    "merker": 0,
+    "linjer": [],
+    "tittel": "Varmeplan",
+    "tekst": "Varmeplan\n\nVarmeplan trenger internett. Prosjektene ligger trygt i skyen, men kan ikke åpnes uten nett.\n\nPrøv igjen"
+   }
+  },
+  {
+   "navn": "A8 etter nettbruddet: fortsatt ingen cache",
+   "ok": true,
+   "fikk": {
+    "cacher": [],
+    "iCache": 0,
+    "harOfflineDb": false,
+    "flagg": null,
+    "sw": true,
+    "styrt": true
+   }
+  },
+  {
+   "navn": "B1 to prosjekter funnet, og lista har «Ta med offline»-knapper",
+   "ok": true,
+   "fikk": {
+    "med": 286,
+    "uten": 406,
+    "knapper": 211,
+    "rader": 211
+   }
+  },
+  {
+   "navn": "B2 begge ble tatt med",
+   "ok": true,
+   "fikk": [
+    true,
+    true
+   ]
+  },
+  {
+   "navn": "B3 to prosjekter i lageret, ett med plantegning",
+   "ok": true,
+   "fikk": [
+    {
+     "nr": 286,
+     "bytes": 83139,
+     "baseRev": null,
+     "usynket": false,
+     "harBg": 1,
+     "rom": 4,
+     "egenBruker": true
+    },
+    {
+     "nr": 406,
+     "bytes": 146906,
+     "baseRev": null,
+     "usynket": false,
+     "harBg": 0,
+     "rom": 6,
+     "egenBruker": true
+    }
+   ]
+  },
+  {
+   "navn": "B4 identitet og katalog lagret",
+   "ok": true,
+   "fikk": {
+    "id": [
+     {
+      "harBruker": true,
+      "harProfil": true,
+      "medlemskap": 1,
+      "aktivOrg": true,
+      "logo": false,
+      "alderMs": 97,
+      "org": [
+       {
+        "erp": "visma_paste,gbao10",
+        "moduler": null,
+        "logoSti": false
+       }
+      ]
+     }
+    ],
+    "kat": [
+     {
+      "produkter": 265,
+      "kategorier": 6,
+      "romtyper": 11,
+      "kunder": 135,
+      "bytes": 403976
+     }
+    ]
+   }
+  },
+  {
+   "navn": "B5 programmet ligger i cachen (én cache, alle filene)",
+   "ok": true,
+   "fikk": {
+    "b": {
+     "cacher": [
+      "varmeplan-offline-v1"
+     ],
+     "iCache": 44,
+     "harOfflineDb": true,
+     "flagg": "1",
+     "sw": true,
+     "styrt": true
+    },
+    "bsw": {
+     "ok": true,
+     "versjon": "265-1",
+     "paa": true,
+     "fraKopi": false,
+     "etag": "\"1b449888345fec5827f9\"",
+     "lagret": "Wed, 09 Dec 2026 12:49:10 GMT"
+    }
+   }
+  },
+  {
+   "navn": "B6 flagget er satt, og lista har to merker",
+   "ok": true,
+   "fikk": {
+    "flagg": "1",
+    "merker": 2
+   }
+  },
+  {
+   "navn": "B7 navigator.storage.persist() er spurt (svar: false)",
+   "ok": true,
+   "fikk": false
+  },
+  {
+   "navn": "C1 appen starter uten nett, på offline-identiteten",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "org": true,
+    "liste": 2,
+    "tattMed": 2,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 2,
+    "merker": 2,
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "tittel": "Varmeplan",
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
+   }
+  },
+  {
+   "navn": "C2 lista viser bare de to prosjektene",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "org": true,
+    "liste": 2,
+    "tattMed": 2,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 2,
+    "merker": 2,
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "tittel": "Varmeplan",
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
+   }
+  },
+  {
+   "navn": "C3 katalogen kommer fra maskinen",
+   "ok": true,
+   "fikk": {
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135
+   }
+  },
+  {
+   "navn": "C4 linja øverst på lista",
+   "ok": true,
+   "fikk": [
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+   ]
+  },
+  {
+   "navn": "C5 ingen JS-feil ved oppstart uten nett",
+   "ok": true,
+   "fikk": []
+  },
+  {
+   "navn": "C6 workeren sier at programmet kom fra kopien",
+   "ok": true,
+   "fikk": {
+    "ok": true,
+    "versjon": "265-1",
+    "paa": true,
+    "fraKopi": true,
+    "etag": "\"1b449888345fec5827f9\"",
+    "lagret": "Wed, 09 Dec 2026 12:49:10 GMT"
+   }
+  },
+  {
+   "navn": "C7 skriftene lastes fra kopien",
+   "ok": true,
+   "fikk": "49/49"
+  },
+  {
+   "navn": "C8 økta i localStorage leses uten nett (_offLagretBrukerId)",
+   "ok": true,
+   "fikk": {
+    "nokkel": "sb-nhzh…-auth-token",
+    "bytes": 2500,
+    "utloperOmMin": 59,
+    "ms": 0,
+    "harOkt": true,
+    "feil": null,
+    "kastet": null,
+    "sammeBruker": true,
+    "lestBrukerId": true
+   }
+  },
+  {
+   "navn": "C9 medPlantegning: åpnet skrivebeskyttet med linja øverst",
+   "ok": true,
+   "fikk": {
+    "aapent": true,
+    "ro": true,
+    "grunn": "utenNett",
+    "banner": "Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+    "rom": 4,
+    "kabler": 4,
+    "folie": 0,
+    "plantegninger": 1,
+    "nr": 286,
+    "indikator": "Skrivebeskyttet",
+    "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+    "undo": false,
+    "skjerm": [
+     "app"
+    ]
+   }
+  },
+  {
+   "navn": "C10 medPlantegning: lagring avvises, og pushUndo svarer nei",
+   "ok": true,
+   "fikk": {
+    "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+    "undo": false
+   }
+  },
+  {
+   "navn": "C11 medPlantegning: PDF lages (11 sider, 11 bilder)",
+   "ok": true,
+   "fikk": {
+    "feil": null,
+    "sider": 11,
+    "bytes": 5370776,
+    "bilder": 11
+   }
+  },
+  {
+   "navn": "C12 medPlantegning: Excel lages",
+   "ok": true,
+   "fikk": {
+    "feil": null,
+    "ark": 3,
+    "bytes": 34520
+   }
+  },
+  {
+   "navn": "C13 plantegningen er med",
+   "ok": true,
+   "fikk": 1
+  },
+  {
+   "navn": "C9 utenPlantegning: åpnet skrivebeskyttet med linja øverst",
+   "ok": true,
+   "fikk": {
+    "aapent": true,
+    "ro": true,
+    "grunn": "utenNett",
+    "banner": "Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+    "rom": 6,
+    "kabler": 3,
+    "folie": 16,
+    "plantegninger": 1,
+    "nr": 406,
+    "indikator": "Skrivebeskyttet",
+    "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+    "undo": false,
+    "skjerm": [
+     "app"
+    ]
+   }
+  },
+  {
+   "navn": "C10 utenPlantegning: lagring avvises, og pushUndo svarer nei",
+   "ok": true,
+   "fikk": {
+    "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+    "undo": false
+   }
+  },
+  {
+   "navn": "C11 utenPlantegning: PDF lages (15 sider, 16 bilder)",
+   "ok": true,
+   "fikk": {
+    "feil": null,
+    "sider": 15,
+    "bytes": 1224323,
+    "bilder": 16
+   }
+  },
+  {
+   "navn": "C12 utenPlantegning: Excel lages",
+   "ok": true,
+   "fikk": {
+    "feil": null,
+    "ark": 3,
+    "bytes": 54576
+   }
+  },
+  {
+   "navn": "C14 fem nettfunksjoner svarer «Krever internett» og gjør ingenting",
+   "ok": true,
+   "fikk": {
+    "toast": [
+     "Krever internett",
+     "Krever internett",
+     "Krever internett",
+     "Krever internett",
+     "Krever internett"
+    ],
+    "statusUendret": true,
+    "graa": "0.38",
+    "fjernKnapp": "1",
+    "stille": {
+     "ok": false,
+     "reason": "uten-nett"
+    },
+    "fane": false,
+    "app": "none",
+    "krevNett": false
+   }
+  },
+  {
+   "navn": "C15 knappene er grå, «Fjern fra denne maskinen» er det ikke",
+   "ok": true,
+   "fikk": {
+    "toast": [
+     "Krever internett",
+     "Krever internett",
+     "Krever internett",
+     "Krever internett",
+     "Krever internett"
+    ],
+    "statusUendret": true,
+    "graa": "0.38",
+    "fjernKnapp": "1",
+    "stille": {
+     "ok": false,
+     "reason": "uten-nett"
+    },
+    "fane": false,
+    "app": "none",
+    "krevNett": false
+   }
+  },
+  {
+   "navn": "C16 statusendring fra PDF-eksporten stoppes stille",
+   "ok": true,
+   "fikk": {
+    "ok": false,
+    "reason": "uten-nett"
+   }
+  },
+  {
+   "navn": "C17 utløpt tilgangsnøkkel: appen starter likevel uten nett",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "org": true,
+    "liste": 2,
+    "tattMed": 2,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 2,
+    "merker": 2,
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "tittel": "Varmeplan",
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
+   }
+  },
+  {
+   "navn": "C18 økta ligger fortsatt i localStorage etter getSession() uten nett",
+   "ok": true,
+   "fikk": {
+    "ms": 19601,
+    "harOkt": false,
+    "feil": "AuthRetryableFetchError: Failed to fetch",
+    "kastet": null,
+    "nokkelFinnesFortsatt": true,
+    "lestBrukerId": true
+   }
+  },
+  {
+   "navn": "C19 varsel fra dag 10, og egen tekst etter 14 dager",
+   "ok": true,
+   "fikk": {
+    "dag11": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager."
+    ],
+    "dag15": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet."
+    ]
+   }
+  },
+  {
+   "navn": "D1 uten ny lasting: «Nettet er tilbake»",
+   "ok": true,
+   "fikk": [
+    "Nettet er tilbake. Last inn på nytt for å arbeide som vanlig.Last inn på nytt"
+   ]
+  },
+  {
+   "navn": "D2 etter ny lasting: vanlig oppstart, hele lista",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "bruker": true,
+    "org": true,
+    "liste": 438,
+    "tattMed": 2,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 211,
+    "merker": 2,
+    "linjer": [],
+    "tittel": "Varmeplan",
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarveier ▾ Verktøy ▾\n Prosjekter\n Kunder\n Garantiportal\nGod morgen, Kenne"
+   }
+  },
+  {
+   "navn": "D3 de to prosjektene har fortsatt merket",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "bruker": true,
+    "org": true,
+    "liste": 438,
+    "tattMed": 2,
+    "produkter": 300,
+    "romtyper": 10,
+    "kunder": 135,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 211,
+    "merker": 2,
+    "linjer": [],
+    "tittel": "Varmeplan",
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarveier ▾ Verktøy ▾\n Prosjekter\n Kunder\n Garantiportal\nGod morgen, Kenne"
+   }
+  },
+  {
+   "navn": "D4 ingen JS-feil",
+   "ok": true,
+   "fikk": []
+  },
+  {
+   "navn": "D5 programmet kom fra nettet, ikke fra kopien",
+   "ok": true,
+   "fikk": {
+    "ok": true,
+    "versjon": "265-1",
+    "paa": true,
+    "fraKopi": false,
+    "etag": "\"1b449888345fec5827f9\"",
+    "lagret": "Wed, 09 Dec 2026 12:49:51 GMT"
+   }
+  },
+  {
+   "navn": "D6 med nett er ingen funksjon pakket inn",
+   "ok": true,
+   "fikk": {
+    "pakket": false,
+    "css": false,
+    "krevNett": true
+   }
+  },
+  {
+   "navn": "E1 uendret fil: ingen melding",
+   "ok": true,
+   "fikk": {
+    "foer": "1b449888345fec5827f9",
+    "r": false,
+    "vist": false
+   }
+  },
+  {
+   "navn": "E2 endret fil: «Ny versjon av Varmeplan er klar. Last inn på nytt.»",
+   "ok": true,
+   "fikk": {
+    "r": true,
+    "vist": true,
+    "linjer": [
+     "Ny versjon av Varmeplan er klar. Last inn på nytt.Last inn på nytt"
+    ],
+    "knapp": true
+   }
+  },
+  {
+   "navn": "E3 ny lasting MED nett gir den nye fila, og kopien er byttet",
+   "ok": true,
+   "fikk": {
+    "ny": true,
+    "vist": false,
+    "kopi": true
+   }
+  },
+  {
+   "navn": "E4 startet fra kopien, nettet tilbake med ny versjon: begge linjene",
+   "ok": true,
+   "fikk": {
+    "fraKopi": true,
+    "merke": true,
+    "r": true,
+    "linjer": [
+     "Ny versjon av Varmeplan er klar. Last inn på nytt.Last inn på nytt",
+     "Nettet er tilbake. Last inn på nytt for å arbeide som vanlig.Last inn på nytt"
+    ]
+   }
+  },
+  {
+   "navn": "F1 etter første: cachen står (ett prosjekt igjen)",
+   "ok": true,
+   "fikk": {
+    "a": true,
+    "b": true,
+    "midt": {
+     "cacher": 1,
+     "flagg": "1"
+    }
+   }
+  },
+  {
+   "navn": "F2 etter siste: ingen cache, ikke noe flagg, tomt lager, ingen merker",
+   "ok": true,
+   "fikk": {
+    "fl": {
+     "cacher": [],
+     "iCache": 0,
+     "harOfflineDb": true,
+     "flagg": null,
+     "sw": true,
+     "styrt": true
+    },
+    "fdb": {
+     "p": 0,
+     "i": 0,
+     "k": 0
+    },
+    "merker": 0
+   }
+  },
+  {
+   "navn": "F3 uten nett igjen: «Varmeplan trenger internett»",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "bruker": false,
+    "org": false,
+    "liste": null,
+    "tattMed": null,
+    "produkter": null,
+    "romtyper": null,
+    "kunder": null,
+    "skjerm": [],
+    "rader": 0,
+    "merker": 0,
+    "linjer": [],
+    "tittel": "Varmeplan",
+    "tekst": "Varmeplan\n\nVarmeplan trenger internett. Prosjektene ligger trygt i skyen, men kan ikke åpnes uten nett.\n\nPrøv igjen"
+   }
+  },
+  {
+   "navn": "G1 med /sw-av.txt: cachen er slettet",
+   "ok": true,
+   "fikk": {
+    "g1": {
+     "cacher": [
+      "varmeplan-offline-v1"
+     ],
+     "iCache": 44,
+     "harOfflineDb": true,
+     "flagg": "1",
+     "sw": true,
+     "styrt": true
+    },
+    "g2": {
+     "cacher": [],
+     "reg": 0,
+     "kopier": 1
+    }
+   }
+  },
+  {
+   "navn": "G2 prosjektkopiene på maskinen er ikke rørt av nødbryteren",
+   "ok": true,
+   "fikk": {
+    "cacher": [],
+    "reg": 0,
+    "kopier": 1
+   }
+  },
+  {
+   "navn": "G3 workeren nekter å slå på igjen så lenge fila ligger der",
+   "ok": true,
+   "fikk": {
+    "g3": {
+     "ok": false,
+     "grunn": "nodbryter"
+    },
+    "g4": []
+   }
+  },
+  {
+   "navn": "G4 fila fjernet: neste oppstart med nett lager kopien på nytt",
+   "ok": true,
+   "fikk": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "st": {
+     "ok": true,
+     "versjon": "265-1",
+     "paa": true,
+     "fraKopi": false,
+     "etag": "\"1b449888345fec5827f9\"",
+     "lagret": "Wed, 09 Dec 2026 12:50:40 GMT"
+    }
+   }
+  },
+  {
+   "navn": "H1 utlogging: kopiene, identiteten og programkopien er borte",
+   "ok": true,
+   "fikk": {
+    "kopier": 0,
+    "ident": 0,
+    "cacher": 0,
+    "flagg": null,
+    "bruker": false,
+    "skjerm": [
+     "auth-screen"
+    ]
+   }
+  }
+ ],
+ "ok": 56,
+ "av": 56
+}

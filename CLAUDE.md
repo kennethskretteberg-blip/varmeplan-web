@@ -473,6 +473,40 @@ kode og montørappen. Seksjonen «263 · LAGRING SOM IKKE KAN SKRIVE OVER ANDRES
 
 ---
 
+# Uten nett (265) — appen starter fra en kopi på maskinen, skrivebeskyttet
+
+Seksjonen «265 · UTEN NETT» i `index.html` og hele `sw.js`. **Hovedkravet: på en maskin der ingen har
+trykket «Ta med offline», er alt som før 265** — ingen cache, ingen IndexedDB, samme «Varmeplan trenger
+internett»-side.
+
+- **Bryteren** er at cachen `varmeplan-offline-v1` finnes (`sw.js`) og flagget `vp_offline_paa` i
+  localStorage (appen). Begge settes av `_offTaMed` og fjernes av `_offSlaaAvHvisTomt` når siste prosjekt
+  er fjernet. Service workeren lagrer **ingenting** uten bryteren, og aldri noe fra andre adresser
+  (Supabase, karttjenesten, tolkemotoren, Kartverket går alltid rett på nettet).
+- **`sw.js`: nettet først**, kopien bare når nettet mangler eller ikke svarer på 8 s. Lista `FILER` må ha
+  alt `<head>` i `index.html` laster fra `vendor/` (`_pwaRegressionTest` sammenligner). Nytt bibliotek
+  eller ny mappe i `vendor/` → oppdater `FILER`.
+- **Nødbryter:** legg fila `/sw-av.txt` med teksten `VARMEPLAN-SW-AV` på nettstedet. Da sletter alle
+  service workere programkopien og lagrer ikke på nytt før fila er borte. Prosjektkopiene røres ikke.
+- **IndexedDB `varmeplan_offline`**: `prosjekter` (kopier), `katalog`, `identitet`, `konflikter` (tom til
+  267). All tilgang går gjennom `_offDb`. **En kopi med `usynket: true` slettes eller overskrives aldri**
+  av «Ta med», «Fjern», lagring, oppfrisking eller utlogging (ingen setter flagget før 267, men vernet
+  står og er testet).
+- **Oppstart uten nett** avgjøres FØR `getSession()` (`_offStartUtenNett`): flagg + bruker-id lest rett
+  fra økta i localStorage + nettet svarer ikke + identitet for samme bruker. `getSession()` uten nett med
+  utløpt nøkkel bruker ~20 s og gir ingen økt (målt, supabase-js 2.120.0) — derfor ventes det ikke på den.
+- **Skrivebeskyttet uten nett** er en fjerde grunn for `S.ui.readOnly`: `_roReason = { kind: 'utenNett' }`.
+- **Ny funksjon som trenger nett → én rad i `_KREV_NETT`** (funksjonsnavnet). Da blir knappen grå og
+  svarer «Krever internett» uten nett, uten endring i funksjonen selv. Funksjoner som kalles fra kode
+  (ikke fra en knapp) merkes `stille: true` med en returverdi. Hel gjennomgang kommer i 269.
+- **«Ny versjon av Varmeplan er klar»** (`_nyv*`) sammenligner `ETag`/`Last-Modified` på `/` med det
+  siden ble lastet med. Gjelder alle brukere. En tjener uten noen av hodene gir aldri meldingen.
+- Kundebedrifter (`allowed_modules` er en liste) og delte prosjekter kan ikke tas med (beslutning 14).
+- Regresjon: `_offlineStartRegressionTest265`, `_pwaRegressionTest`. Ende-til-ende med nettet av:
+  `node docs/265/probe/e2e.mjs <ledig port>` (starter egen tjener, rører ikke 4000).
+
+---
+
 # Future (not yet implemented)
 
 The following features are planned but do not exist in the codebase yet.

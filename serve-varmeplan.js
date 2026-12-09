@@ -143,7 +143,10 @@ http.createServer((req, res) => {
   }
   fs.readFile(FILE, (err, data) => {
     if (err) { res.writeHead(500); res.end('Error: ' + err.message); return; }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', 'Pragma': 'no-cache', 'Expires': '0' });
+    // 265: ETag som paa Vercel, saa «Ny versjon av Varmeplan er klar» kan proeves lokalt. Appen spoer
+    // med HEAD / og sammenligner merket med det den ble lastet med. Merket foelger innholdet i fila.
+    const etag = '"' + require('crypto').createHash('sha1').update(data).digest('hex').slice(0, 20) + '"';
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', 'Pragma': 'no-cache', 'Expires': '0', 'ETag': etag });
     res.end(data);
   });
 }).listen(PORT, () => console.log(`Varmeplan → http://localhost:${PORT}`));

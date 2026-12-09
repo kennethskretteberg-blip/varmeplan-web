@@ -1,0 +1,194 @@
+[
+ {
+  "navn": "ingen (kontroll)",
+  "gronne": 89,
+  "av": 89,
+  "rode": []
+ },
+ {
+  "navn": "oppstart uten nett sjekker ikke at identiteten er samme bruker",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "A9"
+  ]
+ },
+ {
+  "navn": "oppstart uten nett spør ikke om nettet svarer",
+  "gronne": 87,
+  "av": 89,
+  "rode": [
+   "A9",
+   "G2"
+  ]
+ },
+ {
+  "navn": "oppstart uten nett krever ikke flagget",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "A2"
+  ]
+ },
+ {
+  "navn": "delte prosjekter kan tas med",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "C2b"
+  ]
+ },
+ {
+  "navn": "kundebedrifter kan ta med",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "C3"
+  ]
+ },
+ {
+  "navn": "«Ta med» skriver over en usynket kopi",
+  "gronne": 33,
+  "av": 36,
+  "rode": [
+   "D13",
+   "D14",
+   "UVENTET FEIL"
+  ]
+ },
+ {
+  "navn": "«Ta med» ruller ikke tilbake når programmet ikke ble lagret",
+  "gronne": 83,
+  "av": 89,
+  "rode": [
+   "D12",
+   "F1",
+   "F3",
+   "F5",
+   "F6",
+   "F7"
+  ]
+ },
+ {
+  "navn": "«Fjern» sletter en usynket kopi",
+  "gronne": 34,
+  "av": 36,
+  "rode": [
+   "D14",
+   "UVENTET FEIL"
+  ]
+ },
+ {
+  "navn": "lagringen skriver over en usynket kopi",
+  "gronne": 86,
+  "av": 89,
+  "rode": [
+   "E2",
+   "F2",
+   "F6"
+  ]
+ },
+ {
+  "navn": "oppfriskingen rører en usynket kopi",
+  "gronne": 84,
+  "av": 89,
+  "rode": [
+   "F1",
+   "F2",
+   "F3",
+   "F5",
+   "F6"
+  ]
+ },
+ {
+  "navn": "oppfriskingen fjerner kopier ved nettfeil",
+  "gronne": 86,
+  "av": 89,
+  "rode": [
+   "F4",
+   "F6",
+   "F7"
+  ]
+ },
+ {
+  "navn": "utlogging sletter usynkede kopier",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "K2"
+  ]
+ },
+ {
+  "navn": "utlogging sletter andre brukeres kopier",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "K2"
+  ]
+ },
+ {
+  "navn": "lista uten nett viser alle brukeres kopier",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "G5"
+  ]
+ },
+ {
+  "navn": "kopien åpnes for en annen bruker",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "G11"
+  ]
+ },
+ {
+  "navn": "kopien åpnes uten skrivebeskyttelse",
+  "gronne": 85,
+  "av": 89,
+  "rode": [
+   "G7",
+   "G8",
+   "G9",
+   "G10"
+  ]
+ },
+ {
+  "navn": "_krevNett svarer alltid ja",
+  "gronne": 85,
+  "av": 89,
+  "rode": [
+   "G12",
+   "H2",
+   "H3",
+   "H5"
+  ]
+ },
+ {
+  "navn": "14-dagersgrensen varsler ikke",
+  "gronne": 85,
+  "av": 89,
+  "rode": [
+   "B2",
+   "B3",
+   "B4",
+   "I3"
+  ]
+ },
+ {
+  "navn": "«Ny versjon» vises aldri",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "J4"
+  ]
+ },
+ {
+  "navn": "identiteten lagres uten tidspunkt",
+  "gronne": 88,
+  "av": 89,
+  "rode": [
+   "D4"
+  ]
+ }
+]
