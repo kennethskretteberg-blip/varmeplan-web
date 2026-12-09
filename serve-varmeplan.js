@@ -9,7 +9,9 @@ const PORT = process.env.PORT || 4000;
 // 065: .webmanifest/.ico/.json saa manifest og ikoner kan testes lokalt (ukjent endelse faller
 // ellers tilbake til index.html — og da ser DevTools et «manifest» som er HTML).
 const MIME = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.css': 'text/css',
-               '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.json': 'application/json' };
+               '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.json': 'application/json',
+               // 264: vendor/ (bibliotekene og skriftene). Uten .woff2 her svarer tjeneren med index.html for en skriftfil.
+               '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const DEV_AUTH_FILE = path.join(__dirname, '.dev-auth.json');
 
 http.createServer((req, res) => {
@@ -110,6 +112,20 @@ http.createServer((req, res) => {
     fs.readFile(path.join(__dirname, 'personvern', 'index.html'), (err, data) => {
       if (err) { res.writeHead(404); res.end('Not found'); return; }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(data);
+    });
+    return;
+  }
+
+  // 264: alt under /vendor/ er en fil eller 404 — aldri index.html. En lisensfil uten endelse, eller en fil som
+  // mangler, skal ikke se ut som et vellykket svar. Spørringsdelen (?v=…) er ikke en del av filnavnet.
+  const urlPath = req.url.split('?')[0];
+  if (urlPath.startsWith('/vendor/')) {
+    const filePath = path.join(__dirname, decodeURIComponent(urlPath));
+    if (!filePath.startsWith(path.join(__dirname, 'vendor') + path.sep)) { res.writeHead(404); res.end('Not found'); return; }
+    fs.readFile(filePath, (err, data) => {
+      if (err) { res.writeHead(404); res.end('Not found'); return; }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(urlPath).toLowerCase()] || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(data);
     });
     return;

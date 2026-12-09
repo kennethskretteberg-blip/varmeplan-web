@@ -41,6 +41,42 @@ glemt rad.
 
 ---
 
+# Bibliotekene i vendor/ (264) — ingenting hentes fra andre nettsteder
+
+supabase-js, xlsx, jspdf, clipper-lib, pdf.js, three og skriftene ligger i `vendor/` og serveres fra
+samme adresse som appen. **Ny kode skal aldri laste skript, stilark eller skrifter fra jsDelivr, unpkg,
+Google Fonts eller en annen CDN** — `_vendorRegressionTest264` og D9 i `_personvernRegressionTest251`
+blir røde, og personvernerklæringen stemmer ikke lenger. `vendor/LES-MEG.md` har tabellen over hva som
+ligger der og hvorfor.
+
+- Versjonen står i **mappenavnet** (`vendor/jspdf-2.5.2/`). `vercel.json` gir `vendor/` ett års cache
+  (`immutable`). **Endre derfor aldri en fil under `vendor/` — ny versjon er alltid en ny mappe.**
+- `vendor/INNHOLD.json` har kilde, størrelse og sha256 for hver fil. Testen sammenligner.
+- supabase-js er låst til en eksakt versjon (2.120.0). Skriv aldri `@2` eller «nyeste».
+- Det er fortsatt ikke noe byggesteg. Filene er kopiert inn og byttes for hånd.
+
+**Oppgradere et bibliotek for hånd** (eksempel: jspdf 2.5.2 → 2.6.0):
+1. Les endringsloggen til biblioteket. Oppgrader ett bibliotek om gangen.
+2. I `docs/264/probe/hent.mjs`: endre versjonen i `LISTA`, både i adressen og i mappenavnet
+   (`jspdf-2.6.0/…`). For supabase-js: konstanten `SUPABASE`. For skriftene: ny mappe `fonts-2/`.
+3. Kjør `node docs/264/probe/hent.mjs`. Den henter **alt** på nytt og skriver `vendor/INNHOLD.json`.
+   `git status` skal bare vise den nye mappa og `INNHOLD.json` — er en annen fil endret, har kilden
+   byttet innhold under samme versjon; stopp og finn ut hvorfor.
+4. Bytt stien alle steder den står. Søk på det gamle mappenavnet (`grep -rn "jspdf-2.5.2" --include=*.html
+   --include=*.js --include=*.md .`): `<script>`/`<link>` i `index.html` og `admin.html`, konstanten i
+   koden (`_CBL_CLIPPER_URL`, `_loadBgPdf`, `THREE_VERSJON` i `varmeplan-3d.js`), lista `FILER` og
+   versjonssjekkene i `_vendorRegressionTest264`, tabellen i `vendor/LES-MEG.md`, og fra 265: fillista i `sw.js`.
+5. Slett den gamle mappa (`git rm -r vendor/jspdf-2.5.2`).
+6. Kjør `_vendorRegressionTest264` og hele suiten. For jspdf, xlsx og pdf.js: lag PDF, Excel og legg inn en
+   PDF som plantegning, og sammenlign med før (`docs/264/probe/maal.mjs` gjør alt dette og skriver hash).
+7. three: OrbitControls må komme fra **samme** versjon som three (`hent.mjs` skriver om import-linja).
+   pdf.js: `pdf.min.js` og `pdf.worker.min.js` må ha samme versjon.
+
+Dev-tjeneren (`serve-varmeplan.js`) serverer `/vendor/` som filer eller 404, aldri `index.html`. En tjener
+startet før 264 kjenner ikke `.woff2` og må startes på nytt (skriftene faller ellers tilbake på systemskrift).
+
+---
+
 # Core Design Philosophy
 
 The system follows a deterministic, object-based CAD-like architecture.

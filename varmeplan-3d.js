@@ -12,8 +12,10 @@
 //             tegnScene(scene, beholder)   three.js 0.160.0, lastes først her
 
 export const THREE_VERSJON = '0.160.0';
-const THREE_URL = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSJON}/+esm`;
-const ORBIT_URL = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSJON}/examples/jsm/controls/OrbitControls.js/+esm`;
+// 264: three ligger i vendor/ som ferdige ESM-filer (ikke jsDelivrs «+esm»). OrbitControls.js der importerer fra
+// nabofila three.module.min.js, så begge deler SAMME three. Adressene regnes fra denne fila, ikke fra siden.
+const THREE_URL = new URL(`./vendor/three-${THREE_VERSJON}/three.module.min.js`, import.meta.url).href;
+const ORBIT_URL = new URL(`./vendor/three-${THREE_VERSJON}/OrbitControls.js`, import.meta.url).href;
 
 /** Profilene (mm), fra prompt 219 og `TAK_SECTION_MM` i index.html. */
 export const PROFIL_MM = { renneD: 100, nedlopD: 80 };

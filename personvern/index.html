@@ -8,9 +8,8 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 264: skriftene ligger i vendor/ (samme fil som appen bruker), ikke hos Google Fonts -->
+<link href="/vendor/fonts-1/fonts.css" rel="stylesheet">
 <!--
   251 · PERSONVERNERKLÆRING — egen, statisk side. Svarer på https://varmeplan.no/personvern.
   Ingen innlogging, ingen skript, ingen kobling til index.html.
@@ -21,6 +20,9 @@
   Fly.io er Stockholm (primary_region "arn" i begge fly.toml), og analyse-merket er borte
   (ingen analyse- eller sporingsverktøy funnet i index.html, admin.html eller denne fila).
   To merker står igjen: Vercel og Resend. Utkastet i Cowork er endret likt.
+  264 (09.12.2026, Kenneths beslutning 1 i løp 263): Google Fonts og jsDelivr / unpkg er tatt ut av tabellen.
+  Bibliotekene og skriftene serveres nå fra varmeplan.no (vendor/). YouTube står (KUNDE_VIDEO i index.html).
+  Utkastet i Cowork er IKKE endret av 264.
 
   NÅR KENNETH HAR KONTROLLERT TEKSTEN:
     1. Fjern hvert [KONTROLLER …]-merke (søk på class="kontroller") og sett inn riktig verdi.
@@ -142,8 +144,6 @@ footer{max-width:760px;margin:0 auto;padding:0 20px 32px;color:var(--dim);font-s
           <tr><td>Resend</td><td>Sender e-post fra Varmeplan</td><td>EU (Irland) <strong class="kontroller">[KONTROLLER: antatt ut fra DNS-navnet rsend-euw1, ikke bekreftet hos Resend]</strong></td></tr>
           <tr><td>Fly.io</td><td>Leser plantegninger og henter bygg fra kart</td><td>Stockholm (Sverige)</td></tr>
           <tr><td>Kartverket / Geonorge</td><td>Adressesøk og kart</td><td>Norge</td></tr>
-          <tr><td>Google Fonts</td><td>Henter skrifttypen nettsiden bruker. Får IP-adressen din når siden lastes.</td><td>Google (USA)</td></tr>
-          <tr><td>jsDelivr / unpkg</td><td>Henter programbiblioteker (bl.a. for 3D-visning). Får IP-adressen din når siden lastes.</td><td>Globalt nettverk</td></tr>
           <tr><td>YouTube (youtube-nocookie)</td><td>Viser instruksjonsvideoer når du åpner dem.</td><td>Google (USA)</td></tr>
         </tbody>
       </table>

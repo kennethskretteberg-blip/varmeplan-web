@@ -1,0 +1,264 @@
+{
+ "tag": "foer",
+ "sider": {
+  "app": {
+   "bilder": {
+    "oppstart": "f797d1a47a50ed440430ae5210319eaf384bba44c6ca11f93dc94cd83815d315",
+    "app": "46331e689b704d542efbd6e4d5614ffa271b454889a5efdd51b72ddcda0f7871"
+   },
+   "oppstart": {
+    "supabase": "object",
+    "createClient": true,
+    "db": true,
+    "XLSX": "0.18.5",
+    "jspdf": true,
+    "jspdfVersjon": "2.5.2",
+    "skjerm": [
+     "auth-screen"
+    ]
+   },
+   "clipper": {
+    "ok": true,
+    "tilstand": "ready",
+    "versjon": "6.4.2.2"
+   },
+   "skriftsnitt": "49/49",
+   "pdf": {
+    "bytes": 346382,
+    "sider": 8,
+    "bilder": 8,
+    "sha256": "387807b842321b2c7d76fe851c8d17a805e7bfa2ca22eb722b108d628e644cd4",
+    "sha256UtenStempel": "9f28aad99db58801e4ebbe1fcd80a85e071caff4ba16f7c862a9221af837185b",
+    "feil": null
+   },
+   "excel": {
+    "navn": "Materialliste-Testprosjekt-245-_-folie-2026-12-09.xlsx",
+    "ark": [
+     "Bestilling",
+     "Materialliste",
+     "Per rom"
+    ],
+    "bytes": 31688,
+    "sha256Celler": "722e8a6f76fc8614e3f3721067893c8e114d1091ca2930a478c9759992954a9e",
+    "antallTegnCeller": 2816
+   },
+   "pdfjs": {
+    "varsel": null,
+    "versjon": "3.11.174",
+    "worker": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
+    "nokler": [
+     "__global__"
+    ],
+    "w": 1190,
+    "h": 1683,
+    "bildeTegn": 40871,
+    "bildeSha256": "e1cdabd9ecb267c711479860a1b5986a0140f6a21b377fd2ebf2c9a6e8b5f3b8"
+   },
+   "verter": {
+    "localhost:4065": 6,
+    "fonts.googleapis.com": 1,
+    "cdn.jsdelivr.net": 4,
+    "unpkg.com": 1,
+    "fonts.gstatic.com": 22,
+    "nhzhffertfqdeslhzyxx.supabase.co": 4
+   },
+   "eksterne": [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+    "https://fonts.googleapis.com/css2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1i8q131nj-o.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1iAq131nj-otFQ.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1iEq131nj-otFQ.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1iIq131nj-otFQ.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1isq131nj-otFQ.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1pUL8lJPheIVLNg.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwl1FgsAXHNlYzg.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwl5FgsAXHNlYzg.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwl9FgsAXHNlYzg.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwlBFgsAXHNk.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwlRFgsAXHNlYzg.woff2",
+    "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwupkp-8_FtFg95o.woff2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7W0Q5n-wU.woff2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7W0Q5n-wU.woff2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7W0Q5n-wU.woff2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7W0Q5n-wU.woff2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7W0Q5n-wU.woff2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7W0Q5n-wU.woff2",
+    "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPb54C_k3HqUtEw.woff2",
+    "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPb94C_k3HqUtEw.woff2",
+    "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2",
+    "https://nhzhffertfqdeslhzyxx.supabase.co/rest/v1/heating_products",
+    "https://nhzhffertfqdeslhzyxx.supabase.co/rest/v1/product_categories",
+    "https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"
+   ],
+   "egne": [
+    "/",
+    "/__build.json",
+    "/icons/favicon.svg",
+    "/manifest.webmanifest",
+    "/produktbilder/flexfoil.jpg",
+    "/produktbilder/underlagsplate-cva54206.jpg"
+   ],
+   "feil": [],
+   "skrifter": [
+    "IBM Plex Mono 400 U+0-FF, U+131",
+    "IBM Plex Mono 400 U+100-2BA, U+",
+    "IBM Plex Mono 400 U+102-103, U+",
+    "IBM Plex Mono 400 U+2000-2001, ",
+    "IBM Plex Mono 400 U+301, U+400-",
+    "IBM Plex Mono 400 U+460-52F, U+",
+    "IBM Plex Mono 500 U+0-FF, U+131",
+    "IBM Plex Mono 500 U+100-2BA, U+",
+    "IBM Plex Mono 500 U+102-103, U+",
+    "IBM Plex Mono 500 U+2000-2001, ",
+    "IBM Plex Mono 500 U+301, U+400-",
+    "IBM Plex Mono 500 U+460-52F, U+",
+    "Inter 400 U+0-FF, U+131",
+    "Inter 400 U+100-2BA, U+",
+    "Inter 400 U+102-103, U+",
+    "Inter 400 U+1F00-1FFF",
+    "Inter 400 U+301, U+400-",
+    "Inter 400 U+370-377, U+",
+    "Inter 400 U+460-52F, U+",
+    "Inter 500 U+0-FF, U+131",
+    "Inter 500 U+100-2BA, U+",
+    "Inter 500 U+102-103, U+",
+    "Inter 500 U+1F00-1FFF",
+    "Inter 500 U+301, U+400-",
+    "Inter 500 U+370-377, U+",
+    "Inter 500 U+460-52F, U+",
+    "Inter 600 U+0-FF, U+131",
+    "Inter 600 U+100-2BA, U+",
+    "Inter 600 U+102-103, U+",
+    "Inter 600 U+1F00-1FFF",
+    "Inter 600 U+301, U+400-",
+    "Inter 600 U+370-377, U+",
+    "Inter 600 U+460-52F, U+",
+    "Inter 700 U+0-FF, U+131",
+    "Inter 700 U+100-2BA, U+",
+    "Inter 700 U+102-103, U+",
+    "Inter 700 U+1F00-1FFF",
+    "Inter 700 U+301, U+400-",
+    "Inter 700 U+370-377, U+",
+    "Inter 700 U+460-52F, U+",
+    "Space Grotesk 400 U+0-FF, U+131",
+    "Space Grotesk 400 U+100-2BA, U+",
+    "Space Grotesk 400 U+102-103, U+",
+    "Space Grotesk 500 U+0-FF, U+131",
+    "Space Grotesk 500 U+100-2BA, U+",
+    "Space Grotesk 500 U+102-103, U+",
+    "Space Grotesk 700 U+0-FF, U+131",
+    "Space Grotesk 700 U+100-2BA, U+",
+    "Space Grotesk 700 U+102-103, U+",
+    "g_d0_sf2 normal U+0-10FFFF"
+   ],
+   "unntak": []
+  },
+  "tak3d": {
+   "aapnet": true,
+   "klar": false,
+   "melding": "3D-visningen kunne ikke lastes. Tegningen virker som før.Prøv igjen",
+   "lerret": null,
+   "liste": "Rennestrekkr125,00 m r1.1 · 2 løp4,00 m kabel r1.2 · 2 løp21,00 m kabel r1.3 · 2 løp21,00 m kabel r1.4 · 2 løp4,00 m kabelNedløpn1 · 2 løp10,00 m kabel20,05 mn2 · 2 løp10,00 m kabel20,05 mn3 · 2 løp10,00 m kabel20,05 mMønem125,00 mKabeltegnet110,15 mSum110,15 m",
+   "bilder": {
+    "tak3d": "32419c5200f58e77bb479e3fef78c098c30206c632d149088d4e499506846030"
+   },
+   "verter": {
+    "localhost:4065": 5,
+    "fonts.googleapis.com": 1,
+    "cdn.jsdelivr.net": 5,
+    "unpkg.com": 1,
+    "fonts.gstatic.com": 2
+   },
+   "eksterne": [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js",
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm",
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm",
+    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+    "https://fonts.googleapis.com/css2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2",
+    "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2",
+    "https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"
+   ],
+   "egne": [
+    "/",
+    "/__build.json",
+    "/icons/favicon.svg",
+    "/manifest.webmanifest",
+    "/varmeplan-3d.js"
+   ],
+   "feil": [],
+   "skrifter": [
+    "Inter 400 U+0-FF, U+131",
+    "Inter 500 U+0-FF, U+131",
+    "Inter 600 U+0-FF, U+131",
+    "Inter 700 U+0-FF, U+131",
+    "Space Grotesk 700 U+0-FF, U+131"
+   ],
+   "unntak": []
+  },
+  "personvern": {
+   "tittel": "Personvernerklæring – Varmeplan",
+   "body": "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+   "supabase": "undefined",
+   "bilder": {
+    "personvern": "54af581d11fddc2fac697af23431e13271f6ac03a4150b62b192b51082d9935f"
+   },
+   "verter": {
+    "localhost:4065": 1,
+    "fonts.googleapis.com": 1,
+    "fonts.gstatic.com": 2
+   },
+   "eksterne": [
+    "https://fonts.googleapis.com/css2",
+    "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2",
+    "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2"
+   ],
+   "egne": [
+    "/personvern/index.html"
+   ],
+   "feil": [],
+   "skrifter": [
+    "Inter 400 U+0-FF, U+131",
+    "Inter 600 U+0-FF, U+131",
+    "Inter 700 U+0-FF, U+131",
+    "Space Grotesk 700 U+0-FF, U+131"
+   ],
+   "unntak": []
+  },
+  "admin": {
+   "tittel": "Varmeplan Admin",
+   "body": "\"DM Sans\", sans-serif",
+   "supabase": "object",
+   "bilder": {
+    "admin": "9bab29ce88fec1189433f394ff5dc2e8e7ef990e8ee0ae452afeb8383bac3aa7"
+   },
+   "verter": {
+    "localhost:4065": 1,
+    "fonts.googleapis.com": 1,
+    "cdn.jsdelivr.net": 1,
+    "fonts.gstatic.com": 2
+   },
+   "eksterne": [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://fonts.googleapis.com/css2",
+    "https://fonts.gstatic.com/s/dmsans/v17/rP2Hp2ywxg089UriCZOIHTWEBlw.woff2",
+    "https://fonts.gstatic.com/s/syne/v24/8vIH7w4qzmVxm2BL9G78HEY.woff2"
+   ],
+   "egne": [
+    "/admin.html"
+   ],
+   "feil": [],
+   "skrifter": [
+    "DM Sans 400 U+0-FF, U+131",
+    "DM Sans 600 U+0-FF, U+131",
+    "Syne 700 U+0-FF, U+131"
+   ],
+   "unntak": []
+  }
+ }
+}

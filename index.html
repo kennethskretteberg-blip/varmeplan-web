@@ -12,13 +12,13 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 264: bibliotekene og skriftene ligger i vendor/ og serveres fra samme adresse som appen. Ingenting hentes fra
+     andre nettsteder ved oppstart. Versjonen står i mappenavnet; oppgradering: se CLAUDE.md «Bibliotekene i vendor/». -->
 <!-- 224: Inter er UI- og lerretsskriften (lik på Mac og Windows); Space Grotesk bare i logoen; Plex Mono bare i tallfelt. -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<link href="/vendor/fonts-1/fonts.css" rel="stylesheet">
+<script src="/vendor/supabase-js-2.120.0/supabase.js"></script>
+<script src="/vendor/xlsx-0.18.5/xlsx.full.min.js"></script>
+<script src="/vendor/jspdf-2.5.2/jspdf.umd.min.js"></script>
 <style>
 :root {
   --bg:#0d0e10; --surface:#141517; --surface2:#1b1d21; --border:#252830;
@@ -36024,14 +36024,14 @@ function _cableBetterProduct(room, prod, opts) {
 // `_offsetPolygon`s hjørnevis forskyvning. Mangler biblioteket (ingen nett), faller
 // kontrollen tilbake på _offsetPolygon og setter `metrics.legalAreaApprox = true`.
 
-const _CBL_CLIPPER_URL = 'https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js';
+const _CBL_CLIPPER_URL = '/vendor/clipper-lib-6.4.2/clipper.js';   // 264: fra vendor/, ikke jsDelivr
 const _CBL_SC = 100;          // clipper regner i heltall -> 1 cm = 100 enheter (0,01 cm oppløsning)
 let _cblClipperState = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
 let _cblClipperPromise = null;
 
 function _cblClipperReady() { return _cblClipperState === 'ready' && typeof ClipperLib !== 'undefined'; }
 
-// Lastes som de andre bibliotekene (pinnet versjon, jsDelivr), men asynkront - skriptet blokkerer
+// Lastes som de andre bibliotekene (låst versjon, fra vendor/ siden 264), men asynkront - skriptet blokkerer
 // ikke oppstarten.
 // 077: lastingen var LAT, «bare når kontrollen faktisk kjøres». Det holdt ikke: utleggsveien
 // trenger biblioteket like mye som kontrollen, og uten det falt motoren stille tilbake på et
@@ -69190,10 +69190,9 @@ function _loadBgPdf(file, fileName, ctx) {
   const doRender = () => _pdfBgLoad(file, fileName, ctx);
   if (window.pdfjsLib) { doRender(); return; }
   const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+  s.src = '/vendor/pdfjs-dist-3.11.174/pdf.min.js';   // 264: fra vendor/, ikke jsDelivr
   s.onload = () => {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs-dist-3.11.174/pdf.worker.min.js';
     doRender();
   };
   s.onerror = () => alert('Kunne ikke laste PDF-støtte. Sjekk nettforbindelsen.');
@@ -105867,8 +105866,10 @@ async function _personvernRegressionTest251() {
     const rad = {};
     doc.querySelectorAll('.tabell tbody tr').forEach(tr => { const td = tr.querySelectorAll('td'); if (td.length === 3) rad[td[0].textContent.trim()] = { hva: td[1].textContent.trim(), hvor: td[2].textContent.trim(), merke: !!td[2].querySelector('.kontroller') }; });
     const har = (navn, hvor) => !!rad[navn] && rad[navn].hvor === hvor && !rad[navn].merke;
-    check('D1: Google Fonts står i tabellen (Google (USA))', har('Google Fonts', 'Google (USA)') && /IP-adressen/.test(rad['Google Fonts'].hva), JSON.stringify(rad['Google Fonts']));
-    check('D2: jsDelivr / unpkg står i tabellen (Globalt nettverk)', har('jsDelivr / unpkg', 'Globalt nettverk') && /IP-adressen/.test(rad['jsDelivr / unpkg'].hva), JSON.stringify(rad['jsDelivr / unpkg']));
+    // 264: bibliotekene og skriftene serveres fra vendor/. De to radene er tatt ut, og adressene er ikke lenger «kjente»
+    // (D9 blir rød hvis en av dem kommer tilbake i index.html, admin.html eller personvernsiden).
+    check('D1 (264): Google Fonts står IKKE lenger i tabellen', !rad['Google Fonts'] && !/Google Fonts/.test(doc.body ? doc.body.textContent : ''), JSON.stringify(rad['Google Fonts']));
+    check('D2 (264): jsDelivr / unpkg står IKKE lenger i tabellen', !rad['jsDelivr / unpkg'] && !/jsDelivr|unpkg/.test(doc.body ? doc.body.textContent : ''), JSON.stringify(rad['jsDelivr / unpkg']));
     check('D3: YouTube (youtube-nocookie) står i tabellen (Google (USA))', har('YouTube (youtube-nocookie)', 'Google (USA)'), JSON.stringify(rad['YouTube (youtube-nocookie)']));
     check('D4: Fly.io er Stockholm, uten merke', har('Fly.io', 'Stockholm (Sverige)'), JSON.stringify(rad['Fly.io']));
     check('D5: Resend er EU (Irland); står merket, sier det at regionen ikke er bekreftet', !!rad['Resend'] && /^EU \(Irland\)/.test(rad['Resend'].hvor) && (!rad['Resend'].merke || /rsend-euw1, ikke bekreftet hos Resend/.test(rad['Resend'].hvor)), JSON.stringify(rad['Resend']));
@@ -105877,7 +105878,7 @@ async function _personvernRegressionTest251() {
     check('D7: analyse-setningen gjelder app og nettside, uten merke', /Vi bruker ikke analyseverktøy eller reklame, verken i appen eller på nettsiden\./.test(brodtekst) && !/gjelder også nettsiden/.test(brodtekst));
     check('D8: høyst to [KONTROLLER]-merker står igjen (Vercel og Resend)', merker <= 2 && merker === (rad['Vercel'] && rad['Vercel'].merke ? 1 : 0) + (rad['Resend'] && rad['Resend'].merke ? 1 : 0), merker);
     // Hver tjeneste index.html, admin.html og personvernsiden henter fra utenfra, skal ha en rad. Ny adresse → ny rad.
-    const kjent = { 'fonts.googleapis.com': 'Google Fonts', 'fonts.gstatic.com': 'Google Fonts', 'cdn.jsdelivr.net': 'jsDelivr / unpkg', 'unpkg.com': 'jsDelivr / unpkg',
+    const kjent = {
       'www.youtube-nocookie.com': 'YouTube (youtube-nocookie)', 'ws.geonorge.no': 'Kartverket / Geonorge', 'cache.kartverket.no': 'Kartverket / Geonorge',
       'varmeplan-roof.fly.dev': 'Fly.io', 'lumelo-backend.fly.dev': 'Fly.io' };
     // Ikke tjenester: egen adresse, lenke ut, eksempeltekst og testadresser.
@@ -105903,6 +105904,119 @@ async function _personvernRegressionTest251() {
   }
   const allOk = results.every(r => r.ok);
   console[allOk ? 'log' : 'error'](`_personvernRegressionTest251: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results);
+  return { ok: allOk, results };
+}
+
+// ══ 264 · BIBLIOTEKENE OG SKRIFTENE I vendor/ (løp 263, plan-steg 1a) ═════════════════════════════
+// Alt programmet trenger, kommer fra samme adresse som appen. Testen er rød hvis en henvisning til et
+// annet nettsted kommer tilbake, hvis en fil i vendor/ mangler eller er endret uten ny mappe (vendor/
+// har ett års cache på varmeplan.no), eller hvis supabase-js ikke er låst til en eksakt versjon.
+// Leser bare. Oppgradering av et bibliotek: se CLAUDE.md «Bibliotekene i vendor/».
+async function _vendorRegressionTest264() {
+  const results = [];
+  const check = (name, cond, got) => results.push({ name, ok: !!cond, got });
+  const V = '/vendor/';
+  const FILER = {
+    supabase: V + 'supabase-js-2.120.0/supabase.js',
+    xlsx: V + 'xlsx-0.18.5/xlsx.full.min.js',
+    jspdf: V + 'jspdf-2.5.2/jspdf.umd.min.js',
+    clipper: V + 'clipper-lib-6.4.2/clipper.js',
+    pdfjs: V + 'pdfjs-dist-3.11.174/pdf.min.js',
+    pdfjsWorker: V + 'pdfjs-dist-3.11.174/pdf.worker.min.js',
+    three: V + 'three-0.160.0/three.module.min.js',
+    orbit: V + 'three-0.160.0/OrbitControls.js',
+    skrifter: V + 'fonts-1/fonts.css',
+    skrifterAdmin: V + 'fonts-1/admin.css',
+  };
+  // Adressene skrives delt, så testen ikke selv er et treff (og ikke gjør D9 i _personvernRegressionTest251 rød).
+  const BORTE = [['cdn', 'jsdelivr'].join('.'), ['unpkg', 'com'].join('.'), ['fonts', 'googleapis'].join('.'), ['fonts', 'gstatic'].join('.')];
+  const tekst = async sti => { try { const r = await fetch(sti, { cache: 'no-store' }); return { status: r.status, type: r.headers.get('content-type') || '', txt: await r.text() }; } catch (e) { return { status: 0, type: '', txt: '' }; } };
+  try {
+    // A — ingen henvisning til de fire nettstedene i noen av filene som serveres
+    const kilder = { 'index.html': { status: 200, txt: document.documentElement.outerHTML }, 'admin.html': await tekst('/admin.html'),
+      'personvern/index.html': await tekst('/personvern/index.html'), 'varmeplan-3d.js': await tekst('/varmeplan-3d.js'), 'sw.js': await tekst('/sw.js') };
+    for (const [navn, k] of Object.entries(kilder)) {
+      const treff = BORTE.filter(h => k.txt.includes(h));
+      check('A: ' + navn + ' henter ingenting fra jsDelivr, unpkg eller Google Fonts', k.status === 200 && k.txt.length > 500 && treff.length === 0, k.status + ' ' + treff.join(', '));
+    }
+    // B — det siden faktisk laster: hvert skript og stilark kommer fra egen adresse, bibliotekene fra vendor/
+    const lastet = [...document.querySelectorAll('script[src], link[rel="stylesheet"][href]')].map(e => e.src || e.href);
+    // (vert, ikke origin: _kundelenkeRegressionTest G sveiper hele skriptet og tillater ikke det ordet noe sted)
+    const fremmede = lastet.filter(u => new URL(u, location.href).host !== location.host);
+    check('B1: ingen skript eller stilark fra et annet nettsted', fremmede.length === 0, fremmede.join(', '));
+    const src = n => (document.querySelector('script[src*="' + n + '"]') || {}).getAttribute ? document.querySelector('script[src*="' + n + '"]').getAttribute('src') : null;
+    check('B2: supabase-js lastes fra vendor/, låst til 2.120.0 (ikke «@2»)', src('supabase') === FILER.supabase && /supabase-js-\d+\.\d+\.\d+\//.test(src('supabase') || ''), src('supabase'));
+    check('B3: xlsx og jspdf lastes fra vendor/', src('xlsx') === FILER.xlsx && src('jspdf') === FILER.jspdf, src('xlsx') + ' ' + src('jspdf'));
+    const ark = document.querySelector('link[rel="stylesheet"][href*="fonts"]');
+    check('B4: skriftene kommer fra vendor/fonts-1/fonts.css', ark && ark.getAttribute('href') === FILER.skrifter, ark && ark.getAttribute('href'));
+    check('B5: clipper-lib lastes fra vendor/', _CBL_CLIPPER_URL === FILER.clipper, _CBL_CLIPPER_URL);
+    const bgKode = String(_loadBgPdf);
+    check('B6: pdf.js og worker lastes fra vendor/', bgKode.includes("'" + FILER.pdfjs + "'") && bgKode.includes("'" + FILER.pdfjsWorker + "'"));
+    check('B7: varmeplan-3d.js peker på three og OrbitControls i vendor/', /\.\/vendor\/three-\$\{THREE_VERSJON\}\/three\.module\.min\.js/.test(kilder['varmeplan-3d.js'].txt) && /\.\/vendor\/three-\$\{THREE_VERSJON\}\/OrbitControls\.js/.test(kilder['varmeplan-3d.js'].txt) && /THREE_VERSJON = '0\.160\.0'/.test(kilder['varmeplan-3d.js'].txt));
+    check('B8: admin.html bruker samme supabase-js og egne skrifter fra vendor/', kilder['admin.html'].txt.includes('src="' + FILER.supabase + '"') && kilder['admin.html'].txt.includes('href="' + FILER.skrifterAdmin + '"'));
+    check('B9: personvernsiden bruker skriftene fra vendor/', kilder['personvern/index.html'].txt.includes('href="' + FILER.skrifter + '"'));
+    // C — bibliotekene er de riktige og virker
+    check('C1: supabase-js er lastet (createClient finnes)', !!(window.supabase && typeof window.supabase.createClient === 'function'));
+    check('C2: xlsx er 0.18.5', !!window.XLSX && window.XLSX.version === '0.18.5', window.XLSX && window.XLSX.version);
+    check('C3: jspdf er 2.5.2', !!(window.jspdf && window.jspdf.jsPDF) && window.jspdf.jsPDF.version === '2.5.2', window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.version);
+    const clipOk = await _cblLoadClipper();
+    check('C4: clipper-lib 6.4.2 lastes og er klar', clipOk && typeof ClipperLib !== 'undefined' && /^6\.4\.2/.test(String(ClipperLib.version)), typeof ClipperLib !== 'undefined' && ClipperLib.version);
+    let tre = null;
+    try {
+      const T = await import(FILER.three), O = await import(FILER.orbit);
+      const k = new O.OrbitControls(new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), document.createElement('div'));
+      tre = { rev: T.REVISION, samme: k.target instanceof T.Vector3 }; k.dispose();
+    } catch (e) { tre = { feil: String(e && e.message || e) }; }
+    check('C5: three 0.160.0 lastes som ESM fra vendor/', tre && tre.rev === '160', JSON.stringify(tre));
+    check('C6: OrbitControls deler SAMME three (import-linja peker på nabofila)', tre && tre.samme === true, JSON.stringify(tre));
+    // D — skriftene: hver familie har en @font-face som faktisk lastes (ellers faller teksten stille tilbake på systemskrift)
+    for (const [fam, vekt] of [['Inter', 400], ['Inter', 700], ['IBM Plex Mono', 500], ['Space Grotesk', 700]]) {
+      let n = 0, feil = '';
+      try { n = (await document.fonts.load(vekt + ' 12px "' + fam + '"', 'Åæø 123')).filter(f => f.status === 'loaded').length; } catch (e) { feil = String(e && e.message || e); }
+      check('D: ' + fam + ' ' + vekt + ' lastes fra vendor/', n > 0, n + ' ' + feil + (n ? '' : ' — svarer dev-tjeneren med HTML for .woff2, kjører den gammel serve-varmeplan.js: start den på nytt'));
+    }
+    const css = await tekst(FILER.skrifter);
+    const urler = (css.txt.match(/url\(([^)]+)\)/g) || []);
+    check('D5: fonts.css peker bare på filer i samme mappe (woff2)', urler.length > 0 && urler.every(u => /^url\([a-z0-9-]+\.woff2\)$/.test(u)), urler.filter(u => !/^url\([a-z0-9-]+\.woff2\)$/.test(u)).join(' '));
+    // E — hver fil i vendor/ finnes, er ikke HTML, og er uendret siden den ble hentet (INNHOLD.json har sha256)
+    let innhold = null; try { innhold = JSON.parse((await tekst(V + 'INNHOLD.json')).txt); } catch (e) {}
+    check('E1: vendor/INNHOLD.json finnes og lister filene', !!innhold && Array.isArray(innhold.filer) && innhold.filer.length >= 40, innhold && innhold.filer && innhold.filer.length);
+    const liste = (innhold && innhold.filer) || [];
+    const iLista = Object.values(FILER).filter(f => !liste.some(x => V + x.fil === f));
+    check('E2: hver fil koden laster, står i INNHOLD.json', iLista.length === 0, iLista.join(', '));
+    const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    const avvik = [];
+    for (const x of liste) {
+      try {
+        const r = await fetch(V + x.fil, { cache: 'no-store' });
+        // Et svar som ikke leses, MÅ avbrytes: en tjener som svarer med hele index.html (8 MB) for en fil den ikke
+        // kjenner, holder ellers forbindelsen opptatt, og etter seks slike henger alt mot den adressen i hele nettleseren.
+        const slipp = () => { try { if (r.body) r.body.cancel(); } catch (e) {} };
+        if (r.status !== 200) { slipp(); avvik.push(x.fil + ': ' + r.status); continue; }
+        if (/text\/html/.test(r.headers.get('content-type') || '')) { slipp(); avvik.push(x.fil + ': svarer med HTML'); continue; }
+        const b = await r.arrayBuffer();
+        if (b.byteLength !== x.bytes || hex(await crypto.subtle.digest('SHA-256', b)) !== x.sha256) avvik.push(x.fil + ': innholdet er endret');
+      } catch (e) { avvik.push(x.fil + ': ' + (e && e.message || e)); }
+    }
+    check('E3: alle filene i vendor/ svarer, og innholdet er uendret (endring = ny mappe)', liste.length > 0 && avvik.length === 0, avvik.slice(0, 6).join(' · ') + (avvik.length > 6 ? ' … (' + avvik.length + ')' : ''));
+    const lis = ['supabase-js-2.120.0/LICENSE', 'xlsx-0.18.5/LICENSE', 'jspdf-2.5.2/LICENSE', 'clipper-lib-6.4.2/LICENSE', 'pdfjs-dist-3.11.174/LICENSE', 'three-0.160.0/LICENSE',
+      'fonts-1/OFL-Inter.txt', 'fonts-1/OFL-IBM-Plex-Mono.txt', 'fonts-1/OFL-Space-Grotesk.txt', 'fonts-1/OFL-DM-Sans.txt', 'fonts-1/OFL-DM-Mono.txt', 'fonts-1/OFL-Syne.txt'];
+    const utenLis = lis.filter(f => !liste.some(x => x.fil === f));
+    check('E4: lisensfilene ligger ved (seks biblioteker, seks skrifter)', utenLis.length === 0, utenLis.join(', '));
+    // F — cache-regelen på varmeplan.no (vercel.json finnes bare på dev-tjeneren; i produksjon hoppes punktet over)
+    let vj = null; try { vj = JSON.parse((await tekst('/vercel.json')).txt); } catch (e) {}
+    if (vj) {
+      const regel = (vj.headers || []).find(h => h.source === '/vendor/(.*)');
+      const cc = regel && (regel.headers.find(h => h.key === 'Cache-Control') || {}).value;
+      check('F1: vercel.json gir vendor/ lang cache (immutable)', !!cc && /max-age=31536000/.test(cc) && /immutable/.test(cc), cc);
+      const sw = (vj.headers || []).find(h => h.source === '/sw.js');
+      check('F2: sw.js er fortsatt no-cache (urørt av 264)', !!sw && sw.headers.some(h => h.key === 'Cache-Control' && h.value === 'no-cache'));
+    }
+  } catch (e) {
+    results.push({ name: 'UVENTET FEIL', ok: false, got: String(e && e.message || e) });
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_vendorRegressionTest264: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results);
   return { ok: allOk, results };
 }
 

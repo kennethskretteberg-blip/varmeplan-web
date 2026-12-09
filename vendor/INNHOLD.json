@@ -1,0 +1,326 @@
+{
+ "hentet": "2026-12-09",
+ "filer": [
+  {
+   "fil": "supabase-js-2.120.0/supabase.js",
+   "kilde": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
+   "bytes": 222811,
+   "sha256": "41d8bb734a812c41b876a55beb410fe817b5f3910effa2c0cae5199efdd1e474"
+  },
+  {
+   "fil": "supabase-js-2.120.0/LICENSE",
+   "kilde": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/LICENSE",
+   "bytes": 1065,
+   "sha256": "334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936"
+  },
+  {
+   "fil": "xlsx-0.18.5/xlsx.full.min.js",
+   "kilde": "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+   "bytes": 881727,
+   "sha256": "c9506197caf809a075b6dee1da0d36fb19da7158ffe8a88e7b0c96c5d8623c99"
+  },
+  {
+   "fil": "xlsx-0.18.5/LICENSE",
+   "kilde": "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/LICENSE",
+   "bytes": 11355,
+   "sha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64"
+  },
+  {
+   "fil": "jspdf-2.5.2/jspdf.umd.min.js",
+   "kilde": "https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js",
+   "bytes": 365730,
+   "sha256": "85ba2cc3ff858a20fa49fe6e457bec863ea40b55a9f3725e58a940e62f6f61a4"
+  },
+  {
+   "fil": "jspdf-2.5.2/LICENSE",
+   "kilde": "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/LICENSE",
+   "bytes": 1142,
+   "sha256": "2d26bfab8a36d2250602c7a7597237e180c5cd3517acc108126e3cb399f483c8"
+  },
+  {
+   "fil": "clipper-lib-6.4.2/clipper.js",
+   "kilde": "https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js",
+   "bytes": 203786,
+   "sha256": "a650c6946682edc1a64016f6553eeb5c32ce45eb7ca0ad5d8221961af011d97c"
+  },
+  {
+   "fil": "clipper-lib-6.4.2/LICENSE",
+   "kilde": "https://www.boost.org/LICENSE_1_0.txt",
+   "bytes": 1338,
+   "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+  },
+  {
+   "fil": "pdfjs-dist-3.11.174/pdf.min.js",
+   "kilde": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+   "bytes": 320004,
+   "sha256": "5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946"
+  },
+  {
+   "fil": "pdfjs-dist-3.11.174/pdf.worker.min.js",
+   "kilde": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
+   "bytes": 1087212,
+   "sha256": "feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b"
+  },
+  {
+   "fil": "pdfjs-dist-3.11.174/LICENSE",
+   "kilde": "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/LICENSE",
+   "bytes": 10174,
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+  },
+  {
+   "fil": "three-0.160.0/three.module.min.js",
+   "kilde": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+   "bytes": 670681,
+   "sha256": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6"
+  },
+  {
+   "fil": "three-0.160.0/OrbitControls.js",
+   "kilde": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+   "bytes": 29884,
+   "sha256": "099a8f4e3670a9b7299b596fac4dbdce21d5b8ac743b25ff73045882c6d06cf3",
+   "merknad": "én import-linje skrevet om"
+  },
+  {
+   "fil": "three-0.160.0/LICENSE",
+   "kilde": "https://cdn.jsdelivr.net/npm/three@0.160.0/LICENSE",
+   "bytes": 1081,
+   "sha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-cyrillic-ext-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1iIq131nj-otFQ.woff2",
+   "bytes": 4348,
+   "sha256": "c6f09ee0e0a24b7c85ecb2a601eb99332f65b1f6b37c31e0bbe73fb307625eca"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-cyrillic-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1isq131nj-otFQ.woff2",
+   "bytes": 5472,
+   "sha256": "77eabc24c693d98b54dff97ca5052da0f7a24e69b797193a0b6a1ea094c56c92"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-symbols2-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1pUL8lJPheIVLNg.woff2",
+   "bytes": 2956,
+   "sha256": "5dfe096c2fc37fc780e3a061c753d1ad4aacf4749fee104d08713f4a167913a1"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-vietnamese-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1iAq131nj-otFQ.woff2",
+   "bytes": 3972,
+   "sha256": "7aa405510f9da1e3b14fe24425d2b0f4123fbece19596bd9e50a76f5c85a7054"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-latin-ext-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1iEq131nj-otFQ.woff2",
+   "bytes": 8780,
+   "sha256": "e2318e4993a9cd4a2aad0eb1798c41d8bddec6ee7850f627e44653c15712a2b6"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-latin-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1i8q131nj-o.woff2",
+   "bytes": 10016,
+   "sha256": "52de70091213c9eab340e2a7ac59e7b6b2b94e089bf69ef38479b22cfde4274c"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-cyrillic-ext-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwl1FgsAXHNlYzg.woff2",
+   "bytes": 4336,
+   "sha256": "311098be73eac339128f0b5a6e33d72645b6f87488541fdf467c402152d297fd"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-cyrillic-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwlRFgsAXHNlYzg.woff2",
+   "bytes": 5464,
+   "sha256": "c9507256e987c507ba0f36631978e3d898933ecfabc893560fa4473d9ce19b97"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-symbols2-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwupkp-8_FtFg95o.woff2",
+   "bytes": 2892,
+   "sha256": "ca434d24cfdf35f0ee4c1fd8c7f7d77ac3e7ac8656423b14ba0bd4a80f9acd90"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-vietnamese-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwl9FgsAXHNlYzg.woff2",
+   "bytes": 4004,
+   "sha256": "4010f58bc2759100ae409dbcb1b6490ab3ae8bf040d5787be29dd9cf7f10ea32"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-latin-ext-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwl5FgsAXHNlYzg.woff2",
+   "bytes": 8872,
+   "sha256": "ded8ac6ac2369f6cdc3b8f55b172e02bfcd3ab6b92744e40b477e2a978db03c2"
+  },
+  {
+   "fil": "fonts-1/ibm-plex-mono-latin-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwlBFgsAXHNk.woff2",
+   "bytes": 10056,
+   "sha256": "f17f51948d10b67d907393ccbac551912f2c2bd2c5af19be3aabe2f456f8fe54"
+  },
+  {
+   "fil": "fonts-1/inter-cyrillic-ext.woff2",
+   "kilde": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7W0Q5n-wU.woff2",
+   "bytes": 25856,
+   "sha256": "5c1368cd7e58bef125af1148b03939442a276e2d030c1482bd4515bd85f09e00"
+  },
+  {
+   "fil": "fonts-1/inter-cyrillic.woff2",
+   "kilde": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7W0Q5n-wU.woff2",
+   "bytes": 18540,
+   "sha256": "b79dfca183e19e3577c90b4add05baa6a75716d5e58bf61af6630a7412f57602"
+  },
+  {
+   "fil": "fonts-1/inter-greek-ext.woff2",
+   "kilde": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7W0Q5n-wU.woff2",
+   "bytes": 11244,
+   "sha256": "5f0b6a188c6e7e0be0dae66440ebf35e9d2bb44975c087ca94031d43a97dbdbc"
+  },
+  {
+   "fil": "fonts-1/inter-greek.woff2",
+   "kilde": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7W0Q5n-wU.woff2",
+   "bytes": 18972,
+   "sha256": "1932849ebef7791733ea0d5c776682404405972ca981bb307652585224b8d3c0"
+  },
+  {
+   "fil": "fonts-1/inter-vietnamese.woff2",
+   "kilde": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7W0Q5n-wU.woff2",
+   "bytes": 10284,
+   "sha256": "aa031584c23259a29684cd3a10827d44864fbcf3e1d60752e967ae296752a0dc"
+  },
+  {
+   "fil": "fonts-1/inter-latin-ext.woff2",
+   "kilde": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7W0Q5n-wU.woff2",
+   "bytes": 84800,
+   "sha256": "67278d9f80ca49fbd23c1be15a0e541eb8fd4480ef4b48a4594ee48cf181039b"
+  },
+  {
+   "fil": "fonts-1/inter-latin.woff2",
+   "kilde": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2",
+   "bytes": 48260,
+   "sha256": "b7d69bafd0704aab5f420a560e89d7d1d9794670d298c0f9c643313cc15fbe38"
+  },
+  {
+   "fil": "fonts-1/space-grotesk-vietnamese.woff2",
+   "kilde": "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPb54C_k3HqUtEw.woff2",
+   "bytes": 6772,
+   "sha256": "d699664b145bfeeccc66a4cce7fa55e14eb63efd7ec6b0b2ec52e25dd98f3917"
+  },
+  {
+   "fil": "fonts-1/space-grotesk-latin-ext.woff2",
+   "kilde": "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPb94C_k3HqUtEw.woff2",
+   "bytes": 18924,
+   "sha256": "054c266fbb441ee059365dba0885d206f67ca05b375de869b88e02ebfccc9b9d"
+  },
+  {
+   "fil": "fonts-1/space-grotesk-latin.woff2",
+   "kilde": "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2",
+   "bytes": 22320,
+   "sha256": "a0d054c4af557de20afd6ca59f47ab353bcaec49c63ff04b6c9d39d0f8910557"
+  },
+  {
+   "fil": "fonts-1/fonts.css",
+   "kilde": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap",
+   "bytes": 15751,
+   "sha256": "0b0ddb87a7b3e0c3dce4d7a22a79bf9ee7a0f3a73c25d924c2ad0c4f5bcc333c",
+   "merknad": "url() skrevet om til lokale filer"
+  },
+  {
+   "fil": "fonts-1/OFL-Inter.txt",
+   "kilde": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
+   "bytes": 4377,
+   "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
+  },
+  {
+   "fil": "fonts-1/OFL-IBM-Plex-Mono.txt",
+   "kilde": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt",
+   "bytes": 4456,
+   "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da"
+  },
+  {
+   "fil": "fonts-1/OFL-Space-Grotesk.txt",
+   "kilde": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/OFL.txt",
+   "bytes": 4495,
+   "sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72"
+  },
+  {
+   "fil": "fonts-1/dm-mono-latin-ext-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/dmmono/v16/aFTU7PB1QTsUX8KYthSQBK6PYK3EXw.woff2",
+   "bytes": 5700,
+   "sha256": "7f8712cbbd64135f9e74a527475a97cd8c5a49d8e0a1de7a65f8e2c30c5214d9"
+  },
+  {
+   "fil": "fonts-1/dm-mono-latin-400.woff2",
+   "kilde": "https://fonts.gstatic.com/s/dmmono/v16/aFTU7PB1QTsUX8KYthqQBK6PYK0.woff2",
+   "bytes": 8688,
+   "sha256": "fd7521f3531a5ccfc655b25c4f22e9871df3ec141ad79bb27fde20d0df347b6d"
+  },
+  {
+   "fil": "fonts-1/dm-mono-latin-ext-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvumzEY2tbYf-Vlh3uA.woff2",
+   "bytes": 5700,
+   "sha256": "e284f2a17fc9cca89cc30f496945bd9a2903010944a9469fb357924da21b6f6c"
+  },
+  {
+   "fil": "fonts-1/dm-mono-latin-500.woff2",
+   "kilde": "https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvumzEYOtbYf-Vlg.woff2",
+   "bytes": 8724,
+   "sha256": "0e263db52797086e763679c54f84ded8cc1249879bc27dca2bd5dd446f6d9f36"
+  },
+  {
+   "fil": "fonts-1/dm-sans-latin-ext.woff2",
+   "kilde": "https://fonts.gstatic.com/s/dmsans/v17/rP2Hp2ywxg089UriCZ2IHTWEBlwu8Q.woff2",
+   "bytes": 31312,
+   "sha256": "0d0609aee778d21b40bda1d27b7e6b5b3cb1a3e96b90b8831c681aca097c2219"
+  },
+  {
+   "fil": "fonts-1/dm-sans-latin.woff2",
+   "kilde": "https://fonts.gstatic.com/s/dmsans/v17/rP2Hp2ywxg089UriCZOIHTWEBlw.woff2",
+   "bytes": 62556,
+   "sha256": "aa530716b0d351866af7dbfa3eee4120fb36f2d071baff8c234185141865c7ff"
+  },
+  {
+   "fil": "fonts-1/syne-greek.woff2",
+   "kilde": "https://fonts.gstatic.com/s/syne/v24/8vIH7w4qzmVxm2NL9G78HEZnMg.woff2",
+   "bytes": 11252,
+   "sha256": "bbe669d7448c351de7dc0a945a94aa6e0d9c0464ea2ccd85152cb3f53229306a"
+  },
+  {
+   "fil": "fonts-1/syne-latin-ext.woff2",
+   "kilde": "https://fonts.gstatic.com/s/syne/v24/8vIH7w4qzmVxm25L9G78HEZnMg.woff2",
+   "bytes": 14652,
+   "sha256": "79bc839264c4a3c9b988de4acbc0dcf0d9ca4b41e2df523940f81b78e3d6fdb3"
+  },
+  {
+   "fil": "fonts-1/syne-latin.woff2",
+   "kilde": "https://fonts.gstatic.com/s/syne/v24/8vIH7w4qzmVxm2BL9G78HEY.woff2",
+   "bytes": 34560,
+   "sha256": "cfff412005eed2f0152d1c110c78ac564642b943e64322fbd687083177d6fa70"
+  },
+  {
+   "fil": "fonts-1/admin.css",
+   "kilde": "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap",
+   "bytes": 6780,
+   "sha256": "6565b6d8c33a28cfc386af2f64f0018bf3023c831b0e971b08c3eaaf6184ac83",
+   "merknad": "url() skrevet om til lokale filer"
+  },
+  {
+   "fil": "fonts-1/OFL-DM-Sans.txt",
+   "kilde": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/OFL.txt",
+   "bytes": 4482,
+   "sha256": "9af36190332437f5ecd09974de43c1f7c77a310a996cdd8ceb25628b458840e1"
+  },
+  {
+   "fil": "fonts-1/OFL-DM-Mono.txt",
+   "kilde": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmmono/OFL.txt",
+   "bytes": 4484,
+   "sha256": "2bada5ea45c3c63b7f1ea1f88ce9672c9e4f0c42b2c3b7378949084fe55a3066"
+  },
+  {
+   "fil": "fonts-1/OFL-Syne.txt",
+   "kilde": "https://raw.githubusercontent.com/google/fonts/main/ofl/syne/OFL.txt",
+   "bytes": 4402,
+   "sha256": "cc43cdce6f91c57989af8459341c276655e34224e954fa69c2ad700831a742d8"
+  }
+ ]
+}
