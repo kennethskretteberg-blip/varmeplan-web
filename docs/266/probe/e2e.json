@@ -1,0 +1,770 @@
+{
+ "port": 4072,
+ "start": "2026-12-09T13:12:26.337Z",
+ "steg": {
+  "A": {
+   "kildeNr": 406,
+   "bytes": 146906,
+   "rom": 6,
+   "tokEkte": true,
+   "ekteBaseRev": null,
+   "ekteHarDataRev": false,
+   "tok": true,
+   "baseRev": 3,
+   "usynket": false,
+   "flagg": "1",
+   "cacher": 1,
+   "liste": 438
+  },
+  "B_start": {
+   "utenNett": true,
+   "bruker": true,
+   "liste": 2,
+   "tattMed": 2,
+   "skjerm": [
+    "project-list-screen"
+   ],
+   "rader": 2,
+   "merker": [
+    "med:På denne maskinen",
+    "med:På denne maskinen"
+   ],
+   "linjer": [
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+   ],
+   "knapper": [],
+   "indikator": {
+    "klasse": "tb-save saved",
+    "tittel": "Lagret"
+   },
+   "ro": false,
+   "grunn": null,
+   "banner": null,
+   "appTopp": "34px",
+   "linjeH": "34px",
+   "feil": []
+  },
+  "B_utenRev": {
+   "ro": true,
+   "grunn": "utenNett",
+   "banner": "Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+   "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå."
+  },
+  "B_aapnet": {
+   "utenNett": true,
+   "bruker": true,
+   "liste": 2,
+   "tattMed": 2,
+   "skjerm": [
+    "app"
+   ],
+   "rader": 2,
+   "merker": [
+    "med:På denne maskinen",
+    "med:På denne maskinen"
+   ],
+   "linjer": [
+    "Uten nett. Endringene lagres på denne maskinen og sendes når nettet er tilbake."
+   ],
+   "knapper": [],
+   "indikator": {
+    "klasse": "tb-save saved",
+    "tittel": "Synket TT:MM"
+   },
+   "ro": false,
+   "grunn": null,
+   "banner": null,
+   "appTopp": "34px",
+   "linjeH": "34px"
+  },
+  "C_lagret": {
+   "ms": 1674,
+   "kopi": {
+    "usynket": true,
+    "baseRev": 3,
+    "lagreId": true,
+    "rom0": "ENDRET-266",
+    "konflikt": null,
+    "sendtIds": 0,
+    "synketKl": false,
+    "bytes": 146927
+   },
+   "indikator": {
+    "klasse": "tb-save lokalt",
+    "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+   }
+  },
+  "C_etterLukk": {
+   "tilstand": {
+    "utenNett": true,
+    "bruker": true,
+    "liste": 2,
+    "tattMed": 2,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 2,
+    "merker": [
+     "usynket:Ikke synket",
+     "med:På denne maskinen"
+    ],
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "knapper": [],
+    "indikator": {
+     "klasse": "tb-save saved",
+     "tittel": "Lagret"
+    },
+    "ro": false,
+    "grunn": null,
+    "banner": null,
+    "appTopp": "34px",
+    "linjeH": "34px"
+   },
+   "kopi": {
+    "usynket": true,
+    "baseRev": 3,
+    "lagreId": true,
+    "rom0": "ENDRET-266-B",
+    "konflikt": null,
+    "sendtIds": 1,
+    "synketKl": false,
+    "bytes": 146929
+   },
+   "feil": []
+  },
+  "D": {
+   "ms": 2180,
+   "foer": {
+    "rev": 3,
+    "rom0": "Leilighet 1",
+    "lagreId": false,
+    "laastAvMeg": false,
+    "skrevet": 0,
+    "versjoner": [],
+    "eier": true,
+    "bedrift": true,
+    "status": "active"
+   },
+   "rad": {
+    "rev": 4,
+    "rom0": "ENDRET-266-B",
+    "lagreId": true,
+    "laastAvMeg": true,
+    "skrevet": 1,
+    "versjoner": [],
+    "eier": true,
+    "bedrift": true,
+    "status": "active"
+   },
+   "kopi": {
+    "usynket": false,
+    "baseRev": 4,
+    "lagreId": true,
+    "rom0": "ENDRET-266-B",
+    "konflikt": null,
+    "sendtIds": 0,
+    "synketKl": true,
+    "bytes": 146929
+   },
+   "tilstand": {
+    "utenNett": true,
+    "bruker": true,
+    "liste": 2,
+    "tattMed": 2,
+    "skjerm": [
+     "app"
+    ],
+    "rader": 2,
+    "merker": [
+     "usynket:Ikke synket",
+     "med:På denne maskinen"
+    ],
+    "linjer": [
+     "Nettet er tilbake. Endringene er sendt. Last inn på nytt for å arbeide som vanlig."
+    ],
+    "knapper": [
+     "Last inn på nytt"
+    ],
+    "indikator": {
+     "klasse": "tb-save saved",
+     "tittel": "Synket TT:MM"
+    },
+    "ro": false,
+    "grunn": null,
+    "banner": null,
+    "appTopp": "41px",
+    "linjeH": "41px"
+   }
+  },
+  "E": {
+   "ms": 2706,
+   "rad": {
+    "rev": 5,
+    "rom0": "BERITS-266",
+    "lagreId": false,
+    "laastAvMeg": true,
+    "skrevet": 2,
+    "versjoner": [
+     {
+      "type": "offline",
+      "rom0": "MIN-266",
+      "etikett": true
+     }
+    ],
+    "eier": true,
+    "bedrift": true,
+    "status": "active"
+   },
+   "kopi": {
+    "usynket": true,
+    "baseRev": 4,
+    "lagreId": true,
+    "rom0": "MIN-266",
+    "konflikt": {
+     "rev": 5,
+     "histOk": true,
+     "annen": "Berit B"
+    },
+    "sendtIds": 0,
+    "synketKl": true,
+    "bytes": 146924
+   },
+   "indikator": {
+    "klasse": "tb-save lokalt",
+    "tittel": "Lagret på denne maskinen TT:MM – ikke synket. To versjoner – velg."
+   }
+  },
+  "E_medNett": {
+   "utenNett": false,
+   "liste": 438,
+   "tattMed": 2,
+   "kopi": {
+    "usynket": true,
+    "baseRev": 4,
+    "lagreId": true,
+    "rom0": "MIN-266",
+    "konflikt": {
+     "rev": 5,
+     "histOk": true,
+     "annen": "Berit B"
+    },
+    "sendtIds": 0,
+    "synketKl": true,
+    "bytes": 146924
+   },
+   "feil": []
+  }
+ },
+ "sjekker": [
+  {
+   "navn": "A1 prøveprosjektet er tatt med, med revisjon (baseRev 3)",
+   "ok": true,
+   "fikk": {
+    "kildeNr": 406,
+    "bytes": 146906,
+    "rom": 6,
+    "tokEkte": true,
+    "ekteBaseRev": null,
+    "ekteHarDataRev": false,
+    "tok": true,
+    "baseRev": 3,
+    "usynket": false,
+    "flagg": "1",
+    "cacher": 1,
+    "liste": 438
+   }
+  },
+  {
+   "navn": "A2 det ekte prosjektet er tatt med; databasen har IKKE data_rev",
+   "ok": true,
+   "fikk": {
+    "kildeNr": 406,
+    "bytes": 146906,
+    "rom": 6,
+    "tokEkte": true,
+    "ekteBaseRev": null,
+    "ekteHarDataRev": false,
+    "tok": true,
+    "baseRev": 3,
+    "usynket": false,
+    "flagg": "1",
+    "cacher": 1,
+    "liste": 438
+   }
+  },
+  {
+   "navn": "B1 appen starter uten nett og viser de to prosjektene",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "liste": 2,
+    "tattMed": 2,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 2,
+    "merker": [
+     "med:På denne maskinen",
+     "med:På denne maskinen"
+    ],
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "knapper": [],
+    "indikator": {
+     "klasse": "tb-save saved",
+     "tittel": "Lagret"
+    },
+    "ro": false,
+    "grunn": null,
+    "banner": null,
+    "appTopp": "34px",
+    "linjeH": "34px"
+   }
+  },
+  {
+   "navn": "B2 begge radene sier «På denne maskinen»",
+   "ok": true,
+   "fikk": [
+    "med:På denne maskinen",
+    "med:På denne maskinen"
+   ]
+  },
+  {
+   "navn": "B3 uten data_rev på serveren (som i dag): prosjektet åpnes skrivebeskyttet, som i 265",
+   "ok": true,
+   "fikk": {
+    "ro": true,
+    "grunn": "utenNett",
+    "banner": "Uten nett. Prosjektet kan ses, men ikke endres ennå.",
+    "lagre": "Skrivebeskyttet - Uten nett. Prosjektet kan ses, men ikke endres ennå."
+   }
+  },
+  {
+   "navn": "B4 … og kopien er ikke merket som usynket",
+   "ok": true,
+   "fikk": {
+    "usynket": false,
+    "baseRev": null,
+    "lagreId": false,
+    "rom0": "Leilighet 1",
+    "konflikt": null,
+    "sendtIds": 0,
+    "synketKl": false,
+    "bytes": 146906
+   }
+  },
+  {
+   "navn": "B5 prøveprosjektet åpnes og KAN endres (ikke skrivebeskyttet)",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "liste": 2,
+    "tattMed": 2,
+    "skjerm": [
+     "app"
+    ],
+    "rader": 2,
+    "merker": [
+     "med:På denne maskinen",
+     "med:På denne maskinen"
+    ],
+    "linjer": [
+     "Uten nett. Endringene lagres på denne maskinen og sendes når nettet er tilbake."
+    ],
+    "knapper": [],
+    "indikator": {
+     "klasse": "tb-save saved",
+     "tittel": "Synket TT:MM"
+    },
+    "ro": false,
+    "grunn": null,
+    "banner": null,
+    "appTopp": "34px",
+    "linjeH": "34px"
+   }
+  },
+  {
+   "navn": "B6 linja øverst",
+   "ok": true,
+   "fikk": [
+    "Uten nett. Endringene lagres på denne maskinen og sendes når nettet er tilbake."
+   ]
+  },
+  {
+   "navn": "B7 appen er skjøvet ned under linja",
+   "ok": true,
+   "fikk": {
+    "appTopp": "34px",
+    "linjeH": "34px"
+   }
+  },
+  {
+   "navn": "C1 endringen tas imot (pushUndo svarer ikke nei), og indikatoren viser ulagret",
+   "ok": true,
+   "fikk": {
+    "dirty": true,
+    "indikator": "tb-save dirty"
+   }
+  },
+  {
+   "navn": "C2 autosaven skriver til kopien på maskinen av seg selv (1674 ms)",
+   "ok": true,
+   "fikk": {
+    "usynket": true,
+    "baseRev": 3,
+    "lagreId": true,
+    "rom0": "ENDRET-266",
+    "konflikt": null,
+    "sendtIds": 0,
+    "synketKl": false,
+    "bytes": 146927
+   }
+  },
+  {
+   "navn": "C3 lagre-indikatoren: gul, «Lagret på denne maskinen … – ikke synket»",
+   "ok": true,
+   "fikk": {
+    "klasse": "tb-save lokalt",
+    "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+   }
+  },
+  {
+   "navn": "C4 lukket midt i: også den siste endringen ligger på maskinen",
+   "ok": true,
+   "fikk": {
+    "usynket": true,
+    "baseRev": 3,
+    "lagreId": true,
+    "rom0": "ENDRET-266-B",
+    "konflikt": null,
+    "sendtIds": 1,
+    "synketKl": false,
+    "bytes": 146929
+   }
+  },
+  {
+   "navn": "C5 etter ny start uten nett: raden sier «Ikke synket»",
+   "ok": true,
+   "fikk": [
+    "usynket:Ikke synket",
+    "med:På denne maskinen"
+   ]
+  },
+  {
+   "navn": "C6 prosjektet åpnes med endringen",
+   "ok": true,
+   "fikk": {
+    "rom0": "ENDRET-266-B",
+    "ro": false,
+    "rev": 3,
+    "indikator": "tb-save lokalt"
+   }
+  },
+  {
+   "navn": "C7 ingen JS-feil",
+   "ok": true,
+   "fikk": []
+  },
+  {
+   "navn": "C8 «Fjern fra denne maskinen» nektes så lenge endringene ikke er sendt",
+   "ok": true,
+   "fikk": {
+    "fjern": false,
+    "finnes": true
+   }
+  },
+  {
+   "navn": "D1 innen et minutt uten at noen trykker: sendt (2180 ms)",
+   "ok": true,
+   "fikk": {
+    "dMs": 2180,
+    "d1k": {
+     "usynket": false,
+     "baseRev": 4,
+     "lagreId": true,
+     "rom0": "ENDRET-266-B",
+     "konflikt": null,
+     "sendtIds": 0,
+     "synketKl": true,
+     "bytes": 146929
+    }
+   }
+  },
+  {
+   "navn": "D2 «serveren» har endringen, og revisjonen økte med én",
+   "ok": true,
+   "fikk": {
+    "d0": {
+     "rev": 3,
+     "rom0": "Leilighet 1",
+     "lagreId": false,
+     "laastAvMeg": false,
+     "skrevet": 0,
+     "versjoner": [],
+     "eier": true,
+     "bedrift": true,
+     "status": "active"
+    },
+    "d1": {
+     "rev": 4,
+     "rom0": "ENDRET-266-B",
+     "lagreId": true,
+     "laastAvMeg": true,
+     "skrevet": 1,
+     "versjoner": [],
+     "eier": true,
+     "bedrift": true,
+     "status": "active"
+    }
+   }
+  },
+  {
+   "navn": "D3 sendt nøyaktig én gang",
+   "ok": true,
+   "fikk": {
+    "foer": 0,
+    "etter": 1
+   }
+  },
+  {
+   "navn": "D4 eier, bedrift og status er urørt på raden",
+   "ok": true,
+   "fikk": {
+    "rev": 4,
+    "rom0": "ENDRET-266-B",
+    "lagreId": true,
+    "laastAvMeg": true,
+    "skrevet": 1,
+    "versjoner": [],
+    "eier": true,
+    "bedrift": true,
+    "status": "active"
+   }
+  },
+  {
+   "navn": "D5 prosjektet er åpent: låsen ble tatt før synk",
+   "ok": true,
+   "fikk": {
+    "rev": 4,
+    "rom0": "ENDRET-266-B",
+    "lagreId": true,
+    "laastAvMeg": true,
+    "skrevet": 1,
+    "versjoner": [],
+    "eier": true,
+    "bedrift": true,
+    "status": "active"
+   }
+  },
+  {
+   "navn": "D6 kopien: synket, mot den nye revisjonen",
+   "ok": true,
+   "fikk": {
+    "usynket": false,
+    "baseRev": 4,
+    "lagreId": true,
+    "rom0": "ENDRET-266-B",
+    "konflikt": null,
+    "sendtIds": 0,
+    "synketKl": true,
+    "bytes": 146929
+   }
+  },
+  {
+   "navn": "D7 linja øverst: «Nettet er tilbake. Endringene er sendt. Last inn på nytt …»",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "liste": 2,
+    "tattMed": 2,
+    "skjerm": [
+     "app"
+    ],
+    "rader": 2,
+    "merker": [
+     "usynket:Ikke synket",
+     "med:På denne maskinen"
+    ],
+    "linjer": [
+     "Nettet er tilbake. Endringene er sendt. Last inn på nytt for å arbeide som vanlig."
+    ],
+    "knapper": [
+     "Last inn på nytt"
+    ],
+    "indikator": {
+     "klasse": "tb-save saved",
+     "tittel": "Synket TT:MM"
+    },
+    "ro": false,
+    "grunn": null,
+    "banner": null,
+    "appTopp": "41px",
+    "linjeH": "41px"
+   }
+  },
+  {
+   "navn": "D8 lagre-indikatoren: grønn «Synket …»",
+   "ok": true,
+   "fikk": {
+    "klasse": "tb-save saved",
+    "tittel": "Synket TT:MM"
+   }
+  },
+  {
+   "navn": "D9 raden i lista sier «Synket kl. …»",
+   "ok": true,
+   "fikk": [
+    "synket:Synket kl. TT:MM",
+    "med:På denne maskinen"
+   ]
+  },
+  {
+   "navn": "D10 en synk til (og «Synk nå») sender ingenting",
+   "ok": true,
+   "fikk": 0
+  },
+  {
+   "navn": "E1 konflikten oppdages av seg selv (2706 ms), og INGENTING er skrevet over",
+   "ok": true,
+   "fikk": {
+    "e0": {
+     "rev": 4,
+     "rom0": "ENDRET-266-B",
+     "lagreId": true,
+     "laastAvMeg": false,
+     "skrevet": 1,
+     "versjoner": [],
+     "eier": true,
+     "bedrift": true,
+     "status": "active"
+    },
+    "e1": {
+     "rev": 5,
+     "rom0": "BERITS-266",
+     "lagreId": false,
+     "laastAvMeg": true,
+     "skrevet": 2,
+     "versjoner": [
+      {
+       "type": "offline",
+       "rom0": "MIN-266",
+       "etikett": true
+      }
+     ],
+     "eier": true,
+     "bedrift": true,
+     "status": "active"
+    }
+   }
+  },
+  {
+   "navn": "E2 min versjon ligger i historikken (type offline) med etiketten",
+   "ok": true,
+   "fikk": [
+    {
+     "type": "offline",
+     "rom0": "MIN-266",
+     "etikett": true
+    }
+   ]
+  },
+  {
+   "navn": "E3 kopien står urørt, usynket og merket",
+   "ok": true,
+   "fikk": {
+    "usynket": true,
+    "baseRev": 4,
+    "lagreId": true,
+    "rom0": "MIN-266",
+    "konflikt": {
+     "rev": 5,
+     "histOk": true,
+     "annen": "Berit B"
+    },
+    "sendtIds": 0,
+    "synketKl": true,
+    "bytes": 146924
+   }
+  },
+  {
+   "navn": "E4 lagre-indikatoren nevner de to versjonene",
+   "ok": true,
+   "fikk": {
+    "klasse": "tb-save lokalt",
+    "tittel": "Lagret på denne maskinen TT:MM – ikke synket. To versjoner – velg."
+   }
+  },
+  {
+   "navn": "E5 raden i lista sier «To versjoner – velg»",
+   "ok": true,
+   "fikk": [
+    "konflikt:To versjoner – velg",
+    "med:På denne maskinen"
+   ]
+  },
+  {
+   "navn": "E6 vanlig oppstart med nett: hele lista, ingen JS-feil",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "liste": 438,
+    "tattMed": 2,
+    "kopi": {
+     "usynket": true,
+     "baseRev": 4,
+     "lagreId": true,
+     "rom0": "MIN-266",
+     "konflikt": {
+      "rev": 5,
+      "histOk": true,
+      "annen": "Berit B"
+     },
+     "sendtIds": 0,
+     "synketKl": true,
+     "bytes": 146924
+    },
+    "feil": []
+   }
+  },
+  {
+   "navn": "E7 kopien med usendte endringer er urørt etter oppstart med nett (finnes ikke i den ekte databasen → ville ellers blitt ryddet)",
+   "ok": true,
+   "fikk": {
+    "usynket": true,
+    "baseRev": 4,
+    "lagreId": true,
+    "rom0": "MIN-266",
+    "konflikt": {
+     "rev": 5,
+     "histOk": true,
+     "annen": "Berit B"
+    },
+    "sendtIds": 0,
+    "synketKl": true,
+    "bytes": 146924
+   }
+  },
+  {
+   "navn": "E8 det ekte prosjektet ligger fortsatt på maskinen, uendret",
+   "ok": true,
+   "fikk": {
+    "usynket": false,
+    "baseRev": null,
+    "lagreId": false,
+    "rom0": "Leilighet 1",
+    "konflikt": null,
+    "sendtIds": 0,
+    "synketKl": false,
+    "bytes": 146906
+   }
+  }
+ ],
+ "ok": 35,
+ "av": 35
+}

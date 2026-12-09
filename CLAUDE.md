@@ -507,6 +507,35 @@ internett»-side.
 
 ---
 
+# Arbeide uten nett og synke (266) — endringer lagres på maskinen og sendes når nettet er tilbake
+
+Seksjonen «266 · ARBEIDE UTEN NETT OG SYNKE» i `index.html`. Bygger på 263 (betinget lagring) og 265 (kopiene).
+Avsnittet over (265) sier «skrivebeskyttet» og «ingen setter `usynket` før 267» — fra 266 gjelder dette:
+
+- **Kan endres uten nett** bare når kopien har `baseRev` som tall (serveren har `data_rev`) og formatet ikke er
+  nyere (`_offKanRedigere`), og 14-dagersgrensen ikke er passert. Ellers skrivebeskyttet som i 265 (fail-open).
+- **Lagring uten nett** går til kopien (`_offLagreLokalt`, valgt av `_offVelgLokalVei` øverst i
+  `_saveToSupabase`): `usynket: true`, ny `lagreId`, uendret `baseRev`. Én ventende lagring per prosjekt.
+  Feiler skrivingen → feilmelding, aldri grønn «Lagret».
+- **Tre regler som aldri brytes:** (1) en kopi med `usynket: true` overskrives bare av en ny lokal lagring fra
+  samme kjede (`_offVinduLagreId`) — aldri av «Ta med», «Fjern», oppfrisking, synk-svar eller utlogging;
+  (2) `baseRev` er alltid revisjonen kopiens `data` bygger på; (3) synken sender aldri uten
+  `.eq('data_rev', baseRev)`.
+- **All endring av en kopi går gjennom `_offDb.endre(lager, nøkkel, fn)`** (les og skriv i én transaksjon;
+  `undefined` = ingen endring, `null` = slett). Aldri `get` + `put` — en annen fane kan ha skrevet imellom.
+- **Synken** (`_offSynk`): nettet tilbake, oppstart, hvert minutt mens noe er usynket, «Synk nå». Ett prosjekt
+  om gangen, én fane om gangen (Web Locks `varmeplan-offline-synk`). Utfall: lagret / tapt svar (kjenner igjen
+  `lagreId` og `sendtIds`) / konflikt. Eier og bedrift sendes ikke.
+- **Konflikt:** min versjon til `project_versions` (type `offline`) **først**, så merkes kopien `konflikt`.
+  Kopien står usynket og urørt til 267 lar brukeren velge. En annens våkne lås → ingen synk, versjon til
+  historikken (høyst hvert 10. minutt), `venter`.
+- **Det som går rett mot serveren** (status, kunde, tilbuds-/ordrenummer, deling, papirkurv) kan ikke endres
+  uten nett. Ny slik funksjon → rad i `_KREV_NETT`.
+- Regresjon: `_offlineSyncRegressionTest266` (liksom-serveren fra 263). Ende-til-ende:
+  `node docs/266/probe/e2e.mjs <ledig port>`.
+
+---
+
 # Future (not yet implemented)
 
 The following features are planned but do not exist in the codebase yet.
