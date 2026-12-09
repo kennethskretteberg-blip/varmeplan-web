@@ -1,0 +1,895 @@
+{
+ "port": 4086,
+ "start": "2026-12-09T15:37:56.618Z",
+ "steg": {
+  "A_foer": {
+   "flagg": null,
+   "lager": false,
+   "meny": false,
+   "pakket": 0,
+   "css": false,
+   "maskin": "{\"id\":\"fe187343-b2bd-4433-a7c9-a7631cf3c787\",\"navn\":\"Chrome på Mac\"}",
+   "graa": 0
+  },
+  "B_start": {
+   "tilstand": {
+    "utenNett": true,
+    "bruker": true,
+    "id": null,
+    "tattMed": 3,
+    "flagg": "1",
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": [
+     {
+      "navn": "—",
+      "merker": "På denne maskinen"
+     },
+     {
+      "navn": "—",
+      "merker": "På denne maskinen"
+     },
+     {
+      "navn": "—",
+      "merker": "På denne maskinen"
+     }
+    ],
+    "linjer": [
+     {
+      "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.",
+      "knapper": [
+       "På denne maskinen"
+      ]
+     }
+    ],
+    "ro": false,
+    "grunn": null,
+    "kanNytt": true
+   },
+   "knapper": {
+    "synlige": 48,
+    "graa": 14,
+    "graaFn": [
+     "_showNewCustomerPopup",
+     "_switchDashTab",
+     "stopPropagation"
+    ],
+    "virkerGraa": []
+   },
+   "feil": []
+  },
+  "B_endret": {
+   "rom": {
+    "foer": 0,
+    "etter": 1,
+    "feil": null
+   },
+   "ms": 1616,
+   "kopi": {
+    "usynket": true,
+    "baseRev": 3,
+    "rom": 1,
+    "siden": 1796830705807,
+    "eier": true
+   },
+   "knapper": {
+    "synlige": 56,
+    "graa": 3,
+    "graaFn": [
+     "_showVersionHistory",
+     "openKundeLinkModal",
+     "stopPropagation"
+    ],
+    "virkerGraa": []
+   },
+   "ro": false
+  },
+  "B_liste": {
+   "rader": [
+    {
+     "navn": "—",
+     "merker": "Ikke synket"
+    },
+    {
+     "navn": "—",
+     "merker": "Ikke synket"
+    },
+    {
+     "navn": "—",
+     "merker": "På denne maskinen"
+    }
+   ],
+   "linjer": [
+    {
+     "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+     "knapper": [
+      "På denne maskinen"
+     ]
+    }
+   ]
+  },
+  "B_panel": {
+   "tittel": "På denne maskinen",
+   "sum": "3 prosjekter · 4 kB · 2 ikke synket",
+   "gamle": "Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+   "grense": null,
+   "innenfor": true,
+   "fot": [
+    "Lukk",
+    "Synk nå"
+   ],
+   "rader": [
+    {
+     "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+     "slag": "usynket",
+     "status": "Ikke synket · har ligget i 1 dag",
+     "knapper": [
+      "Lagre som fil",
+      "Fjern fra denne maskinen (av)"
+     ]
+    },
+    {
+     "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+     "slag": "usynket",
+     "status": "Ikke synket · har ligget i under en time",
+     "knapper": [
+      "Lagre som fil",
+      "Fjern fra denne maskinen (av)"
+     ]
+    },
+    {
+     "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+     "slag": "synket",
+     "status": "Synket i dag 16:38",
+     "knapper": [
+      "Lagre som fil",
+      "Fjern fra denne maskinen"
+     ]
+    }
+   ]
+  },
+  "B_fjern": {
+   "ms": 402,
+   "feil": [],
+   "data": {
+    "rader": 2,
+    "alle": 2,
+    "toast": [
+     "Krever internett. Endringene ligger på denne maskinen.",
+     "Fjernet fra denne maskinen."
+    ],
+    "aapen": true
+   }
+  },
+  "B_utlogging": {
+   "tittel": "2 prosjekter har endringer som ikke er sendt",
+   "tekst": "«E2E 269 Fjellveien 12»«E2E 269 Storgata 4»Endringene ligger bare på denne maskinen. Logger du ut nå, blir de liggende her. Bare du ser dem, og de sendes når du logger inn igjen.Uten nett kan du ikke logge inn igjen før maskinen er på nett.",
+   "knapper": [
+    "Logg ut likevel – endringene ligger igjen til du logger inn på nytt",
+    "Lagre som fil",
+    "Synk først"
+   ]
+  },
+  "C_dag11": {
+   "linjer": [
+    {
+     "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager. Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+     "knapper": [
+      "På denne maskinen"
+     ]
+    }
+   ],
+   "ro": false,
+   "kanNytt": true
+  },
+  "C_dag15": {
+   "linjer": [
+    {
+     "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet. Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+     "knapper": [
+      "På denne maskinen"
+     ]
+    }
+   ],
+   "ro": true,
+   "grunn": "utenNett:utlopt",
+   "kanNytt": false,
+   "banner": "Uten nett i mer enn 14 dager. Prosjektet kan ses, men ikke endres før maskinen har vært på nett.",
+   "p1": {
+    "usynket": true,
+    "baseRev": 3,
+    "rom": 1,
+    "siden": 1796830705807,
+    "eier": true
+   },
+   "p2": {
+    "usynket": true,
+    "baseRev": 3,
+    "rom": 1,
+    "siden": 1796722711050,
+    "eier": true
+   }
+  },
+  "D": {
+   "ms": 2019,
+   "foer": {
+    "rev": 3,
+    "rom": 0
+   },
+   "p1": {
+    "rev": 4,
+    "rom": 1
+   },
+   "p2": {
+    "rev": 4,
+    "rom": 1
+   },
+   "kontakt": {
+    "dager": 0,
+    "grense": {
+     "dager": 0,
+     "varsel": false,
+     "utlopt": false,
+     "igjen": 14
+    }
+   }
+  },
+  "D_medNett": {
+   "utenNett": false,
+   "graa": 0,
+   "feil": []
+  },
+  "E": {
+   "ms": 0,
+   "utlogget": 1,
+   "bruker": false,
+   "kopier": 1,
+   "p1Lik": true,
+   "p2": false,
+   "ident": 0,
+   "flagg": "1",
+   "auth": true
+  },
+  "E_innIgjen": {
+   "tattMed": 1,
+   "synk": {
+    "sendt": 1
+   },
+   "rad": {
+    "rev": 5,
+    "rom": 2
+   },
+   "kopi": {
+    "usynket": false,
+    "baseRev": 5,
+    "rom": 2,
+    "siden": 1796830742420,
+    "eier": true
+   }
+  },
+  "E_uten": {
+   "utlogget": 1,
+   "dialog": false,
+   "kopier": 0,
+   "ident": 0,
+   "flagg": null,
+   "cache": 0
+  }
+ },
+ "sjekker": [
+  {
+   "navn": "A1 uten «Ta med offline»: ikke noe lager, ikke noe menyvalg, ingen funksjon pakket inn, ingen grå knapper",
+   "ok": true,
+   "fikk": {
+    "flagg": null,
+    "lager": false,
+    "meny": false,
+    "pakket": 0,
+    "css": false,
+    "maskin": "{\"id\":\"fe187343-b2bd-4433-a7c9-a7631cf3c787\",\"navn\":\"Chrome på Mac\"}",
+    "graa": 0
+   }
+  },
+  {
+   "navn": "A2 tre prosjekter tas med, og menyvalget «På denne maskinen» kommer",
+   "ok": true,
+   "fikk": {
+    "tok": [
+     true,
+     true,
+     true
+    ],
+    "flagg": "1",
+    "meny": true
+   }
+  },
+  {
+   "navn": "B1 appen starter uten nett med de tre prosjektene, uten JS-feil",
+   "ok": true,
+   "fikk": {
+    "tilstand": {
+     "utenNett": true,
+     "bruker": true,
+     "id": null,
+     "tattMed": 3,
+     "flagg": "1",
+     "skjerm": [
+      "project-list-screen"
+     ],
+     "rader": [
+      {
+       "navn": "—",
+       "merker": "På denne maskinen"
+      },
+      {
+       "navn": "—",
+       "merker": "På denne maskinen"
+      },
+      {
+       "navn": "—",
+       "merker": "På denne maskinen"
+      }
+     ],
+     "linjer": [
+      {
+       "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.",
+       "knapper": [
+        "På denne maskinen"
+       ]
+      }
+     ],
+     "ro": false,
+     "grunn": null,
+     "kanNytt": true
+    },
+    "knapper": {
+     "synlige": 48,
+     "graa": 14,
+     "graaFn": [
+      "_showNewCustomerPopup",
+      "_switchDashTab",
+      "stopPropagation"
+     ],
+     "virkerGraa": []
+    },
+    "feil": []
+   }
+  },
+  {
+   "navn": "B2 i lista er knappene som krever nett, grå — og ingen av dem som skal virke",
+   "ok": true,
+   "fikk": {
+    "synlige": 48,
+    "graa": 14,
+    "graaFn": [
+     "_showNewCustomerPopup",
+     "_switchDashTab",
+     "stopPropagation"
+    ],
+    "virkerGraa": []
+   }
+  },
+  {
+   "navn": "B3 linja øverst har knappen «På denne maskinen»",
+   "ok": true,
+   "fikk": [
+    {
+     "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.",
+     "knapper": [
+      "På denne maskinen"
+     ]
+    }
+   ]
+  },
+  {
+   "navn": "B4 et ekte klikk på en grå knapp svarer «Krever internett»",
+   "ok": true,
+   "fikk": {
+    "b1": {
+     "fant": true,
+     "x": 618.2890625,
+     "y": 233,
+     "onclick": "_showNewCustomerPopup()"
+    },
+    "b1t": [
+     "Krever internett"
+    ]
+   }
+  },
+  {
+   "navn": "B5 prosjektet åpnes og kan endres uten nett; autosaven skriver til maskinen (1616 ms) med «usendt siden»",
+   "ok": true,
+   "fikk": {
+    "rom": {
+     "foer": 0,
+     "etter": 1,
+     "feil": null
+    },
+    "ms": 1616,
+    "kopi": {
+     "usynket": true,
+     "baseRev": 3,
+     "rom": 1,
+     "siden": 1796830705807,
+     "eier": true
+    },
+    "knapper": {
+     "synlige": 56,
+     "graa": 3,
+     "graaFn": [
+      "_showVersionHistory",
+      "openKundeLinkModal",
+      "stopPropagation"
+     ],
+     "virkerGraa": []
+    },
+    "ro": false
+   }
+  },
+  {
+   "navn": "B6 inne i prosjektet er det som krever nett, grått — tegning, eksport og lagring er det ikke",
+   "ok": true,
+   "fikk": {
+    "synlige": 56,
+    "graa": 3,
+    "graaFn": [
+     "_showVersionHistory",
+     "openKundeLinkModal",
+     "stopPropagation"
+    ],
+    "virkerGraa": []
+   }
+  },
+  {
+   "navn": "B7 lista: to er «Ikke synket», og linja varsler om det ene som har ligget i mer enn ett døgn",
+   "ok": true,
+   "fikk": {
+    "rader": [
+     {
+      "navn": "—",
+      "merker": "Ikke synket"
+     },
+     {
+      "navn": "—",
+      "merker": "Ikke synket"
+     },
+     {
+      "navn": "—",
+      "merker": "På denne maskinen"
+     }
+    ],
+    "linjer": [
+     {
+      "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+      "knapper": [
+       "På denne maskinen"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "navn": "B8 panelet åpnes fra linja: tre prosjekter, plass, to ikke synket",
+   "ok": true,
+   "fikk": {
+    "tittel": "På denne maskinen",
+    "sum": "3 prosjekter · 4 kB · 2 ikke synket",
+    "gamle": "Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+    "grense": null,
+    "innenfor": true,
+    "fot": [
+     "Lukk",
+     "Synk nå"
+    ],
+    "rader": [
+     {
+      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "slag": "usynket",
+      "status": "Ikke synket · har ligget i 1 dag",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen (av)"
+      ]
+     },
+     {
+      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "slag": "usynket",
+      "status": "Ikke synket · har ligget i under en time",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen (av)"
+      ]
+     },
+     {
+      "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+      "slag": "synket",
+      "status": "Synket i dag 16:38",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "navn": "B9 … det eldste usendte øverst med varighet, og varselet om ett døgn",
+   "ok": true,
+   "fikk": {
+    "tittel": "På denne maskinen",
+    "sum": "3 prosjekter · 4 kB · 2 ikke synket",
+    "gamle": "Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+    "grense": null,
+    "innenfor": true,
+    "fot": [
+     "Lukk",
+     "Synk nå"
+    ],
+    "rader": [
+     {
+      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "slag": "usynket",
+      "status": "Ikke synket · har ligget i 1 dag",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen (av)"
+      ]
+     },
+     {
+      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "slag": "usynket",
+      "status": "Ikke synket · har ligget i under en time",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen (av)"
+      ]
+     },
+     {
+      "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+      "slag": "synket",
+      "status": "Synket i dag 16:38",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "navn": "B10 … «Fjern» er sperret for de usendte, og «Synk nå» er grå uten nett",
+   "ok": true,
+   "fikk": {
+    "tittel": "På denne maskinen",
+    "sum": "3 prosjekter · 4 kB · 2 ikke synket",
+    "gamle": "Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+    "grense": null,
+    "innenfor": true,
+    "fot": [
+     "Lukk",
+     "Synk nå"
+    ],
+    "rader": [
+     {
+      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "slag": "usynket",
+      "status": "Ikke synket · har ligget i 1 dag",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen (av)"
+      ]
+     },
+     {
+      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "slag": "usynket",
+      "status": "Ikke synket · har ligget i under en time",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen (av)"
+      ]
+     },
+     {
+      "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+      "slag": "synket",
+      "status": "Synket i dag 16:38",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "navn": "B11 «Lagre som fil» i panelet gir prosjektfila med rommet, og kopien står usendt",
+   "ok": true,
+   "fikk": {
+    "fil": "E2E 269 Storgata 4.json",
+    "b5k": {
+     "usynket": true,
+     "baseRev": 3,
+     "rom": 1,
+     "siden": 1796722711050,
+     "eier": true
+    }
+   }
+  },
+  {
+   "navn": "B12 «Synk nå» uten nett: «Krever internett», ingenting endres",
+   "ok": true,
+   "fikk": [
+    "Krever internett. Endringene ligger på denne maskinen."
+   ]
+  },
+  {
+   "navn": "B13 «Fjern fra denne maskinen» fjerner det synkede prosjektet; de to usendte står",
+   "ok": true,
+   "fikk": {
+    "b7k": null,
+    "rader": [
+     "usynket",
+     "usynket"
+    ]
+   }
+  },
+  {
+   "navn": "B14 «Logg ut» med usendte endringer: advarselen med de tre valgene",
+   "ok": true,
+   "fikk": {
+    "tittel": "2 prosjekter har endringer som ikke er sendt",
+    "tekst": "«E2E 269 Fjellveien 12»«E2E 269 Storgata 4»Endringene ligger bare på denne maskinen. Logger du ut nå, blir de liggende her. Bare du ser dem, og de sendes når du logger inn igjen.Uten nett kan du ikke logge inn igjen før maskinen er på nett.",
+    "knapper": [
+     "Logg ut likevel – endringene ligger igjen til du logger inn på nytt",
+     "Lagre som fil",
+     "Synk først"
+    ]
+   }
+  },
+  {
+   "navn": "B15 × avbryter: fortsatt inne, og begge kopiene ligger der",
+   "ok": true,
+   "fikk": {
+    "bruker": true,
+    "tattMed": 2
+   }
+  },
+  {
+   "navn": "C1 dag 11 uten nett: varselet i linja («innen 3 dager»), og prosjektet kan fortsatt endres",
+   "ok": true,
+   "fikk": {
+    "linjer": [
+     {
+      "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager. Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+      "knapper": [
+       "På denne maskinen"
+      ]
+     }
+    ],
+    "ro": false,
+    "kanNytt": true
+   }
+  },
+  {
+   "navn": "C2 dag 15 uten nett: prosjektet åpnes skrivebeskyttet, og nye prosjekter kan ikke lages",
+   "ok": true,
+   "fikk": {
+    "linjer": [
+     {
+      "tekst": "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet. Ett prosjekt har ligget usendt i 1 dag. Koble maskinen til nettet, eller lagre det som fil.",
+      "knapper": [
+       "På denne maskinen"
+      ]
+     }
+    ],
+    "ro": true,
+    "grunn": "utenNett:utlopt",
+    "kanNytt": false,
+    "banner": "Uten nett i mer enn 14 dager. Prosjektet kan ses, men ikke endres før maskinen har vært på nett.",
+    "p1": {
+     "usynket": true,
+     "baseRev": 3,
+     "rom": 1,
+     "siden": 1796830705807,
+     "eier": true
+    },
+    "p2": {
+     "usynket": true,
+     "baseRev": 3,
+     "rom": 1,
+     "siden": 1796722711050,
+     "eier": true
+    }
+   }
+  },
+  {
+   "navn": "C3 … og det usendte arbeidet ligger urørt (begge kopiene, med rommene)",
+   "ok": true,
+   "fikk": {
+    "d15k": {
+     "usynket": true,
+     "baseRev": 3,
+     "rom": 1,
+     "siden": 1796830705807,
+     "eier": true
+    },
+    "d15k2": {
+     "usynket": true,
+     "baseRev": 3,
+     "rom": 1,
+     "siden": 1796722711050,
+     "eier": true
+    }
+   }
+  },
+  {
+   "navn": "D1 nettet tilbake: begge endringene sendes av seg selv (2019 ms), også etter 15 dager",
+   "ok": true,
+   "fikk": {
+    "ms": 2019,
+    "foer": {
+     "rev": 3,
+     "rom": 0
+    },
+    "p1": {
+     "rev": 4,
+     "rom": 1
+    },
+    "p2": {
+     "rev": 4,
+     "rom": 1
+    },
+    "kontakt": {
+     "dager": 0,
+     "grense": {
+      "dager": 0,
+      "varsel": false,
+      "utlopt": false,
+      "igjen": 14
+     }
+    }
+   }
+  },
+  {
+   "navn": "D2 … og maskinen har «vært på nett»: grensen regnes fra nå",
+   "ok": true,
+   "fikk": {
+    "dager": 0,
+    "grense": {
+     "dager": 0,
+     "varsel": false,
+     "utlopt": false,
+     "igjen": 14
+    }
+   }
+  },
+  {
+   "navn": "D3b (prøvens egen sak) kopiene av prosjekter som ikke finnes i den ekte databasen, er ryddet av oppfriskingen; tas med på nytt",
+   "ok": true,
+   "fikk": {
+    "foer": 0,
+    "tok": [
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "navn": "D3 vanlig oppstart med nett: ingen grå knapper, ingen funksjon pakket inn, ingen JS-feil",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "graa": 0,
+    "feil": []
+   }
+  },
+  {
+   "navn": "D4 panelet med nett: begge er «synket», «Fjern» er åpen, «Synk nå» virker",
+   "ok": true,
+   "fikk": {
+    "tittel": "På denne maskinen",
+    "sum": "2 prosjekter · 4 kB · alt er synket",
+    "gamle": null,
+    "grense": null,
+    "innenfor": true,
+    "fot": [
+     "Lukk"
+    ],
+    "rader": [
+     {
+      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "slag": "synket",
+      "status": "Synket i dag 16:39",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen"
+      ]
+     },
+     {
+      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "slag": "synket",
+      "status": "Synket i dag 16:39",
+      "knapper": [
+       "Lagre som fil",
+       "Fjern fra denne maskinen"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "navn": "E1 forberedelse: ett prosjekt har en usendt endring, ett er synket",
+   "ok": true,
+   "fikk": {
+    "usynket": true,
+    "rom": 2
+   }
+  },
+  {
+   "navn": "E2 «Logg ut likevel»: logget ut, den synkede kopien er slettet, den usendte ligger byte for byte urørt",
+   "ok": true,
+   "fikk": {
+    "ms": 0,
+    "utlogget": 1,
+    "bruker": false,
+    "kopier": 1,
+    "p1Lik": true,
+    "p2": false,
+    "ident": 0,
+    "flagg": "1",
+    "auth": true
+   }
+  },
+  {
+   "navn": "E3a etter ny innlogging ligger den usendte endringen der fortsatt",
+   "ok": true,
+   "fikk": {
+    "usynket": true,
+    "baseRev": 4,
+    "rom": 2,
+    "siden": 1796830742420,
+    "eier": true
+   }
+  },
+  {
+   "navn": "E3 samme bruker logger inn igjen: endringen ligger der og sendes (rommet «Bad» er i skyen)",
+   "ok": true,
+   "fikk": {
+    "tattMed": 1,
+    "synk": {
+     "sendt": 1
+    },
+    "rad": {
+     "rev": 5,
+     "rom": 2
+    },
+    "kopi": {
+     "usynket": false,
+     "baseRev": 5,
+     "rom": 2,
+     "siden": 1796830742420,
+     "eier": true
+    }
+   }
+  },
+  {
+   "navn": "E4 utlogging uten usendte endringer: ingen advarsel, ingen kopier igjen, og offline er slått av",
+   "ok": true,
+   "fikk": {
+    "utlogget": 1,
+    "dialog": false,
+    "kopier": 0,
+    "ident": 0,
+    "flagg": null,
+    "cache": 0
+   }
+  },
+  {
+   "navn": "E5 INGEN skriving gikk til den ekte prosjekttabellen under hele kjøringen",
+   "ok": true,
+   "fikk": []
+  }
+ ],
+ "ok": 31,
+ "av": 31
+}

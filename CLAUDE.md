@@ -606,6 +606,45 @@ Seksjonen «268 · NYE PROSJEKTER UTEN NETT» i `index.html`. Bygger på 265–2
 
 ---
 
+# Grå knapper, panelet, tidsgrensen og utlogging (269)
+
+Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 14 DAGER, UTLOGGING OG BRUKERBYTTE» i `index.html`. Bygger på 265–268.
+
+- **Tabellen i PLAN 4.8 er to lister som må stemme:** `_KREV_NETT` (hva som pakkes inn og blir grått) og
+  `_KREV_NETT_48` (rad for rad fra planen: `graa`, `virker`, `nytt`). **Ny funksjon som trenger nett → rad i
+  `_KREV_NETT` OG navnet i `graa` på riktig rad i `_KREV_NETT_48`.** Ny funksjon som skal virke uten nett
+  og hører til en rad → `virker`. Testen blir rød hvis en funksjon står i den ene lista og ikke den andre.
+  Innpakkingen gjelder fortsatt bare når appen er STARTET uten nett (som i 265).
+- **Klokka:** alt som regner dager og timer for offline, bruker `_offNaa()` (ikke `Date.now()`), så testen kan
+  sette `_offKlokke`. «Usendt siden» står på kopien som `usynketSiden` (første usendte lagring i kjeden;
+  begynner på nytt etter en synk).
+- **Panelet «På denne maskinen»** (`_offPanelAapne`, fra brukermenyen og linja øverst; bare når bryteren
+  står på): `_offPanelData` → `_offPanelHtml` → `_offPanelVis`. Viser BARE brukerens egne kopier.
+  **«Fjern fra denne maskinen» er sperret for en kopi som ikke er sendt** — også i panelet (regel 1 i 266).
+  Varsel når noe har ligget usendt i mer enn ett døgn (`_offGamleUsynkede`, også i linja øverst og i merket).
+- **14-dagersgrensen** (`_offGrense`): varsel fra dag 10, skrivebeskyttet etter dag 14
+  (`_roReason = { kind: 'utenNett', utlopt: true }`), og nye prosjekter kan ikke lages. Grensen gjelder når
+  et prosjekt ÅPNES; den sletter aldri noe, og synken sender som vanlig når nettet er tilbake.
+  «Vært på nett» = `_offKontaktNaa()` (nettet svarer OG økta er brukerens): ved oppstart med nett, når nettet
+  kommer tilbake, og hver 6. time.
+- **Utlogging** (`_authLogout` → `_offUtloggingSporsmaal`): har brukeren usendte kopier, kommer advarselen med
+  «Synk først», «Lagre som fil» og «Logg ut likevel – endringene ligger igjen til du logger inn på nytt»
+  (× = avbryt). Rekkefølgen er fast: spørsmålet → låsen → kopiene (`_offVedUtlogging`, sletter bare synkede)
+  → gjenopprettingskopiene (`_recoveryVedUtlogging`) → `signOut`.
+- **Gjenopprettingskopiene** (`varmeplan_recovery`) er merket med `userId` (`_recoveryEier`).
+  `_checkForRecovery` hopper over en annen brukers (`_recoveryAnnens`). Ved utlogging slettes en kopi bare
+  når skyen har nøyaktig samme innhold (`_recoveryDecide`), ellers blir den liggende, merket. **Ny kode som
+  skriver til `_idb` → ta med `userId: _recoveryEier()`.**
+- **Brukerbytte:** alt som leser kopiene, filtrerer på `userId` (lista, panelet, åpning, fil, dupliser,
+  fjern, synk, utlogging). `_offRyddAndreBrukere` (oppstart med nett) sletter andre brukeres SYNKEDE kopier,
+  identitet og kataloger for bedrifter brukeren ikke er med i. **En annens usendte kopi slettes aldri** —
+  den venter til eieren logger inn igjen.
+- `?kunde=`, `?present=`, `?forslag=`, `?embed=app` og `admin.html` får aldri offline (`_offStotte`, `sw.js`).
+- Regresjon: `_offlineUiRegressionTest269`. Ende-til-ende (tar også skjermbildene i `docs/269/`):
+  `node docs/269/probe/e2e.mjs <ledig port>`.
+
+---
+
 # Future (not yet implemented)
 
 The following features are planned but do not exist in the codebase yet.
