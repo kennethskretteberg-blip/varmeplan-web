@@ -453,7 +453,7 @@ kode og montørappen. Seksjonen «263 · LAGRING SOM IKKE KAN SKRIVE OVER ANDRES
 
 - **0 rader oppdatert** → les raden: har den min `data_save_id`, kom forrige forsøk fram (tapt svar,
   regnes som lagret). Ellers har en annen lagret → **stopp**: min versjon til `project_versions`
-  (type `konflikt`), vinduet skrivebeskyttet med `_roReason`, valget «Last inn den nyeste versjonen».
+  (type `konflikt`), vinduet skrivebeskyttet med `_roReason`, og dialogen «velg versjon» (267).
 - **`S.ui.readOnly` har nå tre grunner:** en kollegas lås (060, `_roReason === null`), stoppet
   lagring (`kind: 'konflikt'`) og nyere format (`kind: 'format'`). Tekst som forklarer
   skrivebeskyttelsen må lese `_roReason` først.
@@ -518,7 +518,8 @@ Avsnittet over (265) sier «skrivebeskyttet» og «ingen setter `usynket` før 2
   `_saveToSupabase`): `usynket: true`, ny `lagreId`, uendret `baseRev`. Én ventende lagring per prosjekt.
   Feiler skrivingen → feilmelding, aldri grønn «Lagret».
 - **Tre regler som aldri brytes:** (1) en kopi med `usynket: true` overskrives bare av en ny lokal lagring fra
-  samme kjede (`_offVinduLagreId`) — aldri av «Ta med», «Fjern», oppfrisking, synk-svar eller utlogging;
+  samme kjede (`_offVinduLagreId`) — aldri av «Ta med», «Fjern», oppfrisking, synk-svar eller utlogging
+  (eneste unntak: brukerens eget valg i dialogen fra 267, etter at den andre versjonen ligger i historikken);
   (2) `baseRev` er alltid revisjonen kopiens `data` bygger på; (3) synken sender aldri uten
   `.eq('data_rev', baseRev)`.
 - **All endring av en kopi går gjennom `_offDb.endre(lager, nøkkel, fn)`** (les og skriv i én transaksjon;
@@ -527,12 +528,52 @@ Avsnittet over (265) sier «skrivebeskyttet» og «ingen setter `usynket` før 2
   om gangen, én fane om gangen (Web Locks `varmeplan-offline-synk`). Utfall: lagret / tapt svar (kjenner igjen
   `lagreId` og `sendtIds`) / konflikt. Eier og bedrift sendes ikke.
 - **Konflikt:** min versjon til `project_versions` (type `offline`) **først**, så merkes kopien `konflikt`.
-  Kopien står usynket og urørt til 267 lar brukeren velge. En annens våkne lås → ingen synk, versjon til
+  Kopien står usynket og urørt til brukeren har valgt i dialogen (267, avsnittet under). En annens våkne lås → ingen synk, versjon til
   historikken (høyst hvert 10. minutt), `venter`.
 - **Det som går rett mot serveren** (status, kunde, tilbuds-/ordrenummer, deling, papirkurv) kan ikke endres
   uten nett. Ny slik funksjon → rad i `_KREV_NETT`.
 - Regresjon: `_offlineSyncRegressionTest266` (liksom-serveren fra 263). Ende-til-ende:
   `node docs/266/probe/e2e.mjs <ledig port>`.
+
+---
+
+# Velg versjon, og «Tatt med offline av …» (267)
+
+Seksjonen «267 · VELG VERSJON, OG «TATT MED OFFLINE AV …»» i `index.html`. Avsnittene over sier «dialogen
+kommer i 267» og at 263 viser valget «Last inn den nyeste versjonen» — fra 267 gjelder dette:
+
+- **Én dialog for begge slags to versjoner** (`_kfVelg(id)` → `_kfDialog`): kopien fra offline som synken
+  ikke fikk sendt (`kilde 'kopi'`), og lagringen med nett som 263 stoppet (`kilde 'nett'`, min versjon holdes
+  i `_kfNett`). Valgene: «Bruk min versjon», «Bruk <navn>s versjon», «Se på dem først», «Avgjør senere».
+  Den åpnes av seg selv (`_kfAuto`), fra merket «To versjoner – velg» i lista, linja øverst og banneret.
+- **«Bruk min versjon» har fast rekkefølge:** les revisjonen på nytt → serverens versjon til
+  `project_versions` (type `konflikt`, `data._erstattet = { eierId, eierNavn, avId, avNavn, tid, rev }`) →
+  betinget lagring mot revisjonen jeg så (`_kfSkriv`, **alltid** `.eq('data_rev', rev)`; sender bare navn,
+  beskrivelse, `data` og `data_save_id`). Går ikke historikken, skrives ingenting. Har en annen lagret
+  igjen, kommer dialogen på nytt. Dette er det ENE unntaket fra regel 1 i 266: kopien bytter innhold eller
+  blir synket fordi brukeren valgte det — og aldri før den andre versjonen ligger i historikken.
+- **«Bruk <navn>s versjon»:** min versjon slik den er NÅ til historikken (type `offline`) først, så byttes
+  kopien i én `_offDb.endre` — bare hvis `lagreId` er uendret (ellers dialogen på nytt).
+- **«Se på dem først»** = `_roReason = { kind: 'toVersjoner', viser: 'min'|'annen' }`, skrivebeskyttet.
+  **«Åpne skrivebeskyttet»** fra offline-varselet = `{ kind: 'offlineMerke' }` (ingen lås tas).
+  `S.ui.readOnly` har altså seks grunner: lås (null), `konflikt`, `format`, `utenNett`, `toVersjoner`,
+  `offlineMerke`. Tekst og banner leser `_roReason` først (`_roReasonText`, `_lockBannerPaint`).
+- **Beskjeden** «Kenneth valgte sin versjon 04.12. Din ligger i versjonshistorikken.» (`_kfBeskjedSjekk`)
+  leses fra `_erstattet` i historikken når prosjektet åpnes og en ANNEN lagret sist. Vises én gang per
+  maskin (`vp_erstattet_sett` i localStorage). Ingen ny tabell.
+- **Versjonshistorikken:** typene i `_VH_BEHOLDES` (`offline`, `konflikt`) ryddes aldri (50-grensen gjelder
+  bare `autosave`) og vises alltid, også bak mer enn 50 nyere autolagringer.
+- **Merket** (`_om*`, tabellen `project_offline_marks`, `supabase-migration-267-offline-merke.sql`): én rad
+  per prosjekt, bruker og maskin (`vp_offline_maskin` i localStorage, laget ved første «Ta med»). Settes av
+  `_offTaMed`, fjernes av `_offFjern` og utlogging, rettes ved oppstart med nett (`_omAvstem`). Lista viser
+  «Tatt med offline av Kenneth 03.12.»; åpner en annen prosjektet, kommer varselet (`_omVarsel`, én gang per
+  økt) med «Åpne likevel» / «Åpne skrivebeskyttet». Merket er et varsel, ingen lås.
+- **Fail-open:** finnes ikke tabellen, settes `_omDisabled` — ingen merker, ingen varsler, én linje i
+  konsollen. Uten «Ta med offline» lages ingen maskin-id og lageret åpnes aldri (`_kfKilde`).
+- IndexedDB-lageret `konflikter` er fortsatt tomt: serverens versjon hentes fersk hver gang dialogen åpnes.
+- Datoer i disse tekstene lages av `_kfDato` (for hånd: `toLocaleDateString` med `2-digit` gir «4.12.»).
+- Regresjon: `_offlineConflictRegressionTest267`. Ende-til-ende med to vinduer:
+  `node docs/267/probe/e2e.mjs <ledig port>`.
 
 ---
 

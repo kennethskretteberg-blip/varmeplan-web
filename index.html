@@ -27624,10 +27624,11 @@ function _dataRevFakeServer263(store) {
   const stale = seen => !seen || (Date.now() - new Date(seen).getTime()) > 3 * 60 * 1000;
   const fmt = d => (d && typeof d._format === 'number') ? d._format : 0;
   const srv = {
-    hasRev: true, hasLock: false, uid: 'u-a', navn: 'Anne A', dropReply: 0, nede: false, log: [],
+    hasRev: true, hasLock: false, hasMarks: true, uid: 'u-a', navn: 'Anne A', dropReply: 0, nede: false, log: [],
     edit(fn) { const s = store.get(); const r = fn(s); store.set(s); return r; },
     row(id) { const r = store.get().rows[id]; return r ? kopi(r) : null; },
     versions() { return kopi(store.get().versions); },
+    marks() { return kopi(store.get().marks || []); },
     skrevet() { return store.get().skrevet; },
     put(row) { srv.edit(s => { s.rows[row.id] = { data_rev: 0, project_no: ++s.seq, updated_at: new Date().toISOString(), ...kopi(row) }; }); },
   };
@@ -27667,6 +27668,30 @@ function _dataRevFakeServer263(store) {
       }
       if (q.op === 'select') return en(store.get().versions.filter(match).map(v => pick(v, q.cols)));
       if (q.op === 'delete') { srv.edit(s => { s.versions = s.versions.filter(v => !match(v)); }); }
+      return { data: null, error: null };
+    }
+    // 267: project_offline_marks, med de samme reglene som SQL-fila: alle som ser prosjektet, leser;
+    // bare egne rader kan skrives, endres og slettes. `hasMarks = false` = tabellen finnes ikke.
+    if (q.table === 'project_offline_marks') {
+      if (!srv.hasMarks) return { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.project_offline_marks' in the schema cache" } };
+      const alle = () => (store.get().marks || []);
+      if (q.op === 'select') return en(alle().filter(match).filter(m => !!store.get().rows[m.project_id]).map(m => pick(m, q.cols)));
+      if (q.op === 'insert' || q.op === 'upsert') {
+        const inn = (Array.isArray(q.ins) ? q.ins : [q.ins]).map(kopi);
+        if (inn.some(m => m.user_id !== srv.uid)) return { data: null, error: { code: '42501', message: 'new row violates row-level security policy for table "project_offline_marks"' } };
+        let dobbel = false;
+        srv.edit(s => {
+          s.marks = s.marks || [];
+          for (const m of inn) {
+            const i = s.marks.findIndex(x => x.project_id === m.project_id && x.user_id === m.user_id && x.device_id === m.device_id);
+            if (i >= 0 && q.op === 'insert') { dobbel = true; continue; }
+            if (i >= 0) Object.assign(s.marks[i], m); else s.marks.push({ id: 'm' + (++s.seq), ...m });
+          }
+        });
+        return dobbel ? { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } } : { data: null, error: null };
+      }
+      if (q.op === 'update') { srv.edit(s => { for (const m of (s.marks || []).filter(match)) if (m.user_id === srv.uid) Object.assign(m, kopi(q.patch)); }); return { data: null, error: null }; }
+      if (q.op === 'delete') { srv.edit(s => { s.marks = (s.marks || []).filter(m => !(match(m) && m.user_id === srv.uid)); }); return { data: null, error: null }; }
       return { data: null, error: null };
     }
     if (q.table !== 'romtegner_projects') {
@@ -27737,6 +27762,7 @@ function _dataRevFakeServer263(store) {
       select(c) { if (q.op === 'select') q.cols = c || '*'; else q.ret = c || '*'; return api; },
       update(p) { q.op = 'update'; q.patch = p; return api; },
       insert(r) { q.op = 'insert'; q.ins = r; return api; },
+      upsert(r) { q.op = 'upsert'; q.ins = r; return api; },   // 267 (bare project_offline_marks)
       delete() { q.op = 'delete'; return api; },
       eq(k, v) { q.filters.push([k, v]); return api; },
       is(k, v) { q.filters.push([k, v]); return api; },
@@ -27816,9 +27842,13 @@ async function _dataRevRegressionTest263() {
     return r;
   };
   const som = (srv, uid, navn) => { srv.uid = uid; srv.navn = navn; _currentUser = { id: uid, email: uid + '@test.no' }; _currentProfile = { full_name: navn }; };
+  // 267: en stoppet lagring åpner dialogen «velg versjon» av seg selv (litt etter). Vent på den og lukk den.
+  const lukkValg = async () => { await vent(() => !!document.getElementById('kf-ov'), 2000); _kfLukk(); await vent(() => !_kfVelger, 2000); _lockModalClose(); };
+  const ekteHarNett = window._offHarNett;
   let srv = nyServer();
 
   try {
+    window._offHarNett = async () => true;     // 267: dialogen spør om nettet svarer — testen skal ikke ut på nettet
     _idb.set = async (k, v) => { lok.set(k, JSON.parse(JSON.stringify(v))); };
     _idb.get = async k => (lok.has(k) ? JSON.parse(JSON.stringify(lok.get(k))) : null);
     _idb.delete = async k => { lok.delete(k); };
@@ -27908,15 +27938,18 @@ async function _dataRevRegressionTest263() {
     check('C: etiketten sier hvem, hvorfor og når', 'Berit Bs versjon, ikke lagret fordi Anne A lagret HH:MM',
       v.length === 1 && /^Berit Bs versjon, ikke lagret fordi Anne A lagret \d{2}[:.]\d{2}$/.test(v[0].label), v[0] && v[0].label);
     check('C: vinduet er skrivebeskyttet med grunnen', 'konflikt', S.ui.readOnly === true && _roReason && _roReason.kind === 'konflikt' && _roReason.histOk === true, JSON.stringify(_roReason));
-    const ov = document.getElementById('lock-overlay');
-    const knapper = ov ? [...ov.querySelectorAll('.lock-btn')].map(b => b.textContent) : [];
-    check('C: meldingen har valget «Last inn den nyeste versjonen»', true,
-      !!ov && knapper[0] === 'Last inn den nyeste versjonen' && /Anne A har lagret prosjektet/.test(ov.querySelector('.lock-tittel').textContent)
+    // 267: dialogen «velg versjon» har erstattet den enkle meldingen fra 263.
+    await vent(() => !!document.getElementById('kf-ov'));
+    const ov = document.getElementById('kf-ov');
+    const knapper = ov ? [...ov.querySelectorAll('.vp-modal__foot button')].map(b => b.textContent) : [];
+    check('C: dialogen «velg versjon» kommer, med de fire valgene (267)', true,
+      !!ov && !document.getElementById('lock-overlay') && knapper.join('|') === 'Bruk min versjon|Bruk Anne As versjon|Se på dem først|Avgjør senere'
+      && /Anne A har også endret dette prosjektet/.test(ov.querySelector('h3').textContent)
       && /ingenting er skrevet over/.test(ov.textContent) && /versjonshistorikken/.test(ov.textContent),
-      ov ? ov.textContent.slice(0, 200) : '(ingen melding)');
+      ov ? knapper.join('|') + ' / ' + ov.textContent.slice(0, 200) : '(ingen dialog)');
     const ban2 = document.getElementById('ro-banner');
-    check('C: banneret sier det samme og har samme knapp', true,
-      !!ban2 && /Anne A/.test(ban2.textContent) && /Last inn den nyeste versjonen/.test(ban2.textContent) && /_dataRevLoadNewest\(\)/.test(ban2.innerHTML),
+    check('C: banneret sier hvem, og har knappen «Velg versjon»', true,
+      !!ban2 && /Anne A/.test(ban2.textContent) && /Velg versjon/.test(ban2.textContent) && /_kfVelg\(\)/.test(ban2.innerHTML),
       ban2 ? ban2.textContent : '(mangler)');
     _scheduleAutoSave();
     check('C: ingen ny autosave planlegges etter stoppen', null, _autoSaveTimer == null, String(_autoSaveTimer));
@@ -27924,10 +27957,10 @@ async function _dataRevRegressionTest263() {
     check('C: et nytt lagreforsøk skriver heller ikke over (og lager ingen ny versjon)', true,
       !!cKast2 && srv.row('p2').data_rev === 1 && srv.versions().length === 1, srv.row('p2').data_rev + ' / ' + srv.versions().length);
     check('C: «Prøv igjen»-timeren laster ikke stille på nytt', false, (await _lockRetryNow(true)) === false && S.project.name === 'B-ENDRET-AV-VINDU-B', S.project.name);
-    _lockModalPick('nyeste');                  // trykk «Last inn den nyeste versjonen»
-    await vent(() => !S.ui.readOnly && S.project.name === 'A-ENDRET-AV-VINDU-A');
+    _kfKlikk('annen');                         // trykk «Bruk Anne As versjon» (før 267: «Last inn den nyeste versjonen»)
+    await vent(() => !S.ui.readOnly && S.project.name === 'A-ENDRET-AV-VINDU-A' && !_kfVelger);
     check('C: knappen laster A sin versjon og åpner for redigering', 'A-ENDRET-AV-VINDU-A',
-      S.project.name === 'A-ENDRET-AV-VINDU-A' && !S.ui.readOnly && _roReason === null && _dataRevBase === 1, S.project.name + ' / ro ' + S.ui.readOnly + ' / rev ' + _dataRevBase);
+      S.project.name === 'A-ENDRET-AV-VINDU-A' && !S.ui.readOnly && _roReason === null && _dataRevBase === 1 && _kfNett === null, S.project.name + ' / ro ' + S.ui.readOnly + ' / rev ' + _dataRevBase);
     S.project.name = 'B-IGJEN'; await _saveToSupabase();
     check('C: deretter lagrer B som vanlig', 2, srv.row('p2').data_rev === 2 && srv.row('p2').data.project.name === 'B-IGJEN', srv.row('p2').data_rev);
 
@@ -27939,7 +27972,7 @@ async function _dataRevRegressionTest263() {
     check('C: samme bruker i et annet vindu stoppes også', true,
       !!c3 && _dataRevIsStopError(c3) && srv.row('p3').data.project.name === 'ANNET VINDU' && /i et annet vindu/.test(_roReason ? _roReason.annen : ''),
       _roReason ? _roReason.annen : '(ikke stoppet)');
-    _lockModalClose();
+    await lukkValg();
 
     // Historikken tar ikke imot versjonen → den beholdes lokalt, med revisjonen den bygger på.
     rad(srv, 'p3b'); await aapne('p3b');
@@ -27950,7 +27983,7 @@ async function _dataRevRegressionTest263() {
     check('C: uten historikk beholdes versjonen lokalt (ikke tapt)', 'BARE LOKALT',
       !!c4 && lok.has('p3b') && lok.get('p3b').data.project.name === 'BARE LOKALT' && lok.get('p3b').baseRev === 0 && _roReason && _roReason.histOk === false,
       lok.has('p3b') ? lok.get('p3b').data.project.name : '(ingen lokal kopi)');
-    _lockModalClose(); lok.clear();
+    await lukkValg(); lok.clear();
 
     // Låsen (060) avgjør fortsatt først når den er våken hos en annen.
     srv.hasLock = true;
@@ -28095,7 +28128,7 @@ async function _dataRevRegressionTest263() {
     v = srv.versions();
     check('H: …og min kopi ligger i historikken', 'MINE ULAGREDE', v.length === 1 && v[0].version_type === 'konflikt' && v[0].data.project.name === 'MINE ULAGREDE' && S.ui.readOnly === true,
       JSON.stringify(v.map(x => x.data.project.name)));
-    _lockModalClose(); _roReason = null; S.ui.readOnly = false; _lockApplyReadOnly(false); lok.clear();
+    await lukkValg(); _roReason = null; S.ui.readOnly = false; _lockApplyReadOnly(false); lok.clear();
     // Ingen har lagret: «Gjenopprett» sender kopien med en gang (før: «Lagret» uten å sende).
     srv = nyServer(); _db = srv.db; som(srv, 'u-a', 'Anne A');
     srv.put({ id: 'p8', name: 'Funn 2', data: dSky, data_rev: 2 });
@@ -28113,6 +28146,7 @@ async function _dataRevRegressionTest263() {
     check('testen kjørte uten å kaste', true, false, (e && e.stack) ? String(e.stack).slice(0, 400) : String(e));
   } finally {
     _lockModalClose();
+    _kfLukk(); _kfNett = null; _kfSer = null; window._offHarNett = ekteHarNett;   // 267
     _idb.set = keep.idb.set; _idb.get = keep.idb.get; _idb.delete = keep.idb.delete; _idb.keys = keep.idb.keys;
     window._showToast = keep.toast; console.warn = keep.warn;
     clearTimeout(_autoSaveTimer);
@@ -73785,6 +73819,14 @@ const _DIALOG_TEST_216 = [
   { navn: 'Bygg trapp', aapne: () => _showStraightStairBuilder(), boks: '#stair-modal-bg > div', knapper: '#stair-modal-bg .vp-modal__foot button', rull: '#stair-modal-bg .vp-modal__body', lukk: () => document.getElementById('stair-modal-bg')?.remove() },
   { navn: 'Ny kunde', aapne: () => _showNewCustomerPopup(), boks: '#new-customer-popup-overlay > div', knapper: '#new-customer-popup-overlay .vp-modal__foot button', rull: '#new-customer-popup-overlay .vp-modal__body', lukk: () => { const o = document.getElementById('new-customer-popup-overlay'); if (o) o.style.display = 'none'; } },
   { navn: 'Gi kunden tilgang til Varmeplan', aapne: () => _coOpen(), boks: '#co-overlay .cust-card', knapper: '#co-foot button', rull: '#co-overlay .vp-modal__body', lukk: () => { const o = document.getElementById('co-overlay'); if (o) o.style.display = 'none'; } },
+  // 267: «velg versjon» (lange navn, så knapperaden brekker), varselet «tatt med offline» og beskjeden «… valgte sin versjon».
+  { navn: 'To versjoner – velg', aapne: () => { _kfDialog('t216', { slag: 'kopi', k: { id: 't216', tattMed: Date.now() - 2 * 864e5, lokaltLagret: Date.now() - 36e5, rad: { name: 'Enebolig Storkmoen 14 – gulvvarme og snøsmelting' }, data: { rooms: [{ id: 1 }, { id: 2 }], cables: [{ roomId: 1 }] }, konflikt: { histOk: true } } },
+      { data: { rooms: [{ id: 1 }], strips: [{ roomId: 1 }] }, data_rev: 4, data_saved_by: 't216-annen', data_saved_by_name: 'Maximilian Alexander Christoffersen-Haugland', data_saved_at: new Date(Date.now() - 72e5).toISOString() }, 'Prosjektet ble lagret på nytt mens du valgte. Se over og velg igjen.'); },
+    boks: '#kf-ov > div', knapper: '#kf-ov .vp-modal__foot button', rull: '#kf-ov .vp-modal__body', lukk: () => _kfLukk() },
+  { navn: 'Tatt med offline av en annen', aapne: () => { _omVarselDialog('Enebolig Storkmoen 14', [{ user_id: 't216-annen', user_name: 'Maximilian Alexander Christoffersen-Haugland', taken_at: new Date().toISOString(), device_id: 'd', device_name: 'Chrome på Windows' }]); },
+    boks: '#kf-ov > div', knapper: '#kf-ov .vp-modal__foot button', rull: '#kf-ov .vp-modal__body', lukk: () => _kfLukk() },
+  { navn: 'Din versjon ble erstattet', aapne: () => _kfBeskjedVis({ avNavn: 'Maximilian Alexander Christoffersen-Haugland', tid: new Date().toISOString() }),
+    boks: '#kf-beskjed > div', knapper: '#kf-beskjed .vp-modal__foot button', rull: '#kf-beskjed .vp-modal__body', lukk: () => document.getElementById('kf-beskjed')?.remove() },
 ];
 async function _dialogRegressionTest216() {
   const results = [];
@@ -115522,6 +115564,9 @@ async function _offTaMed(id) {
     return false;
   }
   _offMerk(kopi);
+  // 267: merket «Tatt med offline av …» som kollegene ser. Ventes ikke på, og er aldri en grunn til
+  // at «Ta med» feiler (mangler tabellen, vises bare ikke merket).
+  _omSett(id, kopi.tattMed);
   _showToast('«' + (row.name || 'Prosjektet') + '» er tatt med. Det kan åpnes uten nett på denne maskinen.', 'success');
   try { _renderProjectList(); } catch (e) {}
   return true;
@@ -115540,6 +115585,7 @@ async function _offFjern(id, utenSporsmaal) {
   let slettet; try { slettet = await _offSlettHvisSynket(id); } catch (e) { _showToast('Kunne ikke fjerne prosjektet.', 'warn'); return false; }
   if (!slettet) { _showToast('Prosjektet har endringer som ikke er sendt. Det kan ikke fjernes ennå.', 'warn'); return false; }
   _offTattMed.delete(id); _offSynkTimerStell();
+  _omFjern(id);   // 267: merket følger kopien. Uten nett ryddes det ved neste oppstart med nett (_omAvstem).
   if (!_offUtenNett) await _offSlaaAvHvisTomt();
   _showToast('Fjernet fra denne maskinen.', 'info');
   _invalidateProjectCache();
@@ -115572,7 +115618,10 @@ function _offBadge(p) {
     tekst = idag ? 'Synket kl. ' + kl : 'Synket ' + d(m.synketKl); farge = '#4ade80'; slag = 'synket';
     tittel = 'Endringene fra denne maskinen er sendt ' + d(m.synketKl) + '. Prosjektet ligger fortsatt på denne maskinen.';
   }
-  return ' <span class="pl-off-badge" data-off="' + slag + '" title="' + esc(tittel) + '" style="display:inline-block;white-space:nowrap;vertical-align:middle;'
+  // 267: «To versjoner – velg» er en knapp: den åpner dialogen der versjonen velges.
+  const klikk = slag === 'konflikt' ? ' role="button" onclick="event.stopPropagation();_kfVelg(\'' + p.id + '\')"' : '';
+  if (klikk) tittel += ' Klikk for å velge.';
+  return ' <span class="pl-off-badge" data-off="' + slag + '"' + klikk + ' title="' + esc(tittel) + '" style="display:inline-block;white-space:nowrap;vertical-align:middle;' + (klikk ? 'cursor:pointer;' : '')
     + 'background:' + farge + '22;color:' + farge + ';border:1px solid ' + farge + '55;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:600">' + tekst + '</span>';
 }
 function _offRowBtn(p) {
@@ -115678,6 +115727,8 @@ async function _offOppfrisk() {
 async function _offEtterOppstart() {
   if (_offUtenNett || !_offFlagg() || !_offStotte() || !_currentUser) return;
   try {
+    // 267: merkene «Tatt med offline av …» skal stemme med det som ligger på denne maskinen.
+    await _omAvstem();
     if (!_offTattMed.size) { await _offSlaaAvHvisTomt(); return; }
     await _offLagreIdentitetOgKatalog();
     // 266: endringer som ble lagret uten nett, sendes FØR kopiene friskes opp (oppfriskingen rører
@@ -115695,10 +115746,13 @@ async function _offEtterOppstart() {
 async function _offVedUtlogging() {
   if (!_offFlagg() || !_currentUser) return;
   const uid = _currentUser.id;
+  const fjernet = [];
   try {
-    for (const k of await _offDb.all('prosjekter')) if (k && k.userId === uid && k.usynket !== true) await _offSlettHvisSynket(k.id);
+    for (const k of await _offDb.all('prosjekter')) if (k && k.userId === uid && k.usynket !== true) { if (await _offSlettHvisSynket(k.id)) fjernet.push(k.id); }
     await _offDb.del('identitet', uid);
   } catch (e) { console.warn('[265] rydding ved utlogging:', e && e.message); }
+  // 267: merkene for kopiene som ble fjernet. Før signOut (kalleren), mens økta fortsatt er min.
+  if (fjernet.length) { try { await _omFjern(fjernet); } catch (e) {} }
   _offTattMed = new Map();
   try { await _offSlaaAvHvisTomt(); } catch (e) {}
 }
@@ -116205,6 +116259,13 @@ function _offEtterSynk(ut) {
       else if (h.status === 'avvist') _showToast(q(h.navn) + ': ' + h.tekst, 'warn');
     }
   } catch (e) {}
+  // 267: to versjoner oppdaget nå → dialogen kommer av seg selv, for prosjektet som er åpent,
+  // ellers for det første når brukeren står i lista. Ellers venter merket «To versjoner – velg».
+  try {
+    const ny = ut.hendelser.filter(h => h.status === 'konflikt' && h.ny);
+    const en = ny.find(h => _offErAapent(h.id)) || (paaLista ? ny[0] : null);
+    if (en) _kfAuto(en.id);
+  } catch (e) {}
 }
 
 // Knappen «Synk nå».
@@ -116229,6 +116290,17 @@ async function _offAapneUsynket(id) {
     try { k = await _offDb.get('prosjekter', id); } catch (e) { return false; }
     if (!k || k.usynket !== true) return false;      // sendt: skyen har arbeidet mitt, åpne som vanlig
   }
+  // 267: to versjoner → valget kommer FØR prosjektet åpnes. Er valget tatt, åpnes prosjektet som
+  // vanlig fra skyen (kopien er ikke lenger usynket). «Se på dem først» har alt åpnet dem.
+  // «Avgjør senere» (eller ikke nett): min versjon fra maskinen åpnes, som i 266.
+  if (k.konflikt) {
+    const valg = await _kfVelg(id, { stille: true });
+    if (valg === 'se') return true;
+    if (valg === 'min' || valg === 'annen') {
+      try { k = await _offDb.get('prosjekter', id); } catch (e) { return false; }
+      if (!k || k.usynket !== true) return false;      // valget er tatt: åpne som vanlig fra skyen
+    }
+  }
   if (!(await _offAapneKopi(id))) return false;
   try {
     _showToast(k.konflikt
@@ -116236,6 +116308,722 @@ async function _offAapneUsynket(id) {
       : 'Du ser versjonen fra denne maskinen. Endringene er ikke sendt ennå.', 'info');
   } catch (e) {}
   return true;
+}
+
+// ═══ 267 · VELG VERSJON, OG «TATT MED OFFLINE AV …» ═══════════════════════════════════════
+// Plan: docs/262/PLAN.md 4.5, 4.6 og 4.9. Rapport: docs/267/RAPPORT.md.
+// SQL: supabase-migration-267-offline-merke.sql (bare merket trenger den).
+//
+// TO VERSJONER oppstår på to måter, og begge ender i SAMME dialog (`_kfVelg`):
+//   · 'kopi' — synken (266) fant at en annen har lagret: kopien på maskinen er merket `konflikt`.
+//   · 'nett' — lagringen med nett ble stoppet (263): vinduet er skrivebeskyttet, `_kfNett` har min versjon.
+// Dialogen henter serverens versjon på nytt hver gang den vises, og har fire valg:
+//   · «Bruk min versjon»      → serverens versjon til `project_versions` (type `konflikt`) FØRST,
+//                               deretter min versjon betinget mot revisjonen jeg nettopp så
+//                               (`_kfSkriv`). Har noen lagret igjen, vises dialogen på nytt.
+//   · «Bruk <navn>s versjon»  → min versjon ligger i historikken FØR kopien byttes med serverens.
+//   · «Se på dem først»       → begge åpnes skrivebeskyttet (`_kfSer`), med bytteknapp i banneret.
+//   · «Avgjør senere»         → ingenting endres. Merket står.
+//
+// ⚠ REKKEFØLGEN ER POENGET, begge veier: versjonen som IKKE velges, skal ligge i historikken før
+// noe erstattes. Tar ikke historikken imot den, avbrytes valget og ingenting er endret.
+// ⚠ Den ENESTE koden som bytter ut en usynket kopi med noe annet enn en lokal lagring, er
+// `_kfBrukAnnenKopi` — etter at brukeren har valgt det, og etter at kopiens versjon er bekreftet
+// lagt i historikken (`_offTilHistorikk`, samme lagreId).
+//
+// BESKJEDEN til den som fikk sin versjon erstattet: versjonen i historikken bærer `_erstattet`
+// (hvem sin, hvem som valgte, når). Neste gang eieren åpner prosjektet, og den som valgte fortsatt
+// er den som lagret sist, vises «Kenneth valgte sin versjon 04.12. Din ligger i versjonshistorikken.»
+//
+// MERKET «Tatt med offline av …» (`_om…`): en rad i `project_offline_marks` per prosjekt, bruker
+// og maskin. Fail-open: finnes ikke tabellen, vises ingen merker og ingen varsler (`_omDisabled`).
+const _OM_TABELL = 'project_offline_marks';
+const _OM_KOL = 'project_id, user_id, user_name, taken_at, seen_at, device_id, device_name';
+const _OM_MASKIN = 'vp_offline_maskin';       // { id, navn } for denne nettleseren (lages ved første «Ta med»)
+const _KF_SETT = 'vp_erstattet_sett';         // id-ene til beskjedene som er vist på denne maskinen
+let _kfNett = null;        // konflikten MED nett (263): { id, data, navn, beskr, naa, histOk, label, grunn, sendId }
+let _kfSer = null;         // «Se på dem først»: { id, kilde, min, annen, annenNavn, viser }
+let _kfModalLos = null;    // den som venter på svaret fra dialogen som står åpen
+let _kfVelger = null;      // prosjektet det velges for nå (én dialog om gangen)
+let _kfHistGjort = new Set();   // «id:rev» der serverens versjon alt er lagt i historikken i denne økta
+let _omDisabled = false;   // tabellen finnes ikke → ingen merker, ingen flere spørringer
+let _omLogget = false;
+let _omIndex = new Map();  // prosjekt-id → [merker], fra siste henting av prosjektlista
+let _omVarslet = new Set();   // prosjekter det er varslet om i denne økta («Åpne likevel»)
+
+// ── Små hjelpere ──────────────────────────────────────────────────────────────────────────
+// Kort om et lagret prosjekt: antall rom, og hvor mange av dem som har kabel, folie eller matte.
+function _kfTell(d) {
+  const rom = Array.isArray(d && d.rooms) ? d.rooms : [];
+  const ids = new Set(rom.map(r => r && r.id));
+  const med = (...lister) => { const s = new Set(); for (const l of lister) for (const x of (Array.isArray(l) ? l : [])) if (x && ids.has(x.roomId)) s.add(x.roomId); return s.size; };
+  return { rom: rom.length, kabel: med(d && d.cables), folie: med(d && d.strips), matte: med(d && d.mats, d && d.matPaths) };
+}
+function _kfTellTekst(t) {
+  const b = [t.rom + ' rom'];
+  if (t.kabel) b.push(t.kabel + ' med kabel');
+  if (t.folie) b.push(t.folie + ' med folie');
+  if (t.matte) b.push(t.matte + ' med matte');
+  return b.join(' · ');
+}
+// «04.12.» / «04.12.2026»
+function _kfDato(v, medAar) {
+  const d = new Date(v); if (isNaN(d)) return '';
+  // Skrevet for hånd: `toLocaleDateString('nb-NO', { day: '2-digit', month: '2-digit' })` gir «4.12.» i Chrome.
+  const to = n => String(n).padStart(2, '0');
+  return to(d.getDate()) + '.' + to(d.getMonth() + 1) + '.' + (medAar ? d.getFullYear() : '');
+}
+// «i dag 14:02», «i går 16:40», «tirsdag 14:02», ellers «04.12. 14:02».
+function _kfTid(v) {
+  if (v == null || v === '') return '';
+  const d = new Date(v); if (isNaN(d)) return '';
+  const naa = new Date(), dag = x => x.getFullYear() + '-' + x.getMonth() + '-' + x.getDate();
+  let kl = ''; try { kl = d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); } catch (e) {}
+  if (dag(d) === dag(naa)) return 'i dag ' + kl;
+  if (dag(d) === dag(new Date(naa.getTime() - 864e5))) return 'i går ' + kl;
+  if (Math.abs(naa - d) < 6 * 864e5) { try { return d.toLocaleDateString('nb-NO', { weekday: 'long' }) + ' ' + kl; } catch (e) {} }
+  return (_kfDato(d) + ' ' + kl).trim();
+}
+// Hvem lagret serverens versjon? `samme` = jeg selv, i et annet vindu eller på en annen maskin.
+function _kfAnnen(rad) {
+  const samme = !!(rad && rad.data_saved_by && _currentUser && rad.data_saved_by === _currentUser.id);
+  const navn = ((rad && rad.data_saved_by_name) || '').trim();
+  return { samme, navn: samme ? '' : (navn || 'En kollega'), id: (rad && rad.data_saved_by) || null };
+}
+function _kfAnnens(a, stor) {
+  if (a.samme || !a.navn) return stor ? 'Den andre versjonen' : 'den andre versjonen';
+  return _dataRevGenitiv(a.navn) + ' versjon';
+}
+// Svarer nettet, og er økta mi? (Startet appen uten nett, kan tilgangsnøkkelen være utløpt.)
+async function _kfNettOk() {
+  if (!_db || !_currentUser) return false;
+  if (!(await _offHarNett())) return false;
+  if (_offUtenNett) {
+    let s = null; try { s = (await _db.auth.getSession()).data.session; } catch (e) {}
+    if (!s || !s.user || s.user.id !== _currentUser.id) return false;
+    if (!_offNettErTilbake) { _offNettErTilbake = true; try { _vpLinjerPaint(); } catch (e) {} }
+  }
+  return true;
+}
+
+// ── Dialogen (felles oppsett, 216) ────────────────────────────────────────────────────────
+// Svarer id-en til knappen. × og en ny dialog oppå svarer null (= ingenting valgt).
+function _kfModal(spec) {
+  return new Promise(resolve => {
+    _kfLukk();
+    _kfModalLos = resolve;
+    const ov = document.createElement('div');
+    ov.id = 'kf-ov';
+    ov.setAttribute('data-kf', spec.slag || '');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,9,15,.72)';
+    const knapp = k => '<button data-kf-valg="' + _esc(k.id) + '" style="padding:8px 15px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;'
+      + (k.primar ? 'background:#2563eb;border:1px solid #2563eb;color:#fff' : k.svak ? 'background:none;border:1px solid var(--border-strong,#33415a);color:var(--muted,#94a3b8)' : 'background:var(--surface2,#1f2937);border:1px solid var(--border-strong,#33415a);color:var(--text,#e2e8f0)')
+      + '">' + _esc(k.tekst) + '</button>';
+    ov.innerHTML = '<div class="vp-modal" role="dialog" aria-modal="true" style="width:min(600px,100%);background:var(--panel,#141b26);border:1px solid var(--border,#2b3647);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.55);color:var(--text,#e2e8f0)">'
+      + '<div class="vp-modal__head" style="display:flex;align-items:flex-start;gap:12px;padding:18px 20px 8px"><h3 style="margin:0;flex:1;font-size:17px;line-height:1.3">' + _esc(spec.tittel) + '</h3>'
+      + '<button data-kf-valg="" title="Lukk" style="background:none;border:none;color:var(--muted,#94a3b8);font-size:22px;line-height:1;cursor:pointer">&times;</button></div>'
+      + '<div class="vp-modal__body" style="padding:2px 20px 14px;font-size:13px;line-height:1.55;color:var(--muted,#94a3b8)">' + spec.html + '</div>'
+      + '<div class="vp-modal__foot" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 20px 16px;border-top:1px solid var(--border,#2b3647)">'
+      + spec.knapper.map(knapp).join('') + '</div></div>';
+    document.body.appendChild(ov);
+    ov.querySelectorAll('[data-kf-valg]').forEach(b => b.addEventListener('click', () => _kfKlikk(b.getAttribute('data-kf-valg'))));
+  });
+}
+function _kfKlikk(valg) {
+  const r = _kfModalLos; _kfModalLos = null;
+  document.getElementById('kf-ov')?.remove();
+  if (r) r(valg || null);
+}
+function _kfLukk() { _kfKlikk(null); }
+
+// Hva slags to versjoner har prosjektet? null = ingen.
+async function _kfKilde(id) {
+  if (_kfNett && _kfNett.id === id && _supabaseProjectId === id && _roReason
+      && (_roReason.kind === 'konflikt' || (_roReason.kind === 'toVersjoner' && _roReason.kilde === 'nett'))) return { slag: 'nett' };
+  if (!_offTattMed.has(id) || !_currentUser) return null;      // maskiner uten offline: lageret åpnes aldri
+  let k = null; try { k = await _offDb.get('prosjekter', id); } catch (e) { return null; }
+  if (k && k.userId === _currentUser.id && k.usynket === true && k.konflikt) return { slag: 'kopi', k };
+  return null;
+}
+
+// Vises av seg selv når to versjoner oppdages (stoppet lagring, eller synken fant en konflikt).
+function _kfAuto(id) {
+  try { if (_isAppEmbed() || (S.ui && (S.ui.kundeMode || S.ui.presentPublic))) return; } catch (e) {}
+  if (_kfVelger || document.getElementById('kf-ov')) return;
+  setTimeout(() => { _kfVelg(id, { stille: true }); }, 30);
+}
+
+// INNGANGEN: merket i lista, linja øverst, banneret, åpning av prosjektet og `_kfAuto`.
+// Svarer 'min' | 'annen' | 'se' | 'senere' | 'utenNett' | 'ingen' | 'feil' | 'opptatt'.
+async function _kfVelg(id, o) {
+  id = id || _supabaseProjectId;
+  if (!id) return 'ingen';
+  if (_kfVelger) return 'opptatt';
+  _kfVelger = id;
+  try { return await _kfVelgInni(id, o || {}); }
+  catch (e) {
+    console.warn('[267] velg versjon:', e && e.message);
+    try { _showToast('Noe gikk galt. Ingenting er endret. Prøv igjen.', 'warn'); } catch (x) {}
+    return 'feil';
+  }
+  finally { _kfVelger = null; }
+}
+
+async function _kfVelgInni(id, o) {
+  let melding = '';
+  for (let runde = 0; runde < 8; runde++) {
+    // Det som står ulagret i vinduet, hører til «min versjon»: skriv det til kopien først.
+    if (_offErAapent(id) && _projectDirty && !(S.ui && S.ui.readOnly) && _offLokalVei()) { try { await _performAutoSave(); } catch (e) {} }
+    const kilde = await _kfKilde(id);
+    if (!kilde) { if (!o.stille) { try { _showToast('Prosjektet har ikke to versjoner å velge mellom.', 'info'); } catch (e) {} } return 'ingen'; }
+    if (!(await _kfNettOk())) { if (!o.stille) { try { _showToast('Krever internett. Du kan velge versjon når maskinen er på nett.', 'info'); } catch (e) {} } return 'utenNett'; }
+    const rad = await _loadFromSupabase(id);
+    if (!rad || !rad.data) { if (!o.stille) { try { _showToast('Kunne ikke hente prosjektet fra skyen. Prøv igjen.', 'warn'); } catch (e) {} } return 'feil'; }
+    // Kom min forrige sending likevel fram (svaret gikk tapt)? Da er det ingenting å velge.
+    if (rad.data_save_id) {
+      if (kilde.slag === 'kopi' && rad.data_save_id === kilde.k.lagreId) { await _kfFerdigKopi(id, kilde.k.lagreId, rad.data_rev, rad); return 'min'; }
+      if (kilde.slag === 'nett' && _kfNett.sendId && rad.data_save_id === _kfNett.sendId) { await _kfFerdigNett(id, rad.data_rev, rad); return 'min'; }
+    }
+    const valg = await _kfDialog(id, kilde, rad, melding);
+    melding = '';
+    if (valg === 'min') {
+      const r = kilde.slag === 'nett' ? await _kfBrukMinNett(id, rad) : await _kfBrukMinKopi(id, rad);
+      if (r === 'ny') { melding = 'Prosjektet ble lagret på nytt mens du valgte. Se over og velg igjen.'; continue; }
+      return r === 'ok' ? 'min' : 'feil';
+    }
+    if (valg === 'annen') {
+      const r = kilde.slag === 'nett' ? await _kfBrukAnnenNett(id) : await _kfBrukAnnenKopi(id, rad);
+      if (r === 'igjen') { melding = 'Prosjektet ble endret på denne maskinen mens du valgte. Se over og velg igjen.'; continue; }
+      return r === 'ok' ? 'annen' : 'feil';
+    }
+    if (valg === 'se') { return (await _kfSeStart(id, kilde, rad)) ? 'se' : 'feil'; }
+    await _kfSenere(id);
+    return 'senere';
+  }
+  return 'feil';
+}
+
+function _kfDialog(id, kilde, rad, melding) {
+  const a = _kfAnnen(rad), k = kilde.k || null, n = kilde.slag === 'nett' ? _kfNett : null;
+  const min = n ? n.data : k.data;
+  const navn = (n ? n.navn : (k.rad && k.rad.name)) || 'prosjektet';
+  const naar = _kfTid(rad.data_saved_at);
+  const histOk = n ? !!n.histOk : !!(k.konflikt && k.konflikt.histOk);
+  const p = [];
+  if (melding) p.push('<p style="margin:0 0 9px;color:var(--warn,#f0b232);font-weight:600">' + _esc(melding) + '</p>');
+  if (k) p.push('<p style="margin:0 0 9px">Du tok <b style="color:var(--text,#e2e8f0)">' + _esc(navn) + '</b> med offline ' + _esc(_kfTid(k.tattMed)) + '. '
+    + (a.samme ? 'Du har også lagret det et annet sted' : _esc(a.navn) + ' lagret sist') + (naar ? ' ' + _esc(naar) : '') + '.</p>');
+  else p.push('<p style="margin:0 0 9px">' + (a.samme ? 'Du lagret <b style="color:var(--text,#e2e8f0)">' + _esc(navn) + '</b> i et annet vindu' : _esc(a.navn) + ' lagret <b style="color:var(--text,#e2e8f0)">' + _esc(navn) + '</b>')
+    + (naar ? ' ' + _esc(naar) : '') + ', etter at du åpnet det. Lagringen din ble stoppet, så ingenting er skrevet over.</p>');
+  const rute = (tittel, tekst) => '<div style="padding:9px 12px;border:1px solid var(--border,#2b3647);border-radius:8px;margin:0 0 7px;background:var(--surface2,rgba(255,255,255,.02))">'
+    + '<div style="font-weight:600;color:var(--text,#e2e8f0)">' + _esc(tittel) + '</div><div>' + _esc(tekst) + '</div></div>';
+  p.push(rute('Din versjon', (k && k.lokaltLagret ? 'lagret på denne maskinen ' + _kfTid(k.lokaltLagret) + ' · ' : '') + _kfTellTekst(_kfTell(min))));
+  p.push(rute(_kfAnnens(a, true), (naar ? 'lagret ' + naar + ' · ' : '') + _kfTellTekst(_kfTell(rad.data))));
+  p.push('<p style="margin:9px 0 0">' + (histOk ? 'Din versjon ligger også i versjonshistorikken.' : 'Din versjon ligger på denne maskinen.')
+    + ' Versjonene flettes ikke sammen. Den du ikke velger, blir liggende i versjonshistorikken.</p>');
+  return _kfModal({
+    slag: 'velg',
+    tittel: a.samme ? 'Prosjektet har to versjoner' : a.navn + ' har også endret dette prosjektet',
+    html: p.join(''),
+    knapper: [
+      { id: 'min', tekst: 'Bruk min versjon' },
+      { id: 'annen', tekst: 'Bruk ' + _kfAnnens(a, false) },
+      { id: 'se', tekst: 'Se på dem først' },
+      { id: 'senere', tekst: 'Avgjør senere', svak: true },
+    ],
+  });
+}
+
+// ── «Bruk min versjon» ────────────────────────────────────────────────────────────────────
+// Serverens versjon inn i historikken (type `konflikt`), merket med hvem som valgte.
+async function _kfServerTilHistorikk(id, rad) {
+  const nokkel = id + ':' + rad.data_rev;
+  if (_kfHistGjort.has(nokkel)) return true;
+  if (!_db || !_currentUser || _versionSnapshotDisabled) return false;
+  const a = _kfAnnen(rad), meg = _myDisplayName() || 'en kollega', naa = new Date();
+  const label = (a.samme ? 'Versjonen fra et annet vindu' : _dataRevGenitiv(a.navn) + ' versjon') + ', erstattet av ' + meg + ' ' + _kfDato(naa, true);
+  const data = Object.assign({}, rad.data, { _erstattet: { eierId: rad.data_saved_by || null, eierNavn: a.samme ? meg : a.navn, avId: _currentUser.id, avNavn: meg, tid: naa.toISOString(), rev: rad.data_rev } });
+  try {
+    const { error } = await _db.from('project_versions').insert({ project_id: id, data, version_type: 'konflikt', label });
+    if (error) { console.warn('[267] kunne ikke legge serverens versjon i historikken:', error.message); return false; }
+  } catch (e) { console.warn('[267] kunne ikke legge serverens versjon i historikken:', e && e.message); return false; }
+  _kfHistGjort.add(nokkel);
+  return true;
+}
+
+// Revisjonen akkurat nå. null = kunne ikke leses.
+async function _kfRevNaa(id) {
+  try {
+    const { data, error } = await _db.from('romtegner_projects')
+      .select('id, data_rev, data_save_id, data_saved_by, data_saved_by_name, data_saved_at').eq('id', id).maybeSingle();
+    return (error || !data) ? null : data;
+  } catch (e) { return null; }
+}
+
+// Den betingede lagringen av MIN versjon. ⚠ Aldri uten `.eq('data_rev', rev)`. Eier, bedrift, kunde
+// og status sendes ikke. Svar: { ok, rev } · { ny, naa } (en annen har lagret igjen) · { feil }.
+async function _kfSkriv(id, innhold, sendId, rev) {
+  let svar;
+  try {
+    svar = await _db.from('romtegner_projects')
+      .update({ name: innhold.name, description: innhold.description, data: innhold.data, data_save_id: sendId })
+      .eq('id', id).eq('data_rev', rev)
+      .select('id, data_rev');
+  } catch (e) { svar = { data: null, error: e }; }
+  if (svar.error) {
+    const err = svar.error;
+    if (_lockIsLockedError(err)) return { feil: _lockOwnerName({ name: String(err.details || '').trim() }) + ' arbeider i prosjektet nå. Prøv igjen når prosjektet er ledig.' };
+    if (_dataFormatIsRejected(err)) return { feil: DATA_FORMAT_TEKST };
+    if (_offErNettfeil(err)) return { feil: 'Krever internett. Prøv igjen når maskinen er på nett.' };
+    console.warn('[267] serveren tok ikke imot versjonen:', _dataRevErrText(err));
+    return { feil: 'Serveren tok ikke imot versjonen. Ingenting er skrevet over.' };
+  }
+  if (svar.data && svar.data.length) return { ok: true, rev: svar.data[0].data_rev };
+  const naa = await _kfRevNaa(id);
+  if (!naa) return { feil: 'Prosjektet finnes ikke lenger i skyen, eller du har ikke tilgang til det. Ingenting er skrevet over.' };
+  if (naa.data_save_id && naa.data_save_id === sendId) return { ok: true, rev: naa.data_rev };
+  if (naa.data_rev === rev) return { feil: 'Du har ikke tilgang til å endre prosjektet. Ingenting er skrevet over.' };
+  return { ny: true, naa };
+}
+
+function _kfKanSkriveOver(rad) {
+  if (typeof rad.data_rev !== 'number') return 'Serveren mangler revisjonsnummer. Ingenting er endret.';
+  if (_dataFormatOf(rad.data) > DATA_FORMAT) return DATA_FORMAT_TEKST;
+  return '';
+}
+
+// 'ok' | 'ny' (en annen har lagret igjen → dialogen på nytt) | 'feil' (meldingen er vist, ingenting endret)
+async function _kfBrukMinKopi(id, rad) {
+  const uid = _currentUser.id, si = t => { try { _showToast(t, 'warn'); } catch (e) {} };
+  let k = await _offDb.get('prosjekter', id);
+  if (!k || k.userId !== uid || k.usynket !== true) return 'feil';
+  const nei = _kfKanSkriveOver(rad);
+  if (nei) { si(nei); return 'feil'; }
+  if (!k.lagreId) {
+    k = await _offDb.endre('prosjekter', id, c => (c && c.usynket === true && !c.lagreId) ? Object.assign(c, { lagreId: _dataRevNewId() }) : undefined) || await _offDb.get('prosjekter', id);
+    if (!k || k.usynket !== true || !k.lagreId) return 'feil';
+  }
+  // PLAN 4.6 punkt 3: er prosjektet åpent her, tas låsen på vanlig måte før det skrives.
+  if (_offErAapent(id) && !(S.ui && S.ui.readOnly)) {
+    const l = await _lockAcquire(id);
+    if (!l.ok) { si(_lockOwnerName(l.owner) + ' arbeider i prosjektet nå. Prøv igjen når prosjektet er ledig.'); return 'feil'; }
+    if (_lockState.held && !_lockHbTimer) _lockHeartbeatStart();
+  }
+  // Har noen lagret igjen mens dialogen sto oppe? Da spørres det på nytt, før noe legges i historikken.
+  const foer = await _kfRevNaa(id);
+  if (!foer) { si('Kunne ikke lese prosjektet fra skyen. Ingenting er endret. Prøv igjen.'); return 'feil'; }
+  if (foer.data_rev !== rad.data_rev) { await _kfMerkNy(id, foer); return 'ny'; }
+  if (!(await _kfServerTilHistorikk(id, rad))) { si('Kunne ikke legge ' + _kfAnnens(_kfAnnen(rad), false) + ' i versjonshistorikken. Ingenting er endret. Prøv igjen.'); return 'feil'; }
+  const sendId = k.lagreId;
+  const r = await _kfSkriv(id, { name: (k.rad && k.rad.name) || 'Uten navn', description: (k.rad && k.rad.description) || '', data: k.data }, sendId, rad.data_rev);
+  if (r.ny) { await _kfMerkNy(id, r.naa); return 'ny'; }
+  if (!r.ok) { si(r.feil); return 'feil'; }
+  await _kfFerdigKopi(id, sendId, r.rev, rad);
+  return 'ok';
+}
+
+// En annen har lagret igjen: merket på kopien følger med (hvem og når), kopien er ellers urørt.
+async function _kfMerkNy(id, naa) {
+  const a = _kfAnnen(naa);
+  try {
+    const ny = await _offDb.endre('prosjekter', id, c => {
+      if (!c || c.usynket !== true || !c.konflikt) return undefined;
+      c.konflikt = Object.assign({}, c.konflikt, { rev: naa.data_rev, annen: a.samme ? ((_myDisplayName() || 'Du') + ' (på en annen maskin eller i et annet vindu)') : a.navn, annenId: a.id, tid: naa.data_saved_at || null });
+      return c;
+    });
+    if (ny) _offMerk(ny);
+  } catch (e) {}
+}
+
+// Min versjon ligger i skyen som revisjon `nyRev`. Kopien er synket (eller usynket mot den nye
+// revisjonen, hvis det er lagret mer på maskinen siden), og merket for to versjoner er borte.
+async function _kfFerdigKopi(id, sendId, nyRev, rad) {
+  const naa = Date.now();
+  const ny = await _offDb.endre('prosjekter', id, c => {
+    if (!c) return undefined;
+    const u = Object.assign({}, c, { sendtIds: [] });
+    if (typeof nyRev === 'number') u.baseRev = nyRev;
+    delete u.konflikt; delete u.venter; delete u.avvist; delete u.histFor;
+    if (c.lagreId === sendId) { u.usynket = false; u.sistSynket = naa; u.synketKl = naa; }
+    return u;
+  });
+  if (ny) _offMerk(ny);
+  _offHarSynket = true;
+  try { _invalidateProjectCache(); } catch (e) {}
+  if (_supabaseProjectId === id) {
+    if (_kfSer) { _kfSer = null; await _kfAapnePaaNytt(id); }
+    else {
+      if (typeof nyRev === 'number') { _dataRevBase = nyRev; _dataRevSent = []; }
+      try { if (!_projectDirty && !(S.ui && S.ui.readOnly)) _updateSaveIndicator('saved', { at: new Date(naa), synket: !(ny && ny.usynket === true) }); } catch (e) {}
+    }
+  }
+  _kfEtter();
+  try { _showToast('Din versjon gjelder nå. ' + _kfAnnens(_kfAnnen(rad), true) + ' ligger i versjonshistorikken.', 'success'); } catch (e) {}
+}
+
+async function _kfAapnePaaNytt(id) {
+  if (_offUtenNett) return _offAapneKopi(id);
+  return _openCloudProject(id);
+}
+function _kfEtter() {
+  try { _vpLinjerPaint(); } catch (e) {}
+  try { if (document.getElementById('project-list-screen').style.display !== 'none') _renderProjectList(); } catch (e) {}
+}
+
+async function _kfBrukMinNett(id, rad) {
+  const n = _kfNett, si = t => { try { _showToast(t, 'warn'); } catch (e) {} };
+  if (!n || n.id !== id || _supabaseProjectId !== id) return 'feil';
+  const nei = _kfKanSkriveOver(rad);
+  if (nei) { si(nei); return 'feil'; }
+  // Vinduet er skrivebeskyttet og har sluppet låsen. Tas den her og valget ikke går, slippes den igjen.
+  const slipp = () => { if (_lockState.held) _dataRevGoReadOnly(); };
+  const l = await _lockAcquire(id);
+  if (!l.ok) { si(_lockOwnerName(l.owner) + ' arbeider i prosjektet nå. Prøv igjen når prosjektet er ledig.'); return 'feil'; }
+  const foer = await _kfRevNaa(id);
+  if (!foer) { slipp(); si('Kunne ikke lese prosjektet fra skyen. Ingenting er endret. Prøv igjen.'); return 'feil'; }
+  if (foer.data_rev !== rad.data_rev) { slipp(); _kfNettNy(foer); return 'ny'; }
+  if (!(await _kfServerTilHistorikk(id, rad))) { slipp(); si('Kunne ikke legge ' + _kfAnnens(_kfAnnen(rad), false) + ' i versjonshistorikken. Ingenting er endret. Prøv igjen.'); return 'feil'; }
+  if (!n.sendId) n.sendId = _dataRevNewId();
+  const r = await _kfSkriv(id, { name: n.navn || 'Uten navn', description: n.beskr || '', data: n.data }, n.sendId, rad.data_rev);
+  if (r.ny) { slipp(); _kfNettNy(r.naa); return 'ny'; }
+  if (!r.ok) { slipp(); si(r.feil); return 'feil'; }
+  await _kfFerdigNett(id, r.rev, rad);
+  return 'ok';
+}
+
+function _kfNettNy(naa) {
+  if (!_kfNett) return;
+  _kfNett.naa = naa;
+  const a = _kfAnnen(naa);
+  const annen = a.samme ? ((_myDisplayName() || 'Du') + ' (i et annet vindu)') : a.navn;
+  const tid = naa.data_saved_at ? _lockTimeLabel(naa.data_saved_at) : '';
+  if (_kfNett.grunn) { _kfNett.grunn.annen = annen; _kfNett.grunn.tid = tid; }
+  if (_roReason && _roReason.kind === 'konflikt') { _roReason.annen = annen; _roReason.tid = tid; try { _lockBannerPaint(); } catch (e) {} }
+}
+
+// Min versjon (fra den stoppede lagringen) ligger i skyen: vinduet kan endres igjen.
+async function _kfFerdigNett(id, nyRev, rad) {
+  const n = _kfNett;
+  const varSe = !!_kfSer;
+  _kfSer = null; _kfNett = null; _roReason = null;
+  if (varSe && n) { const d = _offKlon(n.data); if (d) _restoreProject(d); }
+  if (typeof nyRev === 'number') _dataRevBase = nyRev;
+  _dataRevSent = []; _projectDirty = false; _pendingCloudSync = false;
+  // Vinduet kan bare endres med låsen (060). Kom lagringen fram uten at svaret gjorde det (tapt
+  // svar), er låsen sluppet i mellomtiden — da tas den her. Har en kollega den, står vinduet
+  // skrivebeskyttet på vanlig måte («Prøv igjen»); min versjon ligger uansett i skyen.
+  let laas = !!_lockState.held, eier = null;
+  if (!laas) { try { const l = await _lockAcquire(id); laas = !!l.ok; eier = l.owner || null; } catch (e) { laas = false; } }
+  if (laas) {
+    S.ui.readOnly = false;
+    _lockApplyReadOnly(false);
+    if (_lockState.held) _lockHeartbeatStart();
+  } else {
+    if (eier) _lockState = { projectId: id, held: false, owner: eier };
+    S.ui.readOnly = true;
+    _lockApplyReadOnly(true);
+    _lockRetryStart();
+  }
+  try { await _idb.delete(id); } catch (e) {}
+  if (n && _offTattMed.size) _offEtterLagring(n.data, { name: n.navn || 'Uten navn', description: n.beskr || '' });
+  try { _updateSaveIndicator('saved'); } catch (e) {}
+  _kfEtter();
+  try { _showToast('Din versjon gjelder nå. ' + _kfAnnens(_kfAnnen(rad), true) + ' ligger i versjonshistorikken.', 'success'); } catch (e) {}
+}
+
+// ── «Bruk <navn>s versjon» ────────────────────────────────────────────────────────────────
+// 'ok' | 'igjen' (kopien ble endret imens → dialogen på nytt) | 'feil'
+async function _kfBrukAnnenKopi(id, rad) {
+  const uid = _currentUser.id, si = t => { try { _showToast(t, 'warn'); } catch (e) {} };
+  const k = await _offDb.get('prosjekter', id);
+  if (!k || k.userId !== uid || k.usynket !== true) return 'feil';
+  // 1. Min versjon SLIK DEN ER NÅ skal ligge i historikken. (Er det lagret mer på maskinen etter
+  //    at konflikten ble oppdaget, lastes den nyeste opp her — `histFor` følger lagre-id-en.)
+  if (!(await _offTilHistorikk(k))) { si('Kunne ikke legge din versjon i versjonshistorikken. Ingenting er endret. Prøv igjen, eller lagre prosjektet som fil.'); return 'feil'; }
+  // 2. Serverens versjon, hentet nå.
+  const full = await _loadFromSupabase(id);
+  if (!full || !full.data) { si('Kunne ikke hente prosjektet fra skyen. Ingenting er endret. Prøv igjen.'); return 'feil'; }
+  // 3. Kopien byttes — bare hvis den fortsatt er nøyaktig den versjonen som ligger i historikken.
+  const ny = await _offDb.endre('prosjekter', id, c => {
+    if (!c || c.userId !== uid) return undefined;
+    if (c.usynket === true && c.lagreId !== k.lagreId) return undefined;
+    return Object.assign(_offKopiFraRad(full, c), { synketKl: c.synketKl || null });
+  });
+  if (!ny) return 'igjen';
+  _offMerk(ny);
+  try { _invalidateProjectCache(); } catch (e) {}
+  if (_supabaseProjectId === id) { _kfSer = null; _offVinduLagreId = null; _projectDirty = false; await _kfAapnePaaNytt(id); }
+  _kfEtter();
+  try { _showToast(_kfAnnens(_kfAnnen(full), true) + ' gjelder. Din versjon ligger i versjonshistorikken.', 'success'); } catch (e) {}
+  return 'ok';
+}
+
+async function _kfBrukAnnenNett(id) {
+  const n = _kfNett;
+  if (!n || n.id !== id) return 'feil';
+  // Kom ikke versjonen min inn i historikken da lagringen ble stoppet, prøves det én gang til.
+  if (!n.histOk && _db && !_versionSnapshotDisabled) {
+    try {
+      const { error } = await _db.from('project_versions').insert({ project_id: id, data: n.data, version_type: 'konflikt', label: n.label || null });
+      if (!error) { n.histOk = true; try { await _idb.delete(id); } catch (e) {} }
+    } catch (e) {}
+  }
+  const histOk = !!n.histOk;
+  _kfSer = null;
+  const ok = await _dataRevLoadNewest();
+  if (!ok) return 'feil';
+  _kfNett = null;
+  if (!histOk) { try { _showToast('Din versjon kom ikke inn i versjonshistorikken. Den ligger på denne maskinen.', 'warn'); } catch (e) {} }
+  return 'ok';
+}
+
+// ── «Se på dem først» ─────────────────────────────────────────────────────────────────────
+async function _kfSeStart(id, kilde, rad) {
+  const a = _kfAnnen(rad);
+  const min = kilde.slag === 'nett' ? (_kfNett && _kfNett.data) : (kilde.k && kilde.k.data);
+  if (!min || !rad.data) return false;
+  _kfSer = { id, kilde: kilde.slag, min, annen: rad.data, annenNavn: a.samme ? '' : a.navn, viser: null };
+  return _kfSeVis('annen');
+}
+// Viser den ene versjonen SKRIVEBESKYTTET. Ingenting lagres herfra: vinduet er skrivebeskyttet
+// før innholdet byttes, og `_roReason` holder «Prøv igjen»-timeren og synken unna.
+function _kfSeVis(hvem) {
+  const s = _kfSer;
+  if (!s) return false;
+  const data = _offKlon(hvem === 'annen' ? s.annen : s.min);
+  if (!data) return false;
+  clearTimeout(_autoSaveTimer);
+  S.ui.readOnly = true;
+  _roReason = { kind: 'toVersjoner', viser: hvem, annen: s.annenNavn, kilde: s.kilde };
+  _supabaseProjectId = s.id; _projectFileHandle = null;
+  try { document.getElementById('project-list-screen').style.display = 'none'; } catch (e) {}
+  _restoreProject(data);
+  s.viser = hvem;
+  _projectDirty = false; _pendingCloudSync = false;
+  _dataRevGoReadOnly();
+  try { _vpLinjerPaint(); } catch (e) {}
+  return true;
+}
+function _kfSeBytt() { return _kfSer ? _kfSeVis(_kfSer.viser === 'annen' ? 'min' : 'annen') : false; }
+
+// «Avgjør senere». Utenfor «Se på dem først» endres ingenting. Derfra går vinduet tilbake til
+// min versjon: kopien fra maskinen (kan endres videre), eller skrivebeskyttet som etter 263.
+async function _kfSenere(id) {
+  const s = _kfSer;
+  if (!s || s.id !== id) return;
+  _kfSer = null;
+  if (s.kilde === 'kopi') {
+    if (await _offAapneKopi(id)) { try { _showToast('Du ser din versjon fra denne maskinen. Ingenting sendes før du har valgt.', 'info'); } catch (e) {} }
+    return;
+  }
+  const d = _offKlon(s.min);
+  S.ui.readOnly = true;
+  _roReason = (_kfNett && _kfNett.grunn) || { kind: 'konflikt', annen: s.annenNavn || 'En kollega', tid: '', histOk: !!(_kfNett && _kfNett.histOk) };
+  if (d) _restoreProject(d);
+  _projectDirty = false;
+  _dataRevGoReadOnly();
+}
+
+// ── Beskjeden til den som fikk sin versjon erstattet ──────────────────────────────────────
+// Kalles (uten å ventes på) når et prosjekt er åpnet fra skyen. Spør bare når en ANNEN lagret sist.
+async function _kfBeskjedSjekk(row) {
+  try {
+    if (!_db || !_currentUser || !row || !row.id || !row.data_saved_by || row.data_saved_by === _currentUser.id) return null;
+    if (_isAppEmbed()) return null;
+    const { data, error } = await _db.from('project_versions')
+      .select('id, created_at, erst:data->_erstattet')
+      .eq('project_id', row.id).eq('version_type', 'konflikt')
+      .order('created_at', { ascending: false }).limit(10);
+    if (error || !Array.isArray(data)) return null;
+    let sett = []; try { sett = JSON.parse(localStorage.getItem(_KF_SETT) || '[]'); } catch (e) {}
+    if (!Array.isArray(sett)) sett = [];
+    // «avId lagret sist» = valget står fortsatt. Har noen lagret etterpå, er beskjeden ikke lenger sann.
+    const v = data.find(x => x && x.erst && x.erst.eierId === _currentUser.id && x.erst.avId === row.data_saved_by && !sett.includes(x.id));
+    if (!v || _supabaseProjectId !== row.id) return null;
+    sett.push(v.id);
+    try { localStorage.setItem(_KF_SETT, JSON.stringify(sett.slice(-200))); } catch (e) {}
+    _kfBeskjedVis(v.erst, v.created_at);
+    return v;
+  } catch (e) { return null; }
+}
+function _kfBeskjedTekst(erst, tid) {
+  return ((erst && erst.avNavn) || 'En kollega') + ' valgte sin versjon ' + _kfDato((erst && erst.tid) || tid || Date.now()) + ' Din ligger i versjonshistorikken.';
+}
+function _kfBeskjedVis(erst, tid) {
+  document.getElementById('kf-beskjed')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'kf-beskjed';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10030;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,9,15,.72)';
+  const stil = 'padding:8px 15px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;';
+  ov.innerHTML = '<div class="vp-modal" role="dialog" aria-modal="true" style="width:min(480px,100%);background:var(--panel,#141b26);border:1px solid var(--border,#2b3647);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.55);color:var(--text,#e2e8f0)">'
+    + '<div class="vp-modal__head" style="padding:18px 20px 8px"><h3 style="margin:0;font-size:17px;line-height:1.3">Prosjektet hadde to versjoner</h3></div>'
+    + '<div class="vp-modal__body" style="padding:2px 20px 14px;font-size:13px;line-height:1.55;color:var(--muted,#94a3b8)"><p style="margin:0 0 8px;color:var(--text,#e2e8f0)">' + _esc(_kfBeskjedTekst(erst, tid)) + '</p>'
+    + '<p style="margin:0">Dere hadde endret prosjektet hver for dere. Versjonene flettes ikke sammen. Du ser nå versjonen som ble valgt.</p></div>'
+    + '<div class="vp-modal__foot" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 20px 16px;border-top:1px solid var(--border,#2b3647)">'
+    + '<button onclick="document.getElementById(\'kf-beskjed\').remove();_showVersionHistory()" style="' + stil + 'background:var(--surface2,#1f2937);border:1px solid var(--border-strong,#33415a);color:var(--text,#e2e8f0)">Åpne versjonshistorikken</button>'
+    + '<button onclick="document.getElementById(\'kf-beskjed\').remove()" style="' + stil + 'background:#2563eb;border:1px solid #2563eb;color:#fff">OK</button>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+}
+
+// ── Merket «Tatt med offline av …» (PLAN 4.6 punkt 2) ─────────────────────────────────────
+function _omTabellMangler(err) {
+  if (!err) return false;
+  const m = _dataRevErrText(err);
+  return err.code === '42P01' || err.code === 'PGRST205' || (/project_offline_marks/.test(m) && /does not exist|schema cache|could not find/i.test(m));
+}
+function _omFeil(err) {
+  if (!_omTabellMangler(err)) return;
+  _omDisabled = true;
+  if (_omLogget) return;
+  _omLogget = true;
+  console.warn('[267] Tabellen project_offline_marks finnes ikke — kjør supabase-migration-267-offline-merke.sql. Merket «Tatt med offline av …» vises ikke.');
+}
+// Denne nettleseren. Id-en lages først når noe tas med (`lag`), aldri bare av å se på lista.
+function _omMaskin(lag) {
+  let m = null;
+  try { m = JSON.parse(localStorage.getItem(_OM_MASKIN) || 'null'); } catch (e) {}
+  if (m && m.id) return m;
+  if (!lag) return null;
+  let ua = ''; try { ua = navigator.userAgent || ''; } catch (e) {}
+  const nett = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Nettleser';
+  const os = /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPad/iPhone' : /Linux/.test(ua) ? 'Linux' : '';
+  m = { id: _dataRevNewId(), navn: nett + (os ? ' på ' + os : '') };
+  try { localStorage.setItem(_OM_MASKIN, JSON.stringify(m)); } catch (e) {}
+  return m;
+}
+function _omErMin(m) {
+  const mk = _omMaskin(false);
+  return !!(m && _currentUser && m.user_id === _currentUser.id && mk && m.device_id === mk.id);
+}
+// Merkene som gjelder ANDRE enn denne maskinen (kolleger, og meg selv på en annen maskin).
+function _omAndre(liste) { return (Array.isArray(liste) ? liste : []).filter(m => m && !_omErMin(m)); }
+function _omNavn(m) { return ((m && m.user_name) || '').trim() || 'En kollega'; }
+
+async function _omHent() {
+  if (_omDisabled || !_db || !_currentUser || _offUtenNett) return null;
+  try {
+    const { data, error } = await _db.from(_OM_TABELL).select(_OM_KOL);
+    if (error) { _omFeil(error); return null; }
+    return Array.isArray(data) ? data : null;
+  } catch (e) { return null; }
+}
+function _omIndekser(rader) {
+  if (!Array.isArray(rader)) { if (_omDisabled) _omIndex = new Map(); return; }
+  const m = new Map();
+  for (const r of rader) { if (!r || !r.project_id) continue; if (!m.has(r.project_id)) m.set(r.project_id, []); m.get(r.project_id).push(r); }
+  _omIndex = m;
+}
+async function _omHentFor(id) {
+  if (_omDisabled || !_db || !_currentUser || _offUtenNett || !id) return [];
+  try {
+    const { data, error } = await _db.from(_OM_TABELL).select(_OM_KOL).eq('project_id', id);
+    if (error) { _omFeil(error); return []; }
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+
+// Settes når prosjektet er tatt med. Feiler det, er prosjektet tatt med likevel (merket er et varsel).
+async function _omSett(id, tattMed) {
+  if (_omDisabled || !_db || !_currentUser || _offUtenNett || !id) return false;
+  try {
+    const mk = _omMaskin(true), naa = new Date().toISOString();
+    const { error } = await _db.from(_OM_TABELL).upsert({
+      project_id: id, user_id: _currentUser.id, user_name: _myDisplayName() || null,
+      device_id: mk.id, device_name: mk.navn, taken_at: tattMed ? new Date(tattMed).toISOString() : naa, seen_at: naa,
+    }, { onConflict: 'project_id,user_id,device_id' });
+    if (error) { _omFeil(error); return false; }
+    return true;
+  } catch (e) { return false; }
+}
+// Fjernes når prosjektet fjernes fra maskinen. Bare egne rader, bare denne maskinen.
+async function _omFjern(ids) {
+  ids = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+  const mk = _omMaskin(false);
+  if (_omDisabled || !_db || !_currentUser || _offUtenNett || !mk || !ids.length) return false;
+  try {
+    const { error } = await _db.from(_OM_TABELL).delete().eq('user_id', _currentUser.id).eq('device_id', mk.id).in('project_id', ids);
+    if (error) { _omFeil(error); return false; }
+    return true;
+  } catch (e) { return false; }
+}
+// Ved oppstart med nett på en maskin med offline: merkene skal stemme med det som faktisk ligger
+// her. (Et prosjekt kan være fjernet uten nett, eller tatt med før tabellen fantes.)
+async function _omAvstem() {
+  const mk = _omMaskin(_offTattMed.size > 0);
+  if (_omDisabled || !_db || !_currentUser || _offUtenNett || !mk) return null;
+  try {
+    const { data, error } = await _db.from(_OM_TABELL).select('project_id').eq('user_id', _currentUser.id).eq('device_id', mk.id);
+    if (error) { _omFeil(error); return null; }
+    const paaServer = new Set((data || []).map(r => r.project_id));
+    const bort = [...paaServer].filter(id => !_offTattMed.has(id));
+    const mangler = [..._offTattMed.keys()].filter(id => !paaServer.has(id));
+    const staar = [...paaServer].filter(id => _offTattMed.has(id));
+    if (bort.length) await _omFjern(bort);
+    for (const id of mangler) await _omSett(id, (_offTattMed.get(id) || {}).tattMed);
+    if (staar.length) { try { await _db.from(_OM_TABELL).update({ seen_at: new Date().toISOString() }).eq('user_id', _currentUser.id).eq('device_id', mk.id).in('project_id', staar); } catch (e) {} }
+    return { bort: bort.length, lagt: mangler.length, staar: staar.length };
+  } catch (e) { return null; }
+}
+
+// «Tatt med offline av Kenneth 03.12.» i prosjektlista. Mitt eget på denne maskinen har alt merket
+// «På denne maskinen» (265), så det vises ikke en gang til.
+function _omTekst(liste) {
+  const a = _omAndre(liste);
+  if (!a.length) return '';
+  const f = a.slice().sort((x, y) => String(x.taken_at || '').localeCompare(String(y.taken_at || '')))[0];
+  return 'Tatt med offline av ' + _omNavn(f) + ' ' + _kfDato(f.taken_at) + (a.length > 1 ? ' (+' + (a.length - 1) + ')' : '');
+}
+function _omBadge(p) {
+  const liste = p && _omIndex.get(p.id);
+  const tekst = _omTekst(liste);
+  if (!tekst) return '';
+  const tittel = _omAndre(liste).map(m => _omNavn(m) + (_currentUser && m.user_id === _currentUser.id ? ' (deg, på en annen maskin)' : '') + ', ' + _kfDato(m.taken_at, true) + (m.device_name ? ', ' + m.device_name : '')).join(' · ')
+    + '. Endres prosjektet nå, må det velges mellom to versjoner når maskinen er tilbake på nett.';
+  return ' <span class="pl-om-badge" title="' + esc(tittel) + '" style="display:inline-block;white-space:nowrap;vertical-align:middle;'
+    + 'background:#8b5cf622;color:#8b5cf6;border:1px solid #8b5cf655;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:600">' + esc(tekst) + '</span>';
+}
+
+// Varselet når en annen åpner prosjektet. Svarer 'aapne' | 'tilbake' | { les: true, navn }.
+// `merkerP` = spørringen som ble startet samtidig med at prosjektet ble hentet.
+function _omVarselTekst(andre) {
+  const mine = andre.every(m => _currentUser && m.user_id === _currentUser.id);
+  const navn = [...new Set(andre.map(_omNavn))];
+  const hvem = navn.length > 2 ? navn.slice(0, -1).join(', ') + ' og ' + navn[navn.length - 1] : navn.join(' og ');
+  if (mine) return { hvem: 'Du', tittel: 'Du har tatt prosjektet med offline på en annen maskin',
+    tekst: 'Du har tatt dette prosjektet med offline på en annen maskin' + (andre[0].device_name ? ' (' + andre[0].device_name + ', ' + _kfDato(andre[0].taken_at) + ')' : '') + '. Endrer du det her, må du velge mellom versjonene når den maskinen er tilbake på nett.' };
+  return { hvem, tittel: hvem + ' har tatt prosjektet med offline',
+    tekst: hvem + ' har tatt dette prosjektet med offline. Endrer du det nå, får prosjektet to versjoner. Da må det velges mellom dem når maskinen er tilbake på nett.' };
+}
+async function _omVarsel(id, prosjektNavn, merkerP) {
+  if (_omDisabled || _omVarslet.has(id)) return 'aapne';
+  let liste = []; try { liste = await merkerP; } catch (e) {}
+  const andre = _omAndre(liste);
+  if (!andre.length) return 'aapne';
+  const valg = await _omVarselDialog(prosjektNavn, andre);
+  if (valg === 'aapne') { _omVarslet.add(id); return 'aapne'; }
+  if (valg === 'les') return { les: true, navn: _omVarselTekst(andre).hvem };
+  return 'tilbake';
+}
+function _omVarselDialog(prosjektNavn, andre) {
+  const t = _omVarselTekst(andre);
+  return _kfModal({
+    slag: 'merke',
+    tittel: t.tittel,
+    html: '<p style="margin:0 0 8px"><b style="color:var(--text,#e2e8f0)">' + _esc(prosjektNavn || 'Prosjektet') + '</b></p><p style="margin:0 0 8px">' + _esc(t.tekst) + '</p>'
+      + '<p style="margin:0">Tatt med ' + _esc(andre.map(m => _kfDato(m.taken_at, true) + (m.device_name ? ' (' + m.device_name + ')' : '')).join(', ')) + '. Ingenting er låst.</p>',
+    knapper: [{ id: 'aapne', tekst: 'Åpne likevel' }, { id: 'les', tekst: 'Åpne skrivebeskyttet', primar: true }],
+  });
+}
+// Knappen i banneret etter «Åpne skrivebeskyttet»: ta låsen og last prosjektet på nytt, som «Prøv igjen».
+async function _omAapneForRedigering() {
+  const id = _supabaseProjectId;
+  if (!id || !_roReason || _roReason.kind !== 'offlineMerke') return false;
+  _omVarslet.add(id);
+  _roReason = null;
+  const ok = await _lockRetryNow();
+  if (!ok && S.ui && S.ui.readOnly) { try { _lockBannerPaint(); } catch (e) {} _lockRetryStart(); }
+  return ok;
 }
 
 // ── «Krever internett» (PLAN 4.8) ─────────────────────────────────────────────────────────
@@ -116330,7 +117118,7 @@ function _vpLinjerPaint() {
     else if (aapen && aapen.kanRedigeres) linjer.push({ id: 'uten', gul: true, tekst: _OFF_TEKST_REDIGER + (g ? ' ' + g : '') });
     else if (g) linjer.push({ id: 'uten', gul: true, tekst: g });
   } else if (aapen && aapen.usynket && aapen.konflikt) {
-    linjer.push({ id: 'usynket', gul: true, tekst: 'To versjoner: ' + (aapen.konflikt.annen || 'en kollega') + ' har også endret prosjektet. Du ser din versjon fra denne maskinen. Ingenting sendes før du har valgt.' });
+    linjer.push({ id: 'usynket', gul: true, tekst: 'To versjoner: ' + (aapen.konflikt.annen || 'en kollega') + ' har også endret prosjektet. Du ser din versjon fra denne maskinen. Ingenting sendes før du har valgt.', knapp: 'Velg versjon', act: '_kfVelg()' });
   } else if (aapen && _isOffline && _offLokalVei()) {
     linjer.push({ id: 'uten', gul: true, tekst: _OFF_TEKST_REDIGER });
   } else if (aapen && aapen.usynket) {
@@ -116443,7 +117231,7 @@ async function _offlineStartRegressionTest265() {
     '_renderProjectList', '_restoreProject', '_lockApplyReadOnly', '_invalidateProjectCache', '_nyvHentMerke', '_offStotte', '_dataRevSetBaseFromRow', '_lockRelease'];
   const ekteFn = {}; for (const n of FN) ekteFn[n] = window[n];
   const keep = { user: _currentUser, prof: _currentProfile, org: _userOrg, mem: _userMemberships, akt: _activeOrgId, tatt: _offTattMed, fangst: _offFangst,
-    kunder: _cachedCustomers, uten: _offUtenNett, ident: _offIdent, tilbake: _offNettErTilbake, grunn: _roReason, ro: S.ui.readOnly, pid: _supabaseProjectId,
+    kunder: _cachedCustomers, uten: _offUtenNett, ident: _offIdent, tilbake: _offNettErTilbake, grunn: _roReason, ro: S.ui.readOnly, pid: _supabaseProjectId, omAv: _omDisabled,
     vent: _pendingCloudSync, dirty: _projectDirty, fh: _projectFileHandle, rt: ROOM_TYPES, nyv: [_nyvMerke, _nyvSist, _nyvVist], db: _db, rev: _dataRevBase,
     listeVis: document.getElementById('project-list-screen').style.display, klasse: document.body.classList.contains('uten-nett'), projNo: S.project.projectNo, vindu: _offVinduLagreId };
   let flagg = false, swPaa = false, swSvar = { ok: true }, swMeldinger = [], toast = [], nettOk = true, nettKall = 0, lagretBruker = null, gaatt = null;
@@ -116453,6 +117241,7 @@ async function _offlineStartRegressionTest265() {
   let server = new Map();
   try {
     Object.assign(_offDb, fake);
+    _omDisabled = true;                          // 267: merket «Tatt med offline av …» har sin egen test — her skal ingenting ut på nettet
     window._offFlagg = () => flagg;
     window._offSettFlagg = v => { flagg = !!v; };
     window._offSwSend = async m => { swMeldinger.push(m); if (m.type === 'vp-offline') { if (m.on && !swSvar.ok) return swSvar; swPaa = !!m.on; return { ok: true }; } return { ok: true, paa: swPaa, fraKopi: false, etag: null }; };
@@ -116710,7 +117499,7 @@ async function _offlineStartRegressionTest265() {
     for (const n of FN) window[n] = ekteFn[n];
     _currentUser = keep.user; _currentProfile = keep.prof; _userOrg = keep.org; _userMemberships = keep.mem; _activeOrgId = keep.akt; _offTattMed = keep.tatt; _offFangst = keep.fangst;
     _cachedCustomers = keep.kunder; _offUtenNett = keep.uten; _offIdent = keep.ident; _offNettErTilbake = keep.tilbake; _roReason = keep.grunn; S.ui.readOnly = keep.ro; _supabaseProjectId = keep.pid;
-    _pendingCloudSync = keep.vent; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; ROOM_TYPES = keep.rt; _nyvMerke = keep.nyv[0]; _nyvSist = keep.nyv[1]; _nyvVist = keep.nyv[2]; _db = keep.db; _dataRevBase = keep.rev;
+    _pendingCloudSync = keep.vent; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; ROOM_TYPES = keep.rt; _nyvMerke = keep.nyv[0]; _nyvSist = keep.nyv[1]; _nyvVist = keep.nyv[2]; _db = keep.db; _dataRevBase = keep.rev; _omDisabled = keep.omAv;
     document.getElementById('project-list-screen').style.display = keep.listeVis;
     S.project.projectNo = keep.projNo;
     _offVinduLagreId = keep.vindu; _offSynkTimerStell(); clearTimeout(_offSynkSnartT);   // 266
@@ -116754,7 +117543,7 @@ async function _offlineSyncRegressionTest266() {
   };
   const ekteDb = { get: _offDb.get, set: _offDb.set, del: _offDb.del, tom: _offDb.tom, all: _offDb.all, endre: _offDb.endre };
   const FN = ['_offFlagg', '_offSettFlagg', '_offSwSend', '_offHarNett', '_showToast', '_renderProjectList', '_restoreProject', '_lockApplyReadOnly',
-    '_invalidateProjectCache', '_offStotte', '_offSynkSnart', '_kundeRefreshStatus', '_kundeMaybeOpenReview', 'alert'];
+    '_invalidateProjectCache', '_offStotte', '_offSynkSnart', '_kundeRefreshStatus', '_kundeMaybeOpenReview', 'alert', '_kfAuto', '_kfVelg'];
   const ekteFn = {}; for (const n of FN) ekteFn[n] = window[n];
   const ind = () => document.getElementById('save-indicator');
   const keep = { user: _currentUser, prof: _currentProfile, org: _userOrg, mem: _userMemberships, akt: _activeOrgId, tatt: _offTattMed, fangst: _offFangst,
@@ -116764,7 +117553,7 @@ async function _offlineSyncRegressionTest266() {
     snapAv: _versionSnapshotDisabled, statusCol: _dbHasStatusCol, teller: _autoSaveCount, sisteLagret: _lastSaveTime, navn: S.project.name, projNo: S.project.projectNo,
     idb: { set: _idb.set, get: _idb.get, delete: _idb.delete, keys: _idb.keys }, warn: console.warn, nyv: _nyvVist,
     listeVis: document.getElementById('project-list-screen').style.display, klasse: document.body.classList.contains('uten-nett'),
-    indKlasse: ind() ? ind().className : '', indTittel: ind() ? ind().title : '', indHtml: ind() ? ind().innerHTML : '' };
+    indKlasse: ind() ? ind().className : '', indTittel: ind() ? ind().title : '', indHtml: ind() ? ind().innerHTML : '', omAv: _omDisabled };
   const lok = new Map();            // liksom-gjenopprettingskopiene (varmeplan_recovery)
   let flagg = true, nettOk = false, toast = [], varsler = [], gjenopprettet = null, roSatt = null;
   const ME = 'u266-meg', ORG = 'o266-min', B = 'u266-berit';
@@ -116797,6 +117586,9 @@ async function _offlineSyncRegressionTest266() {
     window._invalidateProjectCache = () => {};
     window._offStotte = () => true;
     window._offSynkSnart = () => {};                // testen kaller synken selv
+    window._kfAuto = () => {};                      // 267: dialogen «velg versjon» har sin egen test
+    _omDisabled = true;                             // 267: merket «Tatt med offline av …» også (og ingen maskin-id skal lages her)
+    window._kfVelg = async () => 'senere';        // «Avgjør senere» → min versjon åpnes, som i 266
     window._kundeRefreshStatus = async () => null;
     window._kundeMaybeOpenReview = () => {};
     window._restoreProject = d => { gjenopprettet = klon(d); S.project.name = (d.project && d.project.name) || ''; };
@@ -117129,7 +117921,7 @@ async function _offlineSyncRegressionTest266() {
     _cachedCustomers = keep.kunder; _offUtenNett = keep.uten; _offIdent = keep.ident; _offNettErTilbake = keep.tilbake; _roReason = keep.grunn; S.ui.readOnly = keep.ro; _supabaseProjectId = keep.pid;
     _pendingCloudSync = keep.vent; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; _db = keep.db; _dataRevBase = keep.rev; _dataRevDisabled = keep.av; _dataRevLogged = keep.logget; _dataRevSent = keep.sendt;
     _offVinduLagreId = keep.vindu; _offHarSynket = keep.harSynket; _offLokalFeilVist = keep.feilVist; _lockState = keep.laas; _lockDisabled = keep.laasAv; _isOffline = keep.offline;
-    _versionSnapshotDisabled = keep.snapAv; _dbHasStatusCol = keep.statusCol; _autoSaveCount = keep.teller; _lastSaveTime = keep.sisteLagret; S.project.name = keep.navn; S.project.projectNo = keep.projNo; _nyvVist = keep.nyv;
+    _versionSnapshotDisabled = keep.snapAv; _dbHasStatusCol = keep.statusCol; _autoSaveCount = keep.teller; _lastSaveTime = keep.sisteLagret; S.project.name = keep.navn; S.project.projectNo = keep.projNo; _nyvVist = keep.nyv; _omDisabled = keep.omAv;
     _autoSaveInProgress = false; clearTimeout(_autoSaveTimer); clearTimeout(_offSynkSnartT); _offSynkP = null; _offSynkIgjen = false; _offSynkTimerStell();
     document.getElementById('project-list-screen').style.display = keep.listeVis;
     document.body.classList.toggle('uten-nett', keep.klasse);
@@ -117138,6 +117930,422 @@ async function _offlineSyncRegressionTest266() {
   }
   const allOk = results.every(r => r.ok);
   console[allOk ? 'log' : 'error'](`_offlineSyncRegressionTest266: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
+  return { ok: allOk, results };
+}
+
+// ═══ 267 · REGRESJON: velg versjon, beskjeden, og merket «Tatt med offline av …» ══════════
+// Liksom-serveren fra 263 (revisjon + lås + project_offline_marks) og et liksom-lager i stedet for
+// IndexedDB. Ingenting sendes til den ekte databasen.
+async function _offlineConflictRegressionTest267() {
+  const results = [];
+  const check = (name, cond, got) => results.push({ name, ok: !!cond, got: cond ? undefined : got });
+  const klon = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+  const lager = { prosjekter: new Map(), konflikter: new Map(), katalog: new Map(), identitet: new Map() };
+  let dbKall = 0;
+  const fake = {
+    get: async (l, k) => { dbKall++; return klon(lager[l].get(k)); },
+    set: async (l, k, v) => { dbKall++; lager[l].set(k, klon(v)); return true; },
+    del: async (l, k) => { dbKall++; lager[l].delete(k); return true; },
+    tom: async (l) => { dbKall++; lager[l].clear(); return true; },
+    all: async (l) => { dbKall++; return [...lager[l].values()].map(klon); },
+    endre: async (l, k, fn) => {
+      dbKall++;
+      const ut = fn(klon(lager[l].get(k)));
+      if (ut === undefined) return ut;
+      if (ut === null) { lager[l].delete(k); return null; }
+      lager[l].set(k, klon(ut));
+      return klon(ut);
+    },
+  };
+  const ekteDb = { get: _offDb.get, set: _offDb.set, del: _offDb.del, tom: _offDb.tom, all: _offDb.all, endre: _offDb.endre };
+  const FN = ['_offFlagg', '_offSettFlagg', '_offSwSend', '_offHarNett', '_showToast', '_renderProjectList', '_restoreProject', '_lockApplyReadOnly',
+    '_invalidateProjectCache', '_offStotte', '_offSynkSnart', '_kundeRefreshStatus', '_kundeMaybeOpenReview', 'alert', '_kfAuto'];
+  const ekteFn = {}; for (const n of FN) ekteFn[n] = window[n];
+  const ind = () => document.getElementById('save-indicator');
+  const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSett = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  const keep = { user: _currentUser, prof: _currentProfile, org: _userOrg, mem: _userMemberships, akt: _activeOrgId, tatt: _offTattMed, fangst: _offFangst,
+    kunder: _cachedCustomers, uten: _offUtenNett, ident: _offIdent, tilbake: _offNettErTilbake, grunn: _roReason, ro: S.ui.readOnly, pid: _supabaseProjectId,
+    vent: _pendingCloudSync, dirty: _projectDirty, fh: _projectFileHandle, db: _db, rev: _dataRevBase, av: _dataRevDisabled, logget: _dataRevLogged, sendt: _dataRevSent,
+    vindu: _offVinduLagreId, harSynket: _offHarSynket, feilVist: _offLokalFeilVist, laas: _lockState, laasAv: _lockDisabled, offline: _isOffline,
+    snapAv: _versionSnapshotDisabled, statusCol: _dbHasStatusCol, teller: _autoSaveCount, sisteLagret: _lastSaveTime, navn: S.project.name, projNo: S.project.projectNo,
+    idb: { set: _idb.set, get: _idb.get, delete: _idb.delete, keys: _idb.keys }, warn: console.warn, nyv: _nyvVist,
+    listeVis: document.getElementById('project-list-screen').style.display, klasse: document.body.classList.contains('uten-nett'),
+    indKlasse: ind() ? ind().className : '', indTittel: ind() ? ind().title : '', indHtml: ind() ? ind().innerHTML : '',
+    kfNett: _kfNett, kfSer: _kfSer, kfHist: _kfHistGjort, omAv: _omDisabled, omLogget: _omLogget, omIndex: _omIndex, omVarslet: _omVarslet,
+    lsMaskin: ls(_OM_MASKIN), lsSettet: ls(_KF_SETT), vhVist: document.getElementById('vh-overlay').classList.contains('show'), vhHtml: document.getElementById('vh-list').innerHTML };
+  const lok = new Map();
+  let flagg = false, nettOk = true, toast = [], varsler = [], gjenopprettet = null, roSatt = null, felle = null;
+  const auto = [];
+  const ME = 'u267-meg', ORG = 'o267-min', B = 'u267-berit';
+  const srv = _dataRevFakeServer263();
+  // Innhold med `rom` rom, der de `kabel` første har kabel.
+  const D = (navn, n, rom, kabel) => ({ _version: 2, _format: DATA_FORMAT, project: { name: navn, savedAt: 1000 + (n || 0) },
+    rooms: Array.from({ length: rom || 1 }, (x, i) => ({ id: 'r' + i })), cables: Array.from({ length: kabel || 0 }, (x, i) => ({ id: 'c' + i, roomId: 'r' + i })) });
+  const somMeg = () => { srv.uid = ME; srv.navn = 'Meg Selv'; };
+  const somBerit = () => { srv.uid = B; srv.navn = 'Berit B'; };
+  const megBruker = async () => { somMeg(); _currentUser = { id: ME, email: 'meg@eksempel.no', app_metadata: {}, user_metadata: { full_name: 'Meg Selv' } }; _currentProfile = { id: ME, full_name: 'Meg Selv', status: 'active' }; await _offLesTattMed(); };
+  const beritBruker = () => { somBerit(); _currentUser = { id: B, email: 'berit@eksempel.no', app_metadata: {}, user_metadata: { full_name: 'Berit B' } }; _currentProfile = { id: B, full_name: 'Berit B', status: 'active' }; _offTattMed = new Map(); };
+  const kopi = id => lager.prosjekter.get(id);
+  const lagre = d => { S.project.name = d.project.name; return _saveToSupabase(d); };
+  const src = s => String(s).split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+  const vent = async (f, ms) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > (ms || 3000)) return false; await new Promise(x => setTimeout(x, 10)); } return true; };
+  // En dialog som ikke kom, skal gi en rød rad — ikke en test som henger.
+  const frist = p => Promise.race([p, new Promise((x, nei) => setTimeout(() => nei(new Error('Ventet for lenge, etter: ' + (results.length ? results[results.length - 1].name : 'start'))), 6000))]);
+  const dlg = slag => { const o = document.getElementById('kf-ov'); return (o && (!slag || o.getAttribute('data-kf') === slag)) ? o : null; };
+  const ventDlg = (slag, tekst) => vent(() => !!dlg(slag) && (!tekst || tekst.test(dlg().textContent)));
+  const dt = () => (dlg() ? dlg().textContent : '(ingen dialog)');
+  const knapper = () => (dlg() ? [...dlg().querySelectorAll('.vp-modal__foot button')].map(b => b.textContent) : []);
+  const banner = () => { let el = document.getElementById('ro-banner'); if (!el) { el = document.createElement('div'); el.id = 'ro-banner'; el.style.display = 'none'; document.body.appendChild(el); } _lockBannerPaint(); return el; };
+  const v = id => srv.versions().filter(x => x.project_id === id);
+  // «Lukk appen»: alt vinduet husker om prosjektet, glemmes. Låsene på serveren slippes.
+  const lukk = async () => { _kfLukk(); _supabaseProjectId = null; _offVinduLagreId = null; _dataRevBase = null; _dataRevSent = []; _projectDirty = false; _roReason = null; S.ui.readOnly = false;
+    _kfNett = null; _kfSer = null; _lockState = { projectId: null, held: false, owner: null }; _lockHeartbeatStop(); _lockRetryStop();
+    srv.edit(s => { for (const r of Object.values(s.rows)) { r.locked_by = null; r.locked_by_name = null; r.locked_at = null; r.lock_seen_at = null; r.lock_session = null; } });
+    const u = _currentUser; _offTattMed = new Map(); if (u && u.id === ME) await _offLesTattMed(); };
+  // Den andre lagrer (forbi låsen min — som fra en maskin som synker etter å ha vært uten nett).
+  const beritLagrer = (id, d) => srv.edit(s => { const r = s.rows[id]; r.data = klon(d); r.data_rev = (r.data_rev || 0) + 1; r.data_saved_by = B; r.data_saved_by_name = 'Berit B'; r.data_saved_at = new Date().toISOString(); r.data_save_id = null; r.updated_at = r.data_saved_at; s.skrevet = (s.skrevet || 0) + 1; });
+  // Uten nett: åpne, endre. Berit lagrer i mellomtiden. Nettet tilbake: synken finner to versjoner.
+  const konflikt = async (id, min, hennes) => { await lukk(); _offUtenNett = true; nettOk = false; _isOffline = true; await _openCloudProject(id); await lagre(min);
+    beritLagrer(id, hennes); nettOk = true; _isOffline = false; return _offSynk(); };
+  const idag = _kfDato(new Date()).replace(/\./g, '\\.');
+  try {
+    Object.assign(_offDb, fake);
+    _idb.set = async (k, x) => { lok.set(k, klon(x)); };
+    _idb.get = async k => (lok.has(k) ? klon(lok.get(k)) : null);
+    _idb.delete = async k => { lok.delete(k); };
+    _idb.keys = async () => [...lok.keys()];
+    console.warn = (...a) => { varsler.push(a.map(String).join(' ')); };
+    window._offFlagg = () => flagg;
+    window._offSettFlagg = x => { flagg = !!x; };
+    window._offSwSend = async () => ({ ok: true, paa: true });
+    window._offHarNett = async () => nettOk;
+    window._showToast = m => { toast.push(String(m)); };
+    window._renderProjectList = () => {};
+    window._invalidateProjectCache = () => {};
+    window._offStotte = () => true;
+    window._offSynkSnart = () => {};
+    window._kundeRefreshStatus = async () => null;
+    window._kundeMaybeOpenReview = () => {};
+    window._restoreProject = d => { gjenopprettet = klon(d); S.project.name = (d.project && d.project.name) || ''; };
+    window._lockApplyReadOnly = x => { roSatt = x; };
+    window.alert = m => { toast.push('ALERT: ' + m); };
+    window._kfAuto = id => { auto.push(id); };       // testen åpner dialogen selv
+    srv.hasRev = true; srv.hasLock = true; srv.hasMarks = true; somMeg();
+    // «limit» og rekkefølge på project_versions (liksom-serveren har dem ikke), og en felle som lar
+    // «den andre» lagre akkurat idet en versjon legges i historikken.
+    const fraEkte = srv.db.from;
+    srv.db.from = t => {
+      const api = fraEkte(t);
+      if (t !== 'project_versions') return api;
+      let lim = null; const then0 = api.then, ins0 = api.insert;
+      api.limit = n => { lim = n; return api; };
+      api.insert = r => { if (felle && r.version_type === 'konflikt') { const f = felle; felle = null; f(); } return ins0(r); };
+      api.then = (ok, feil) => then0.call(api, res => { if (lim && res && Array.isArray(res.data)) res.data = res.data.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).slice(0, lim); return res; }).then(ok, feil);
+      return api;
+    };
+    srv.db.auth.getSession = async () => ({ data: { session: { access_token: 'liksom', user: { id: ME } } } });
+    _db = srv.db;
+    _currentUser = { id: ME, email: 'meg@eksempel.no', app_metadata: {}, user_metadata: { full_name: 'Meg Selv' } };
+    _currentProfile = { id: ME, full_name: 'Meg Selv', status: 'active' };
+    const orgObj = { id: ORG, name: 'Min bedrift', org_type: 'supplier', allowed_modules: null, _role: 'admin' };
+    _userMemberships = [{ org_id: ORG, role: 'admin', organizations: orgObj }]; _userOrg = orgObj; _activeOrgId = ORG;
+    _offTattMed = new Map(); _offUtenNett = false; _offIdent = { sisteKontakt: Date.now() }; _offNettErTilbake = false; _offHarSynket = false; _offLokalFeilVist = 0;
+    _offFangst = { kategorier: [], produkter: [], romtyper: [] }; _cachedCustomers = [];
+    _lockDisabled = false; _lockState = { projectId: null, held: false, owner: null };
+    _isOffline = false; _versionSnapshotDisabled = false; _dbHasStatusCol = true; _dataRevDisabled = false; _dataRevLogged = false; _dataRevSent = [];
+    _roReason = null; S.ui.readOnly = false; _supabaseProjectId = null; _offVinduLagreId = null; _nyvVist = false;
+    _kfNett = null; _kfSer = null; _kfHistGjort = new Set(); _omDisabled = false; _omLogget = false; _omIndex = new Map(); _omVarslet = new Set();
+    lsSett(_OM_MASKIN, null); lsSett(_KF_SETT, null);
+    document.getElementById('project-list-screen').style.display = 'none';
+    for (const id of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10']) srv.put({ id, name: 'P ' + id, description: '', org_id: ORG, user_id: ME, status: 'active', sales_status: 'under_arbeid', customer_id: 'k-1', data: D('Start ' + id, 0, 1, 0) });
+    srv.edit(s => { for (const r of Object.values(s.rows)) r.data_rev = 3; });
+    const omLogg = () => srv.log.filter(q => q.table === _OM_TABELL).length;
+
+    // ── A. Uten offline, og de små tekstene ──────────────────────────────────────────────
+    dbKall = 0; const aL = omLogg();
+    const a1 = await _kfKilde('p1'), a2 = await _kfVelg('p1', { stille: true }), a3 = await _omAvstem();
+    check('A1: uten «Ta med offline» åpnes lageret aldri, det er ingenting å velge, og ingen dialog', a1 === null && a2 === 'ingen' && dbKall === 0 && !dlg(), { a1, a2, dbKall });
+    check('A2: … og ingen maskin-id lages og ingen merker avstemmes ved oppstart', a3 === null && omLogg() === aL && ls(_OM_MASKIN) === null && _omMaskin(false) === null, { a3, n: omLogg() - aL });
+    const at = _kfTell({ rooms: [{ id: 1 }, { id: 2 }, { id: 3 }], cables: [{ roomId: 1 }, { roomId: 1 }], strips: [{ roomId: 2 }], mats: [{ roomId: 3 }], matPaths: [{ roomId: 3 }, { roomId: 9 }] });
+    check('A3: oppsummeringen teller rom, og rom med kabel, folie og matte', JSON.stringify(at) === '{"rom":3,"kabel":1,"folie":1,"matte":1}' && _kfTellTekst(at) === '3 rom · 1 med kabel · 1 med folie · 1 med matte' && _kfTellTekst(_kfTell({})) === '0 rom', at);
+    check('A4: datoene: «04.12.» og «04.12.2026»', _kfDato('2026-12-04T10:00:00') === '04.12.' && _kfDato('2026-12-04T10:00:00', true) === '04.12.2026', _kfDato('2026-12-04T10:00:00') + ' / ' + _kfDato('2026-12-04T10:00:00', true));
+    check('A5: beskjeden: «Kenneth valgte sin versjon 04.12. Din ligger i versjonshistorikken.»', _kfBeskjedTekst({ avNavn: 'Kenneth', tid: '2026-12-04T10:00:00' }) === 'Kenneth valgte sin versjon 04.12. Din ligger i versjonshistorikken.', _kfBeskjedTekst({ avNavn: 'Kenneth', tid: '2026-12-04T10:00:00' }));
+    check('A6: merket: «Tatt med offline av Kenneth 03.12.»', _omTekst([{ user_id: 'x', user_name: 'Kenneth', taken_at: '2026-12-03T08:00:00', device_id: 'd' }]) === 'Tatt med offline av Kenneth 03.12.'
+      && _omTekst([{ user_id: 'x', user_name: 'Kenneth', taken_at: '2026-12-03T08:00:00', device_id: 'd' }, { user_id: 'y', user_name: 'Anne', taken_at: '2026-12-05T08:00:00', device_id: 'e' }]) === 'Tatt med offline av Kenneth 03.12. (+1)' && _omTekst([]) === '', _omTekst([{ user_id: 'x', user_name: 'Kenneth', taken_at: '2026-12-03T08:00:00', device_id: 'd' }]));
+
+    // ── B. Merket settes når prosjektet tas med ──────────────────────────────────────────
+    flagg = true;
+    for (const id of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']) await _offTaMed(id);
+    await vent(() => srv.marks().length === 6);
+    const mk = _omMaskin(false);
+    check('B1: «Ta med offline» setter merket: én rad per prosjekt, med meg, navnet mitt, tidspunktet og maskinen', srv.marks().length === 6 && !!mk && srv.marks().every(m => m.user_id === ME && m.user_name === 'Meg Selv' && m.device_id === mk.id && !!m.device_name && !!m.taken_at), srv.marks()[0]);
+    await _offTaMed('p1'); await new Promise(x => setTimeout(x, 30));
+    check('B2: tas det med en gang til, blir det ikke to rader', srv.marks().length === 6, srv.marks().length);
+    _omIndekser(await _omHent());
+    check('B3: mitt eget merke på denne maskinen vises ikke en gang til (265 har «På denne maskinen»)', _omBadge({ id: 'p1' }) === '' && /På denne maskinen/.test(_offBadge({ id: 'p1' })), _omBadge({ id: 'p1' }));
+
+    // ── C. To versjoner etter offline: «Bruk min versjon» ────────────────────────────────
+    let r = await konflikt('p1', D('Min versjon', 1, 2, 1), D('Berits versjon', 9, 3, 0));
+    check('C1: synken fant to versjoner, og ber om dialogen for det åpne prosjektet', r.konflikt === 1 && auto.includes('p1') && kopi('p1').usynket === true && !!kopi('p1').konflikt, { r, auto });
+    const c0 = srv.log.length, cs0 = srv.skrevet(); toast = [];
+    let pv = _kfVelg('p1'); await ventDlg('velg');
+    check('C2: dialogen sier hvem, og har de fire valgene', !!dlg('velg') && dlg().querySelector('h3').textContent === 'Berit B har også endret dette prosjektet' && knapper().join('|') === 'Bruk min versjon|Bruk Berit Bs versjon|Se på dem først|Avgjør senere', knapper().join('|') + ' / ' + dt().slice(0, 80));
+    check('C3: … når (fra data_saved_at), og en kort forskjell: antall rom og rom med kabel', /Du tok .+ med offline i dag \d\d[:.]\d\d\. Berit B lagret sist i dag \d\d[:.]\d\d\./.test(dt()) && /Din versjon.*2 rom · 1 med kabel/.test(dt()) && /Berit Bs versjon.*lagret i dag \d\d[:.]\d\d · 3 rom/.test(dt()) && /Versjonene flettes ikke sammen/.test(dt()), dt());
+    check('C4: ingenting er sendt mens dialogen står', srv.skrevet() === cs0 && srv.row('p1').data.project.name === 'Berits versjon');
+    _kfKlikk('min'); let svar = await frist(pv);
+    const cv = v('p1'), ck = cv.find(x => x.version_type === 'konflikt'), cl = srv.log.slice(c0);
+    check('C5: «Bruk min versjon»: min versjon ligger i skyen', svar === 'min' && srv.row('p1').data.project.name === 'Min versjon' && srv.row('p1').data_rev === 5 && srv.row('p1').data_saved_by === ME, { svar, navn: srv.row('p1').data.project.name, rev: srv.row('p1').data_rev });
+    check('C6: Berits versjon ligger i versjonshistorikken (type konflikt), merket med hvem som valgte', cv.length === 2 && !!ck && ck.data.project.name === 'Berits versjon' && ck.data._erstattet.eierId === B && ck.data._erstattet.avId === ME && ck.data._erstattet.avNavn === 'Meg Selv' && ck.data._erstattet.rev === 4
+      && /^Berit Bs versjon, erstattet av Meg Selv \d\d\.\d\d\.\d{4}$/.test(ck.label), ck && { label: ck.label, e: ck.data._erstattet });
+    const iHist = cl.findIndex(q => q.table === 'project_versions' && q.op === 'insert'), iSkriv = cl.findIndex(q => q.table === 'romtegner_projects' && q.op === 'update');
+    check('C7: historikken FØR skrivingen; skrivingen er betinget på revisjonen jeg så, og sender bare navn, beskrivelse, innhold og lagre-id', iHist >= 0 && iSkriv > iHist && cl[iSkriv].filters.join() === 'id,data_rev' && cl[iSkriv].patchKeys.join() === 'name,description,data,data_save_id' && cl.filter(q => q.table === 'romtegner_projects' && q.op === 'update').length === 1 && srv.skrevet() === cs0 + 1,
+      { iHist, iSkriv, q: cl[iSkriv] });
+    check('C8: kopien er synket mot den nye revisjonen, og merket «To versjoner» er borte', kopi('p1').usynket === false && !kopi('p1').konflikt && kopi('p1').baseRev === 5 && _dataRevBase === 5 && !/To versjoner/.test(_offBadge({ id: 'p1' })), { u: kopi('p1').usynket, base: kopi('p1').baseRev });
+    check('C9: meldingen sier hvor den andre versjonen ligger', toast.some(t => /Din versjon gjelder nå\. Berit Bs versjon ligger i versjonshistorikken\./.test(t)), toast);
+    await lagre(D('Videre', 2, 2, 1)); r = await _offSynk();
+    check('C10: arbeidet fortsetter: neste lagring synkes uten nye to versjoner', r.sendt === 1 && r.konflikt === 0 && srv.row('p1').data_rev === 6 && srv.row('p1').data.project.name === 'Videre', r);
+    toast = [];
+    check('C11: velges det en gang til, er det ingenting å velge', (await _kfVelg('p1')) === 'ingen' && !dlg() && toast.some(t => /ikke to versjoner/.test(t)), toast);
+
+    // ── D. Den andre lagrer en gang til mens jeg velger ──────────────────────────────────
+    await konflikt('p2', D('Min p2', 1, 1, 1), D('Berit p2', 9, 1, 0));
+    pv = _kfVelg('p2'); await ventDlg('velg');
+    beritLagrer('p2', D('Berit p2 igjen', 10, 4, 0));
+    const ds0 = srv.skrevet(), dv0 = srv.versions().length;
+    _kfKlikk('min'); await ventDlg('velg', /lagret på nytt mens du valgte/);
+    check('D1: ny lagring av den andre mens dialogen sto oppe → dialogen kommer på nytt, med det nye innholdet', !!dlg('velg') && /Prosjektet ble lagret på nytt mens du valgte\. Se over og velg igjen\./.test(dt()) && /Berit Bs versjon.*4 rom/.test(dt()), dt());
+    check('D2: … ingenting er skrevet over, ingenting er lagt i historikken, og kopien er urørt (bare merket følger med)', srv.skrevet() === ds0 && srv.versions().length === dv0 && srv.row('p2').data.project.name === 'Berit p2 igjen'
+      && kopi('p2').usynket === true && kopi('p2').data.project.name === 'Min p2' && kopi('p2').baseRev === 3 && kopi('p2').konflikt.rev === 5, { skrevet: srv.skrevet() - ds0, k: kopi('p2').konflikt });
+    felle = () => beritLagrer('p2', D('Berit p2 tredje', 11, 5, 0));    // lagrer mellom lesingen min og skrivingen min
+    _kfKlikk('min'); await ventDlg('velg', /lagret på nytt mens du valgte[\s\S]*5 rom/);
+    check('D3: lagrer den andre i selve øyeblikket, stopper den betingede lagringen: fortsatt ingenting skrevet over', srv.row('p2').data.project.name === 'Berit p2 tredje' && srv.row('p2').data_rev === 6 && srv.skrevet() === ds0 + 1 && kopi('p2').usynket === true && kopi('p2').konflikt.rev === 6 && !!dlg('velg'), { navn: srv.row('p2').data.project.name, rev: srv.row('p2').data_rev });
+    _kfKlikk('min'); svar = await frist(pv);
+    const dk = v('p2').filter(x => x.version_type === 'konflikt');
+    check('D4: tredje gang går det: min versjon gjelder, og den SISTE versjonen til den andre ligger i historikken', svar === 'min' && srv.row('p2').data.project.name === 'Min p2' && srv.row('p2').data_rev === 7 && kopi('p2').usynket === false
+      && dk.some(x => x.data.project.name === 'Berit p2 tredje' && x.data._erstattet.rev === 6), { svar, dk: dk.map(x => x.data.project.name) });
+
+    // ── E. «Bruk <navn>s versjon» ────────────────────────────────────────────────────────
+    await konflikt('p3', D('Min p3', 1, 1, 0), D('Berits p3', 9, 2, 2));
+    await lagre(D('Min p3, mer', 2, 1, 0));               // arbeider videre lokalt etter at de to versjonene ble oppdaget
+    await lukk(); _offUtenNett = false;
+    const es0 = srv.skrevet();
+    pv = _kfVelg('p3'); await ventDlg('velg'); _kfKlikk('annen'); svar = await frist(pv);
+    check('E1: «Bruk Berit Bs versjon» (fra lista): ingenting skrives til prosjektet i skyen', svar === 'annen' && srv.skrevet() === es0 && srv.row('p3').data.project.name === 'Berits p3' && srv.row('p3').data_rev === 4, { svar, skrevet: srv.skrevet() - es0 });
+    check('E2: min versjon SLIK DEN VAR NÅ ligger i versjonshistorikken (type offline)', v('p3').some(x => x.version_type === 'offline' && x.data.project.name === 'Min p3, mer') && !v('p3').some(x => x.version_type === 'konflikt'), v('p3').map(x => x.version_type + ':' + x.data.project.name));
+    check('E3: kopien på maskinen er nå Berits versjon, synket', kopi('p3').usynket === false && !kopi('p3').konflikt && kopi('p3').data.project.name === 'Berits p3' && kopi('p3').baseRev === 4, { u: kopi('p3').usynket, navn: kopi('p3').data.project.name });
+    gjenopprettet = null; await _openCloudProject('p3');
+    check('E4: prosjektet åpnes som vanlig fra skyen og kan endres', gjenopprettet && gjenopprettet.project.name === 'Berits p3' && S.ui.readOnly === false && _dataRevBase === 4 && !dlg(), { navn: gjenopprettet && gjenopprettet.project.name, ro: S.ui.readOnly });
+    // historikken tar ikke imot
+    await konflikt('p4', D('Min p4', 1, 1, 0), D('Berits p4', 9, 1, 0));
+    _versionSnapshotDisabled = true; toast = [];
+    const es1 = srv.skrevet();
+    pv = _kfVelg('p4'); await ventDlg('velg'); _kfKlikk('min'); svar = await frist(pv);
+    check('E5: kan den andre versjonen ikke legges i historikken, skrives ingenting over', svar === 'feil' && srv.skrevet() === es1 && srv.row('p4').data.project.name === 'Berits p4' && kopi('p4').usynket === true && !!kopi('p4').konflikt && toast.some(t => /Ingenting er endret/.test(t)), { svar, toast });
+    await lagre(D('Min p4, mer', 2, 1, 0));
+    pv = _kfVelg('p4'); await ventDlg('velg'); _kfKlikk('annen'); svar = await frist(pv);
+    check('E6: kan min versjon ikke legges i historikken, byttes ikke kopien', svar === 'feil' && kopi('p4').usynket === true && kopi('p4').data.project.name === 'Min p4, mer' && !!kopi('p4').konflikt, { svar, navn: kopi('p4').data.project.name });
+    _versionSnapshotDisabled = false;
+    // svaret på lagringen går tapt
+    srv.dropReply = 1; const es2 = srv.skrevet();
+    pv = _kfVelg('p4'); await ventDlg('velg'); _kfKlikk('min'); svar = await frist(pv);
+    check('E7: går svaret tapt, regnes ingenting som valgt (kopien står usynket med merket)', svar === 'feil' && srv.skrevet() === es2 + 1 && kopi('p4').usynket === true && !!kopi('p4').konflikt, { svar, skrevet: srv.skrevet() - es2 });
+    svar = await _kfVelg('p4');
+    check('E8: neste gang kjenner appen igjen sin egen lagring: ferdig uten dialog og uten ny skriving', svar === 'min' && !dlg() && srv.skrevet() === es2 + 1 && kopi('p4').usynket === false && !kopi('p4').konflikt && kopi('p4').baseRev === srv.row('p4').data_rev && srv.row('p4').data.project.name === 'Min p4, mer', { svar, skrevet: srv.skrevet() - es2 });
+
+    // ── F. «Se på dem først» og «Avgjør senere» ──────────────────────────────────────────
+    await konflikt('p5', D('Min p5', 1, 2, 1), D('Berits p5', 9, 1, 0));
+    await lukk(); _offUtenNett = false; gjenopprettet = null;
+    let op = _openCloudProject('p5'); await ventDlg('velg');
+    check('F1: åpnes prosjektet med nett, kommer dialogen før noe vises', !!dlg('velg') && gjenopprettet === null);
+    _kfKlikk('se'); await frist(op);
+    check('F2: «Se på dem først» viser Berits versjon skrivebeskyttet', gjenopprettet && gjenopprettet.project.name === 'Berits p5' && S.ui.readOnly === true && !!_roReason && _roReason.kind === 'toVersjoner' && _roReason.viser === 'annen' && _supabaseProjectId === 'p5', { navn: gjenopprettet && gjenopprettet.project.name, grunn: _roReason });
+    let bn = banner();
+    check('F3: banneret sier hvilken versjon som vises, og har «Vis min versjon» og «Velg versjon»', /To versjoner — du ser Berit Bs versjon/.test(bn.textContent) && [...bn.querySelectorAll('button')].map(b => b.textContent).join('|') === 'Vis min versjon|Velg versjon' && /^To versjoner\. Du ser Berit Bs versjon\./.test(_roReasonText()), bn.textContent);
+    _kfSeBytt(); bn = banner();
+    check('F4: «Vis min versjon» bytter, fortsatt skrivebeskyttet', gjenopprettet.project.name === 'Min p5' && S.ui.readOnly === true && _roReason.viser === 'min' && /du ser din versjon/.test(bn.textContent) && /Vis Berit Bs versjon/.test(bn.textContent), bn.textContent);
+    const fs0 = srv.skrevet(), fk0 = JSON.stringify(kopi('p5')); let kastet = false;
+    try { await lagre(D('Skal ikke lagres', 7, 1, 0)); } catch (x) { kastet = true; }
+    try { await _performAutoSave(); } catch (x) {}
+    await _offSynk({ tving: true });
+    check('F5: ingenting kan lagres eller sendes fra «Se på dem først»', kastet && srv.skrevet() === fs0 && JSON.stringify(kopi('p5')) === fk0 && srv.row('p5').data.project.name === 'Berits p5', { kastet, skrevet: srv.skrevet() - fs0 });
+    pv = _kfVelg(); await ventDlg('velg'); _kfKlikk('senere'); svar = await frist(pv);
+    check('F6: «Avgjør senere»: vinduet går tilbake til min versjon fra maskinen, som kan endres videre. Ingenting er valgt', svar === 'senere' && gjenopprettet.project.name === 'Min p5' && S.ui.readOnly === false && _roReason === null && _kfSer === null && kopi('p5').usynket === true && !!kopi('p5').konflikt && srv.skrevet() === fs0, { svar, ro: S.ui.readOnly, grunn: _roReason });
+    pv = _kfVelg('p5'); await ventDlg('velg'); _kfLukk(); svar = await frist(pv);
+    check('F7: × er det samme som «Avgjør senere»', svar === 'senere' && kopi('p5').usynket === true && !!kopi('p5').konflikt && srv.skrevet() === fs0, svar);
+    pv = _kfVelg('p5'); await ventDlg('velg'); _kfKlikk('se'); await frist(pv);
+    pv = _kfVelg(); await ventDlg('velg'); _kfKlikk('min'); svar = await frist(pv);
+    check('F8: valgt fra «Se på dem først»: prosjektet åpnes på nytt med min versjon, og kan endres', svar === 'min' && srv.row('p5').data.project.name === 'Min p5' && gjenopprettet.project.name === 'Min p5' && S.ui.readOnly === false && _roReason === null && _dataRevBase === srv.row('p5').data_rev && kopi('p5').usynket === false && srv.row('p5').locked_by === ME,
+      { svar, navn: gjenopprettet.project.name, ro: S.ui.readOnly, base: _dataRevBase });
+    await konflikt('p6', D('Min p6', 1, 1, 0), D('Berits p6', 9, 1, 0));
+    nettOk = false; toast = [];
+    svar = await _kfVelg('p6');
+    check('F9: uten nett kan det ikke velges: «Krever internett», ingen dialog, ingenting endret', svar === 'utenNett' && !dlg() && toast.some(t => /Krever internett/.test(t)) && kopi('p6').usynket === true, { svar, toast });
+    nettOk = true;
+
+    // ── G. Stoppet lagring MED nett (263): samme dialog ──────────────────────────────────
+    await lukk(); _offUtenNett = false; _isOffline = false;
+    await _openCloudProject('p8');
+    beritLagrer('p8', D('Berits p8', 9, 2, 0));
+    auto.length = 0; try { await lagre(D('Min p8', 1, 3, 2)); } catch (x) {}
+    check('G1: lagringen stoppes: skrivebeskyttet, min versjon i historikken, ingenting skrevet over, og dialogen bes om (ikke den gamle meldingen)', S.ui.readOnly === true && !!_roReason && _roReason.kind === 'konflikt' && auto.join() === 'p8' && !!_kfNett && _kfNett.id === 'p8'
+      && v('p8').length === 1 && v('p8')[0].data.project.name === 'Min p8' && srv.row('p8').data.project.name === 'Berits p8' && !document.getElementById('lock-overlay') && !/_lockModal\(/.test(src(_dataRevStop.toString())), { ro: S.ui.readOnly, auto, v: v('p8').length });
+    bn = banner();
+    check('G2: banneret har knappen «Velg versjon»', /Berit B/.test(bn.textContent) && /_kfVelg\(\)/.test(bn.innerHTML) && /Velg versjon/.test(bn.textContent), bn.textContent);
+    pv = _kfVelg(); await ventDlg('velg');
+    check('G3: dialogen sier at lagringen ble stoppet, og viser forskjellen', /Berit B lagret Min p8 i dag \d\d[:.]\d\d, etter at du åpnet det\. Lagringen din ble stoppet, så ingenting er skrevet over\./.test(dt()) && /Din versjon.*3 rom · 2 med kabel/.test(dt()) && /Berit Bs versjon.*2 rom/.test(dt()) && /Din versjon ligger også i versjonshistorikken/.test(dt()), dt());
+    const g0 = srv.log.length;
+    _kfKlikk('min'); svar = await frist(pv);
+    const gv = v('p8'), gq = srv.log.slice(g0).filter(q => q.table === 'romtegner_projects' && q.op === 'update');
+    check('G4: «Bruk min versjon»: min ligger i skyen, Berits i historikken, og vinduet kan endres igjen med låsen', svar === 'min' && srv.row('p8').data.project.name === 'Min p8' && gv.length === 2 && gv[1].version_type === 'konflikt' && gv[1].data.project.name === 'Berits p8' && gv[1].data._erstattet.eierId === B && gv[1].data._erstattet.avId === ME
+      && S.ui.readOnly === false && _roReason === null && _kfNett === null && _dataRevBase === srv.row('p8').data_rev && srv.row('p8').locked_by === ME, { svar, ro: S.ui.readOnly, v: gv.map(x => x.data.project.name), laas: srv.row('p8').locked_by });
+    check('G5: … med betinget lagring, én gang', gq.length === 1 && gq[0].filters.join() === 'id,data_rev' && gq[0].patchKeys.join() === 'name,description,data,data_save_id', gq);
+    await lagre(D('Min p8, videre', 2, 3, 2));
+    check('G6: neste lagring går som vanlig', srv.row('p8').data.project.name === 'Min p8, videre' && _roReason === null && S.ui.readOnly === false && _dataRevBase === srv.row('p8').data_rev);
+    // ny lagring midt i valget, og tapt svar
+    await lukk(); await _openCloudProject('p9');
+    beritLagrer('p9', D('Berits p9', 9, 1, 0)); try { await lagre(D('Min p9', 1, 1, 0)); } catch (x) {}
+    pv = _kfVelg(); await ventDlg('velg');
+    beritLagrer('p9', D('Berits p9 igjen', 10, 2, 0));
+    const g1 = srv.skrevet();
+    _kfKlikk('min'); await ventDlg('velg', /lagret på nytt mens du valgte/);
+    await new Promise(x => setTimeout(x, 20));
+    check('G7: ny lagring av den andre midt i valget → dialogen på nytt, ingenting skrevet, låsen sluppet igjen', !!dlg('velg') && srv.skrevet() === g1 && srv.row('p9').data.project.name === 'Berits p9 igjen' && S.ui.readOnly === true && _roReason.kind === 'konflikt' && srv.row('p9').locked_by == null, { skrevet: srv.skrevet() - g1, laas: srv.row('p9').locked_by });
+    srv.dropReply = 1; _kfKlikk('min'); svar = await frist(pv);
+    await new Promise(x => setTimeout(x, 20));
+    check('G8: går svaret tapt, står vinduet skrivebeskyttet (ingenting regnes som valgt)', svar === 'feil' && srv.skrevet() === g1 + 1 && S.ui.readOnly === true && !!_kfNett && !!_kfNett.sendId && srv.row('p9').locked_by == null, { svar, skrevet: srv.skrevet() - g1 });
+    svar = await _kfVelg();
+    check('G9: neste gang kjenner appen igjen sin egen lagring: ferdig uten dialog, uten ny skriving, og med låsen', svar === 'min' && !dlg() && srv.skrevet() === g1 + 1 && S.ui.readOnly === false && _roReason === null && _dataRevBase === srv.row('p9').data_rev && srv.row('p9').locked_by === ME && srv.row('p9').data.project.name === 'Min p9', { svar, ro: S.ui.readOnly, laas: srv.row('p9').locked_by });
+    // se på dem først, avgjør senere, og så den andres
+    await lukk(); await _openCloudProject('p10');
+    beritLagrer('p10', D('Berits p10', 9, 1, 0)); try { await lagre(D('Min p10', 1, 1, 0)); } catch (x) {}
+    pv = _kfVelg(); await ventDlg('velg'); _kfKlikk('se'); svar = await frist(pv);
+    check('G10: «Se på dem først» etter stoppet lagring: Berits versjon, skrivebeskyttet', svar === 'se' && gjenopprettet.project.name === 'Berits p10' && S.ui.readOnly === true && _roReason.kind === 'toVersjoner' && _roReason.kilde === 'nett', { svar, grunn: _roReason });
+    _kfSeBytt();
+    check('G11: … og min', gjenopprettet.project.name === 'Min p10' && _roReason.viser === 'min' && S.ui.readOnly === true);
+    _kfSeBytt();
+    pv = _kfVelg(); await ventDlg('velg'); _kfKlikk('senere'); svar = await frist(pv);
+    check('G12: «Avgjør senere»: min versjon vises igjen, skrivebeskyttet som etter 263', svar === 'senere' && gjenopprettet.project.name === 'Min p10' && S.ui.readOnly === true && _roReason.kind === 'konflikt' && !!_kfNett && srv.row('p10').data.project.name === 'Berits p10', { svar, grunn: _roReason });
+    pv = _kfVelg(); await ventDlg('velg'); _kfKlikk('annen'); svar = await frist(pv);
+    check('G13: «Bruk Berit Bs versjon»: den nyeste lastes inn og kan endres; min ligger i historikken', svar === 'annen' && gjenopprettet.project.name === 'Berits p10' && S.ui.readOnly === false && _roReason === null && _kfNett === null && v('p10').length === 1 && v('p10')[0].data.project.name === 'Min p10' && srv.row('p10').data.project.name === 'Berits p10', { svar, ro: S.ui.readOnly });
+
+    // ── H. Beskjeden til den som fikk sin versjon erstattet ──────────────────────────────
+    await lukk(); beritBruker(); lsSett(_KF_SETT, null); gjenopprettet = null;
+    await _openCloudProject('p8');
+    await vent(() => !!document.getElementById('kf-beskjed'));
+    let hb = document.getElementById('kf-beskjed');
+    check('H1: Berit åpner prosjektet: «Meg Selv valgte sin versjon dd.mm. Din ligger i versjonshistorikken.»', !!hb && new RegExp('^Meg Selv valgte sin versjon ' + idag + ' Din ligger i versjonshistorikken\\.$').test(hb.querySelector('p').textContent) && gjenopprettet && gjenopprettet.project.name === 'Min p8, videre', hb ? hb.querySelector('p').textContent : '(ingen beskjed)');
+    check('H2: … med «Åpne versjonshistorikken» og «OK»', !!hb && [...hb.querySelectorAll('button')].map(b => b.textContent).join('|') === 'Åpne versjonshistorikken|OK');
+    if (hb) hb.remove();
+    const rad8 = srv.row('p8');
+    check('H3: beskjeden vises én gang', (await _kfBeskjedSjekk(rad8)) === null && !document.getElementById('kf-beskjed'));
+    lsSett(_KF_SETT, null);
+    const hl = srv.log.length;
+    check('H4: har jeg selv lagret sist, spørres det ikke en gang', (await _kfBeskjedSjekk(Object.assign({}, rad8, { data_saved_by: B }))) === null && srv.log.length === hl);
+    check('H5: har en tredje lagret etterpå, vises den ikke (den ville ikke vært sann)', (await _kfBeskjedSjekk(Object.assign({}, rad8, { data_saved_by: 'u267-tredje' }))) === null && !document.getElementById('kf-beskjed'));
+    await lukk(); gjenopprettet = null;
+    op = _openCloudProject('p3'); await ventDlg('merke'); _kfKlikk('aapne'); await frist(op);     // der valgte jeg Berits versjon (og p3 er tatt med av meg: varselet kommer først)
+    await new Promise(x => setTimeout(x, 40));
+    check('H6: der Berits versjon ble valgt, får hun ingen beskjed', !document.getElementById('kf-beskjed') && gjenopprettet && gjenopprettet.project.name === 'Berits p3');
+    document.getElementById('kf-beskjed')?.remove();
+
+    // ── I. Merket og varselet hos den andre ──────────────────────────────────────────────
+    await lukk(); _omVarslet = new Set();
+    _omIndekser(await _omHent());
+    const ib = _omBadge({ id: 'p1' });
+    check('I1: Berit ser «Tatt med offline av Meg Selv dd.mm.» i prosjektlista — bare på prosjektene som er tatt med', new RegExp('>Tatt med offline av Meg Selv ' + idag + '<').test(ib) && /pl-om-badge/.test(ib) && _omBadge({ id: 'p8' }) === '', ib);
+    gjenopprettet = null; op = _openCloudProject('p1'); await ventDlg('merke');
+    check('I2: hun åpner prosjektet: varselet kommer før noe åpnes, med «Åpne likevel» og «Åpne skrivebeskyttet»', !!dlg('merke') && dlg().querySelector('h3').textContent === 'Meg Selv har tatt prosjektet med offline' && knapper().join('|') === 'Åpne likevel|Åpne skrivebeskyttet'
+      && /Meg Selv har tatt dette prosjektet med offline\. Endrer du det nå, får prosjektet to versjoner\. Da må det velges mellom dem når maskinen er tilbake på nett\./.test(dt()) && gjenopprettet === null, dt());
+    _kfKlikk('les'); await frist(op);
+    bn = banner();
+    check('I3: «Åpne skrivebeskyttet»: åpnet uten lås, og banneret sier hvorfor', !!gjenopprettet && S.ui.readOnly === true && !!_roReason && _roReason.kind === 'offlineMerke' && srv.row('p1').locked_by == null && roSatt === true
+      && /Meg Selv har tatt prosjektet med offline/.test(bn.textContent) && /Åpne for redigering/.test(bn.textContent), { ro: S.ui.readOnly, grunn: _roReason, laas: srv.row('p1').locked_by, b: bn.textContent });
+    const iOk = await _omAapneForRedigering();
+    check('I4: «Åpne for redigering» tar låsen og laster prosjektet på nytt', iOk === true && S.ui.readOnly === false && _roReason === null && srv.row('p1').locked_by === B, { iOk, ro: S.ui.readOnly });
+    await lukk();
+    op = _openCloudProject('p1'); const kom = await vent(() => !!dlg('merke'), 250); if (kom) _kfKlikk('aapne'); await frist(op);
+    check('I5: det varsles én gang per økt for samme prosjekt', kom === false && S.ui.readOnly === false && _supabaseProjectId === 'p1');
+    await lukk(); _omVarslet = new Set();
+    op = _openCloudProject('p1'); await ventDlg('merke'); _kfKlikk('aapne'); await frist(op);
+    check('I6: «Åpne likevel» åpner som vanlig, med låsen', S.ui.readOnly === false && _roReason === null && srv.row('p1').locked_by === B && _supabaseProjectId === 'p1', { ro: S.ui.readOnly, laas: srv.row('p1').locked_by });
+    await lukk(); _omVarslet = new Set(); gjenopprettet = null;
+    op = _openCloudProject('p1'); await ventDlg('merke'); _kfLukk(); await frist(op);
+    check('I7: lukkes varselet med ×, åpnes ingenting og ingen lås tas', gjenopprettet === null && _supabaseProjectId === null && srv.row('p1').locked_by == null);
+    const im = srv.marks().length;
+    await _omFjern(['p1', 'p2']);
+    const iFalsk = await srv.db.from(_OM_TABELL).insert({ project_id: 'p1', user_id: ME, device_id: 'x', user_name: 'Falsk' });
+    check('I8: Berit kan ikke fjerne merket mitt eller skrive et i mitt navn (samme regel som i SQL-fila)', srv.marks().length === im && !!iFalsk.error && iFalsk.error.code === '42501', { n: srv.marks().length - im, e: iFalsk.error });
+
+    // ── J. Merket fjernes, avstemmes, og virker ikke uten tabellen ───────────────────────
+    await megBruker(); await lukk(); _offUtenNett = false;
+    await _offFjern('p2', true);
+    await vent(() => !srv.marks().some(m => m.project_id === 'p2'));
+    check('J1: «Fjern fra maskinen» fjerner merket', !kopi('p2') && !srv.marks().some(m => m.project_id === 'p2') && srv.marks().length === im - 1, srv.marks().map(m => m.project_id));
+    srv.edit(s => { s.marks = s.marks.filter(m => m.project_id !== 'p3'); s.marks.push({ id: 'mx', project_id: 'p8', user_id: ME, user_name: 'Meg Selv', device_id: mk.id, device_name: 'x', taken_at: new Date().toISOString(), seen_at: null }); });
+    const jav = await _omAvstem();
+    check('J2: ved oppstart med nett rettes merkene etter det som faktisk ligger på maskinen', !!jav && jav.bort === 1 && jav.lagt === 1 && srv.marks().some(m => m.project_id === 'p3') && !srv.marks().some(m => m.project_id === 'p8'), { jav, m: srv.marks().map(m => m.project_id) });
+    await _offVedUtlogging();
+    _currentUser = { id: ME, email: 'meg@eksempel.no', app_metadata: {}, user_metadata: { full_name: 'Meg Selv' } };
+    check('J3: utlogging fjerner merkene for kopiene som fjernes; kopien med usendt arbeid står, med merket sitt', srv.marks().map(m => m.project_id).join() === 'p6' && !!kopi('p6') && kopi('p6').usynket === true && lager.prosjekter.size === 1, srv.marks().map(m => m.project_id));
+    await _offLesTattMed();
+    srv.hasMarks = false; _omDisabled = false; _omLogget = false; varsler.length = 0;
+    const jf = await _omHent(); _omIndekser(jf); await _omHentFor('p6');
+    check('J4: finnes ikke tabellen (SQL ikke kjørt): slått av, én linje i konsollen, ingen merker', jf === null && _omDisabled === true && varsler.filter(x => /project_offline_marks/.test(x)).length === 1 && _omBadge({ id: 'p6' }) === '', { av: _omDisabled, varsler });
+    const jl = omLogg();
+    const jTatt = await _offTaMed('p1'); await _omAvstem(); await _omFjern(['p1']); await _omHent();
+    const jv = await _omVarsel('p1', 'P', Promise.resolve([{ user_id: B, device_id: 'z', user_name: 'Berit B', taken_at: new Date().toISOString() }]));
+    check('J5: … og da spørres det ikke mer; «Ta med offline» virker som før, og ingen varsel vises', omLogg() === jl && jTatt === true && !!kopi('p1') && jv === 'aapne' && !dlg(), { n: omLogg() - jl, jTatt, jv });
+    srv.hasMarks = true; _omDisabled = false;
+
+    // ── K. Versjonshistorikken ───────────────────────────────────────────────────────────
+    await lukk(); _offUtenNett = false; await _openCloudProject('p1');
+    const gammel = new Date(Date.now() - 3 * 864e5).toISOString();
+    srv.edit(s => { for (const x of s.versions) if (x.project_id === 'p1') x.created_at = gammel;
+      for (let i = 0; i < 60; i++) s.versions.push({ id: 'va' + i, project_id: 'p1', version_type: 'autosave', label: null, data: {}, created_at: new Date(Date.now() - 6e4 + i * 500).toISOString() }); });
+    await _showVersionHistory();
+    const ki = [...document.querySelectorAll('#vh-list .vh-item')], kt = ki.map(e => e.querySelector('.vh-item-type').textContent);
+    check('K1: versjonene fra offline og fra to-versjoner-valget vises selv med mer enn 50 nyere autolagringer foran', ki.length === 52 && kt.filter(t => t === 'To versjoner').length === 1 && kt.filter(t => t === 'Fra offline').length === 1, { n: ki.length, typer: [...new Set(kt)] });
+    const kr = ki.find(e => e.querySelector('.vh-item-type').textContent === 'To versjoner');
+    check('K2: raden sier hvem sin versjon det er, hvem som valgte, og datoen', !!kr && /Berit Bs versjon, erstattet av Meg Selv \d\d\.\d\d\.\d{4}/.test(kr.textContent) && /^\d\d\.\d\d\. \d\d[:.]\d\d$/.test(kr.querySelector('.vh-item-time').textContent.trim()), kr && kr.textContent.replace(/\s+/g, ' '));
+    _closeVersionHistory();
+    await _createVersionSnapshot('autosave');
+    const kv = v('p1');
+    check('K3: ryddingen (50 autolagringer) rører ikke versjonene fra offline og to-versjoner-valg', kv.filter(x => x.version_type === 'autosave').length === 50 && kv.filter(x => x.version_type === 'offline').length === 1 && kv.filter(x => x.version_type === 'konflikt').length === 1, kv.reduce((a, x) => { a[x.version_type] = (a[x.version_type] || 0) + 1; return a; }, {}));
+
+    // ── L. Det som ikke skal endre seg ───────────────────────────────────────────────────
+    check('L1: «Bruk min versjon» sender aldri uten revisjonen, og aldri eier, bedrift, kunde eller status', /\.eq\('id', id\)\.eq\('data_rev', rev\)/.test(src(_kfSkriv.toString())) && !/user_id|org_id|customer_id|sales_status|delivery_status|last_autosave_at/.test(src(_kfSkriv.toString())));
+    check('L2: lagene i databasen på maskinen er uendret, og «konflikter» brukes ikke', _OFF_LAGRE.join() === 'prosjekter,konflikter,katalog,identitet' && lager.konflikter.size === 0);
+    const navn216 = _DIALOG_TEST_216.map(d => d.navn);
+    check('L3: de tre dialogene står i _DIALOG_TEST_216', ['To versjoner – velg', 'Tatt med offline av en annen', 'Din versjon ble erstattet'].every(n => navn216.includes(n)), navn216.slice(-4));
+    check('L4: valget og merket krever nett: uten nett spørres ikke tabellen', await (async () => { _offUtenNett = true; const n = omLogg(); const a = await _omHent(), b = await _omSett('p1'), c = await _omFjern(['p1']), d = await _omAvstem(); _offUtenNett = false; return a === null && b === false && c === false && d === null && omLogg() === n; })());
+  } catch (e) {
+    results.push({ name: 'UVENTET FEIL', ok: false, got: String((e && e.stack) || e).slice(0, 600) });
+  } finally {
+    _kfLukk(); document.getElementById('kf-beskjed')?.remove();
+    try { _closeVersionHistory(); } catch (e) {}
+    document.getElementById('vh-list').innerHTML = keep.vhHtml; document.getElementById('vh-overlay').classList.toggle('show', keep.vhVist);
+    Object.assign(_offDb, ekteDb);
+    Object.assign(_idb, keep.idb);
+    console.warn = keep.warn;
+    for (const n of FN) window[n] = ekteFn[n];
+    _lockHeartbeatStop(); _lockRetryStop(); document.getElementById('lock-overlay')?.remove();
+    _currentUser = keep.user; _currentProfile = keep.prof; _userOrg = keep.org; _userMemberships = keep.mem; _activeOrgId = keep.akt; _offTattMed = keep.tatt; _offFangst = keep.fangst;
+    _cachedCustomers = keep.kunder; _offUtenNett = keep.uten; _offIdent = keep.ident; _offNettErTilbake = keep.tilbake; _roReason = keep.grunn; S.ui.readOnly = keep.ro; _supabaseProjectId = keep.pid;
+    _pendingCloudSync = keep.vent; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; _db = keep.db; _dataRevBase = keep.rev; _dataRevDisabled = keep.av; _dataRevLogged = keep.logget; _dataRevSent = keep.sendt;
+    _offVinduLagreId = keep.vindu; _offHarSynket = keep.harSynket; _offLokalFeilVist = keep.feilVist; _lockState = keep.laas; _lockDisabled = keep.laasAv; _isOffline = keep.offline;
+    _versionSnapshotDisabled = keep.snapAv; _dbHasStatusCol = keep.statusCol; _autoSaveCount = keep.teller; _lastSaveTime = keep.sisteLagret; S.project.name = keep.navn; S.project.projectNo = keep.projNo; _nyvVist = keep.nyv;
+    _kfNett = keep.kfNett; _kfSer = keep.kfSer; _kfHistGjort = keep.kfHist; _kfVelger = null; _omDisabled = keep.omAv; _omLogget = keep.omLogget; _omIndex = keep.omIndex; _omVarslet = keep.omVarslet;
+    lsSett(_OM_MASKIN, keep.lsMaskin); lsSett(_KF_SETT, keep.lsSettet);
+    _autoSaveInProgress = false; clearTimeout(_autoSaveTimer); clearTimeout(_offSynkSnartT); _offSynkP = null; _offSynkIgjen = false; _offSynkTimerStell();
+    document.getElementById('project-list-screen').style.display = keep.listeVis;
+    document.body.classList.toggle('uten-nett', keep.klasse);
+    if (ind()) { ind().className = keep.indKlasse; ind().title = keep.indTittel; ind().innerHTML = keep.indHtml; }
+    try { _lockBannerPaint(); } catch (e) {}
+    try { _vpLinjerPaint(); } catch (e) {}
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_offlineConflictRegressionTest267: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
   return { ok: allOk, results };
 }
 
@@ -117842,6 +119050,9 @@ async function _fetchProjectList() {
     // 171: statusradene for delte prosjekter hentes i SAMME runde (eget, lite spørsmål — ikke en
     // join i kandidatstigen). Feiler det, står forrige svar; mangler tabellen, er det fail-open.
     const orgStatusP = _fetchOrgStatusRows();
+    // 267: merkene «Tatt med offline av …» hentes i samme runde (eget, lite spørsmål). Mangler
+    // tabellen, spørres det ikke igjen i denne økta, og ingen merker vises (fail-open).
+    const omP = _omHent();
     for (const cols of candidates) {
       try {
         data = await _selectAll(() => _db.from('romtegner_projects').select(cols).order('updated_at', { ascending: false }).order('id'));
@@ -117849,6 +119060,7 @@ async function _fetchProjectList() {
       } catch (e) { lastErrMsg = e.message; data = null; if (_vismaNoMissingColumn(e)) _vismaNoDisabled = true; }
     }
     _orgStatusIndex(await orgStatusP);
+    _omIndekser(await omP);
     // Return null (not []) on error so the caller can keep showing the last good
     // list instead of blanking it out.
     if (data === null) { console.warn('Fetch projects failed:', lastErrMsg); return null; }
@@ -118210,6 +119422,9 @@ function _roReasonText() {
   if (!r) return '';
   if (r.kind === 'format') return DATA_FORMAT_TEKST;
   if (r.kind === 'utenNett') return r.utlopt ? _OFF_TEKST_UTLOPT : _OFF_TEKST_PROSJEKT;   // 265 · 266: 14 dager
+  // 267: «Se på dem først», og «Åpne skrivebeskyttet» fra varselet om at prosjektet er tatt med offline.
+  if (r.kind === 'toVersjoner') return 'To versjoner. Du ser ' + (r.viser === 'annen' ? (r.annen ? _dataRevGenitiv(r.annen) + ' versjon' : 'den andre versjonen') : 'din versjon') + '. Velg versjon for å arbeide videre.';
+  if (r.kind === 'offlineMerke') return (r.navn || 'En kollega') + ' har tatt prosjektet med offline.';
   return r.annen + ' har lagret prosjektet' + (r.tid ? ' ' + r.tid : '') + '. '
     + (r.histOk ? 'Din versjon ligger i versjonshistorikken.' : 'Din versjon er tatt vare på på denne maskinen.');
 }
@@ -118259,20 +119474,13 @@ async function _dataRevStop(naa, saveData) {
   } catch (e) { console.warn('[263] lokal kopi:', e && e.message); }
   _roReason = { kind: 'konflikt', annen, tid, histOk, label };
   _pendingCloudSync = false;
+  // 267: min versjon holdes også i minnet, så «Bruk min versjon» og «Se på dem først» har den
+  // uansett hva vinduet viser. (Vinduet er skrivebeskyttet, så den endres ikke.)
+  _kfNett = { id, data: saveData, navn: S.project.name || 'Uten navn', beskr: S.project.description || '', naa, histOk, label, grunn: _roReason, sendId: null };
   _dataRevGoReadOnly();
-  // Meldingen ventes IKKE på: lagringen som ble stoppet skal få feilen sin med en gang.
-  _lockModal({
-    tittel: annen + ' har lagret prosjektet',
-    linjer: [
-      'Lagringen din ble stoppet, så ingenting er skrevet over.',
-      histOk ? 'Din versjon ligger i versjonshistorikken.'
-             : 'Din versjon er tatt vare på på denne maskinen, og du kan lagre den som fil.',
-    ],
-    knapper: [
-      { id: 'nyeste', tekst: 'Last inn den nyeste versjonen', primar: true },
-      { id: 'bli',    tekst: 'Se på min versjon' },
-    ],
-  }).then(valg => { if (valg === 'nyeste') _dataRevLoadNewest(); });
+  // 267: dialogen «velg versjon» i stedet for den enkle meldingen fra 263. Ventes IKKE på:
+  // lagringen som ble stoppet skal få feilen sin med en gang. Banneret har «Velg versjon» hele tiden.
+  _kfAuto(id);
 }
 
 // FORMAT: prosjektet er lagret med nyere kode enn denne. Ingenting herfra skal skrives.
@@ -118959,7 +120167,22 @@ function _lockBannerPaint() {
     el.innerHTML = '<span class="ro-banner-txt">🔒 Skrivebeskyttet — <b>' + _esc(_roReason.annen) + '</b> har lagret prosjektet'
       + (_roReason.tid ? ' ' + _esc(_roReason.tid) : '') + '. '
       + (_roReason.histOk ? 'Din versjon ligger i versjonshistorikken.' : 'Din versjon er tatt vare på på denne maskinen.')
-      + '</span><button class="ro-banner-btn" onclick="_dataRevLoadNewest()">Last inn den nyeste versjonen</button>';
+      + '</span><button class="ro-banner-btn" onclick="_kfVelg()">Velg versjon</button>';
+    return;
+  }
+  // 267: «Se på dem først» — den ene versjonen vises, med knapp for den andre og for valget.
+  if (_roReason && _roReason.kind === 'toVersjoner') {
+    const annens = _roReason.annen ? _dataRevGenitiv(_roReason.annen) + ' versjon' : 'den andre versjonen';
+    const serAnnen = _roReason.viser === 'annen';
+    el.innerHTML = '<span class="ro-banner-txt">🔒 To versjoner — du ser <b>' + _esc(serAnnen ? annens : 'din versjon') + '</b>. Ingenting kan endres før du har valgt.</span>'
+      + '<button class="ro-banner-btn" onclick="_kfSeBytt()">' + _esc(serAnnen ? 'Vis min versjon' : 'Vis ' + annens) + '</button>'
+      + '<button class="ro-banner-btn" onclick="_kfVelg()">Velg versjon</button>';
+    return;
+  }
+  // 267: åpnet skrivebeskyttet fordi en annen har tatt prosjektet med offline. Ingen lås er tatt.
+  if (_roReason && _roReason.kind === 'offlineMerke') {
+    el.innerHTML = '<span class="ro-banner-txt">🔒 Skrivebeskyttet — <b>' + _esc(_roReason.navn || 'En kollega') + '</b> har tatt prosjektet med offline.</span>'
+      + '<button class="ro-banner-btn" onclick="_omAapneForRedigering()">Åpne for redigering</button>';
     return;
   }
   const o = _lockState.owner || {};
@@ -119482,6 +120705,9 @@ function _dismissRecovery() {
 
 // ─── VERSION HISTORY ─────────────────────────────────────────
 let _versionSnapshotDisabled = false; // set true if permission denied
+// 267: typene som aldri ryddes av 50-grensen (den gjelder bare 'autosave', se under) og som alltid
+// vises i historikken. Beslutning 13: de ryddes ikke automatisk.
+const _VH_BEHOLDES = ['offline', 'konflikt'];
 async function _createVersionSnapshot(type, label) {
   if (!_db || !_supabaseProjectId || _versionSnapshotDisabled) return;
   // 060 regel 4: et versjonssnapshot ER en skriving til skyen.
@@ -119525,11 +120751,26 @@ async function _showVersionHistory() {
   listEl.innerHTML = '<div class="vh-empty">Laster...</div>';
 
   try {
-    const { data: versions } = await _db.from('project_versions')
+    const { data: nyeste } = await _db.from('project_versions')
       .select('id, version_type, label, created_at')
       .eq('project_id', _supabaseProjectId)
       .order('created_at', { ascending: false })
       .limit(50);
+    // 267: versjonene fra to-versjoner-valg og fra offline skal ALLTID være med i lista, også når
+    // det ligger mer enn 50 nyere autolagringer foran dem. (De ryddes heller aldri av 50-grensen.)
+    let versions = nyeste || [];
+    try {
+      const { data: tatt } = await _db.from('project_versions')
+        .select('id, version_type, label, created_at')
+        .eq('project_id', _supabaseProjectId)
+        .in('version_type', _VH_BEHOLDES)
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (Array.isArray(tatt) && tatt.length) {
+        const har = new Set(versions.map(v => v.id));
+        versions = versions.concat(tatt.filter(v => !har.has(v.id))).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+      }
+    } catch (e) {}
 
     if (!versions || versions.length === 0) {
       listEl.innerHTML = '<div class="vh-empty">Ingen versjoner ennå. Versjoner opprettes automatisk ved jevnlig autolagring.</div>';
@@ -119540,13 +120781,17 @@ async function _showVersionHistory() {
       const t = new Date(v.created_at);
       const time = t.toLocaleTimeString('nb-NO', {hour:'2-digit',minute:'2-digit'});
       const date = t.toLocaleDateString('nb-NO');
-      // 263: en versjon som ble lagt hit fordi lagringen ble stoppet, skal ikke hete «Autolagring».
+      // 263 · 267: `konflikt` = den versjonen som ikke ble valgt da prosjektet hadde to versjoner (eller
+      // min versjon da lagringen ble stoppet). `offline` = min versjon fra en maskin uten nett.
+      // Etiketten på raden sier hvem sin og hvorfor.
       const typeLabel = v.version_type === 'manual' ? 'Manuell' : v.version_type === 'restore' ? 'Gjenoppretting'
-        : v.version_type === 'konflikt' ? 'Ikke lagret' : v.version_type === 'offline' ? 'Fra offline' : 'Autolagring';
+        : v.version_type === 'konflikt' ? 'To versjoner' : v.version_type === 'offline' ? 'Fra offline' : 'Autolagring';
       const typeCls = v.version_type === 'manual' ? ' manual' : v.version_type === 'restore' ? ' restore' : '';
       const label = v.label ? `<span class="vh-item-label">${esc(v.label)}</span>` : '';
+      // 267: disse kan være eldre enn i dag, og da sier klokkeslettet alene for lite.
+      const dagTekst = (_VH_BEHOLDES.includes(v.version_type) && t.toDateString() !== new Date().toDateString()) ? _kfDato(t) + ' ' : '';
       return `<div class="vh-item" title="${date} ${time}">
-        <span class="vh-item-time">${time}</span>
+        <span class="vh-item-time">${dagTekst}${time}</span>
         <span class="vh-item-type${typeCls}">${typeLabel}</span>
         ${label}
         <button class="vh-item-btn" onclick="event.stopPropagation();_restoreVersion('${v.id}')">Gjenopprett</button>
@@ -120709,7 +121954,7 @@ async function _renderProjectList() {
     return `<tr class="pl-tr" onclick="_openCloudProject('${p.id}')">
       <td class="pl-td pl-td-check" onclick="event.stopPropagation()"><input type="checkbox" class="pl-check pl-row-check" data-pid="${p.id}"${checked} onchange="_toggleProjectSelect('${p.id}',this.checked)"></td>
       <td class="pl-td pl-td-firma" title="${esc(custName)}">${firmaCell}</td>
-      <td class="pl-td pl-td-proj" title="${esc(p.name)}"><div class="pl-proj-line"><span class="pl-proj-name pl-proj-name-project">${esc(p.name)}</span>${_plKundeBadge(p.id)}${_plLaasBadge(p)}${_plCustomerWonBadge(p)}${_offBadge(p)}</div>${subLine ? '<span class="pl-td-sub">'+subLine+'</span>' : ''}</td>
+      <td class="pl-td pl-td-proj" title="${esc(p.name)}"><div class="pl-proj-line"><span class="pl-proj-name pl-proj-name-project">${esc(p.name)}</span>${_plKundeBadge(p.id)}${_plLaasBadge(p)}${_plCustomerWonBadge(p)}${_offBadge(p)}${_omBadge(p)}</div>${subLine ? '<span class="pl-td-sub">'+subLine+'</span>' : ''}</td>
       <td class="pl-td pl-td-resp" title="${esc(_responsibleDisplayName(p._responsible, p._responsibleUserId))}">${responsible}</td>
       <td class="pl-td pl-td-type" title="${esc(typeObj.label)}"><span class="pl-type-ico">${IC(_PL_TYPE_ICON[type]||_MOD_ICON[type]||'home',18)}</span></td>
       <td class="pl-td" onclick="event.stopPropagation()"><select class="pl-status-sel" style="background:${statusObj.color}22;color:${statusObj.color};border:1px solid ${statusObj.color}44;border-radius:12px;padding:2px 8px;font-size:12px;font-weight:600;cursor:pointer;appearance:none;-webkit-appearance:none;outline:none" onchange="_quickSetStatus('${p.id}',this.value,this)">${SALES_STATUSES.map(s=>`<option value="${s.id}"${s.id===status?' selected':''}>${s.label}</option>`).join('')}</select>${_plVismaNoHtml(p, inTrash)}${_plRowActionsHtml(p, inTrash)}${_prosjekteringBridgeHtml(p) || _deliveryCellHtml(p)}</td>
@@ -122872,6 +124117,9 @@ async function _openCloudProject(id) {
   // 266: har kopien på maskinen endringer som ikke er sendt, sendes de først. Går ikke det (en annen
   // arbeider i prosjektet, to versjoner), åpnes kopien — ikke skyens versjon.
   if (_offTattMed.has(id) && await _offAapneUsynket(id)) return;
+  // 267: har en annen tatt prosjektet med offline? Spørres samtidig med at raden hentes (ingen ekstra
+  // ventetid). Finnes ikke tabellen, er svaret tomt og alt er som før.
+  const _omP = _omHentFor(id);
   const row = await _loadFromSupabase(id);
   if (!row || !row.data) { alert('Kunne ikke laste prosjektet.'); return; }
   // 060 §2: laasen tas HER — etter at raden er hentet (vi trenger navnet til modalen), men
@@ -122885,8 +124133,17 @@ async function _openCloudProject(id) {
   // ingen lås (vi kan ikke lagre uansett, og skal ikke sperre den som kan).
   _roReason = null;
   const _forNyttFormat = _dataFormatOf(row.data) > DATA_FORMAT;
+  // 267: varselet «<navn> har tatt prosjektet med offline» kommer FØR låsen, med valgene «Åpne
+  // likevel» (vanlig åpning) og «Åpne skrivebeskyttet» (ingen lås tas). Lukkes det, åpnes ingenting.
+  let _omLes = null;
+  if (!_isAppEmbed() && !_forNyttFormat) {
+    const v = await _omVarsel(row.id, navn, _omP);
+    if (v === 'tilbake') return;
+    if (v && v.les) _omLes = v;
+  }
   if (_isAppEmbed()) { S.ui.readOnly = true; }
   else if (_forNyttFormat) { S.ui.readOnly = true; }
+  else if (_omLes) { S.ui.readOnly = true; }
   else if (!(await _lockEnterProject(row.id, navn))) return;
   _supabaseProjectId = row.id;
   _projectFileHandle = null;
@@ -122895,6 +124152,9 @@ async function _openCloudProject(id) {
   // 263: husk revisjonen prosjektet ble åpnet med — det er den lagringen sjekkes mot.
   // (I appens innebygde visning lagres ingenting; der settes bare revisjonen.)
   if (_isAppEmbed()) _dataRevSetBaseFromRow(row); else _dataRevOpened(row);
+  if (_omLes && !_roReason) { _roReason = { kind: 'offlineMerke', navn: _omLes.navn }; S.ui.readOnly = true; _lockApplyReadOnly(true); }
+  // 267: fikk jeg min versjon erstattet sist? Sjekkes i bakgrunnen, og bare når en annen lagret sist.
+  if (!_isAppEmbed()) _kfBeskjedSjekk(row);
   // spec-pdf-forside-prosjektnr-og-romoversikt-rekkefolge.md DEL B: den DEDIKERTE project_no-
   // kolonnen er alltid fasiten, JSON-blobbens egen kopi (data.project.projectNo, gjenopprettet av
   // _restoreProject rett over) er bare et speil av den — synk her selvhelbreder et prosjekt der
@@ -125211,6 +126471,9 @@ function _resetProjectState() {
   // 263: et nytt/annet prosjekt arver aldri forrige prosjekts revisjon, ventende sending eller
   // grunn til skrivebeskyttelse. (Gjenopprettingskopien i IndexedDB står — den er prosjektets.)
   if (_roReason) _lockModalClose();   // meldingen om stoppet lagring hører til prosjektet vi forlater
+  // 267: det samme for «velg versjon» når den gjelder det åpne prosjektet (ikke varselet ved åpning).
+  if (_kfNett || _kfSer) { const o = document.getElementById('kf-ov'); if (o && o.getAttribute('data-kf') === 'velg') _kfLukk(); }
+  _kfNett = null; _kfSer = null;
   _dataRevBase = null; _dataRevSent = []; _pendingCloudSync = false; _roReason = null;
   _offVinduLagreId = null;   // 266: kjeden av lokale lagringer hører til prosjektet vi forlater
   if (_offTattMed.size) setTimeout(() => { try { _vpLinjerPaint(); } catch (e) {} }, 300);

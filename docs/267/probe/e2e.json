@@ -1,0 +1,378 @@
+{
+ "port": 4080,
+ "start": "2026-12-09T14:32:57.074Z",
+ "steg": {
+  "ekte": {
+   "bruker": true,
+   "liste": 438,
+   "rader": 211,
+   "avEtterOppstart": true,
+   "av": true,
+   "svar": null,
+   "merkerILista": 0,
+   "feil": []
+  },
+  "A": {
+   "tok": [
+    true,
+    true
+   ],
+   "rom": 6,
+   "merker1": [
+    {
+     "berit": false,
+     "maskin": true,
+     "tatt": true
+    }
+   ],
+   "merker2": [
+    {
+     "berit": false,
+     "maskin": true,
+     "tatt": true
+    }
+   ]
+  },
+  "B_merke": {
+   "riktig": true,
+   "form": " <span class=\"pl-om-badge\"  >Tatt med offline av X 09.12.</span>"
+  },
+  "D_varsel": {
+   "slag": "merke",
+   "knapper": [
+    "Åpne likevel",
+    "Åpne skrivebeskyttet"
+   ],
+   "innenfor": true,
+   "form": true
+  },
+  "D_les": {
+   "pid": "da7702e2-4e41-4ed3-8dd9-3921f90bb790",
+   "rom0": "Leilighet 1",
+   "ro": true,
+   "grunn": "offlineMerke",
+   "rev": 3,
+   "banner": {
+    "knapper": [
+     "Åpne for redigering"
+    ],
+    "toVersjoner": false,
+    "offline": true
+   },
+   "linjer": [],
+   "laast": null
+  },
+  "E": {
+   "ms": 3939,
+   "dialog": {
+    "tittel": "Berit B har også endret dette prosjektet",
+    "knapper": [
+     "Bruk min versjon",
+     "Bruk Berit Bs versjon",
+     "Se på dem først",
+     "Avgjør senere"
+    ],
+    "innenfor": true,
+    "tekst": "Du tok E2E 267-1 med offline i dag TT:MM. Berit B lagret sist i dag TT:MM.Din versjonlagret på denne maskinen i dag TT:MM · 6 rom · 3 med kabel · 3 med folieBerit Bs versjonlagret i dag TT:MM · 6 rom · 3 med kabel · 3 med folieDin versjon ligger også i versjonshistorikken. Versjonene flettes ikke sammen. Den du ikke velger, blir liggende i versjonshistorikken."
+   },
+   "rad": {
+    "rev": 4,
+    "rom0": "BERITS-P1",
+    "lagretAvBerit": true,
+    "laast": "meg",
+    "skrevet": 2,
+    "versjoner": [
+     {
+      "type": "offline",
+      "rom0": "MIN-P1",
+      "erstattetEierBerit": false,
+      "etikettOk": true
+     }
+    ],
+    "merker": [
+     {
+      "berit": false,
+      "maskin": true,
+      "tatt": true
+     }
+    ]
+   },
+   "kopi": {
+    "usynket": true,
+    "baseRev": 3,
+    "rom0": "MIN-P1",
+    "konflikt": {
+     "rev": 4,
+     "histOk": true,
+     "annen": "Berit B"
+    }
+   }
+  },
+  "E_min": {
+   "ms": 120,
+   "rad": {
+    "rev": 5,
+    "rom0": "MIN-P1",
+    "lagretAvBerit": false,
+    "laast": "meg",
+    "skrevet": 3,
+    "versjoner": [
+     {
+      "type": "offline",
+      "rom0": "MIN-P1",
+      "erstattetEierBerit": false,
+      "etikettOk": true
+     },
+     {
+      "type": "konflikt",
+      "rom0": "BERITS-P1",
+      "erstattetEierBerit": true,
+      "etikettOk": true
+     }
+    ],
+    "merker": [
+     {
+      "berit": false,
+      "maskin": true,
+      "tatt": true
+     }
+    ]
+   },
+   "kopi": {
+    "usynket": false,
+    "baseRev": 5,
+    "rom0": "MIN-P1",
+    "konflikt": null
+   },
+   "vindu": {
+    "pid": "2c1a24c1-e8e9-403c-804e-e1c3b20ddf30",
+    "rom0": "MIN-P1",
+    "ro": false,
+    "grunn": null,
+    "viser": null,
+    "rev": 5,
+    "banner": null,
+    "linjer": []
+   }
+  },
+  "F": {
+   "valg": "annen",
+   "rad": {
+    "rev": 4,
+    "rom0": "BERITS-P2",
+    "lagretAvBerit": true,
+    "laast": null,
+    "skrevet": 3,
+    "versjoner": [
+     {
+      "type": "offline",
+      "rom0": "MIN-P2",
+      "erstattetEierBerit": false,
+      "etikettOk": true
+     }
+    ],
+    "merker": [
+     {
+      "berit": false,
+      "maskin": true,
+      "tatt": true
+     }
+    ]
+   },
+   "kopi": {
+    "usynket": false,
+    "baseRev": 4,
+    "rom0": "BERITS-P2",
+    "konflikt": null
+   }
+  },
+  "G": {
+   "ms": 6,
+   "riktig": true,
+   "form": "X valgte sin versjon 09.12. Din ligger i versjonshistorikken.",
+   "knapper": [
+    "Åpne versjonshistorikken",
+    "OK"
+   ],
+   "innenfor": true,
+   "rom0": "MIN-P1",
+   "varsel": false
+  },
+  "G_historikk": [
+   {
+    "type": "To versjoner",
+    "hennes": true,
+    "offline": false,
+    "knapp": true
+   },
+   {
+    "type": "Fra offline",
+    "hennes": false,
+    "offline": true,
+    "knapp": true
+   }
+  ],
+  "H": {
+   "a": true,
+   "b": true,
+   "merker": 0,
+   "flagg": null
+  }
+ },
+ "sjekker": [
+  {
+   "navn": "0.1 appen starter som før, hele lista vises, ingen JS-feil",
+   "ok": true
+  },
+  {
+   "navn": "0.2 den ekte databasen har IKKE tabellen project_offline_marks: merket er slått av (fail-open), ingen merker i lista",
+   "ok": true
+  },
+  {
+   "navn": "A1 begge er tatt med, og merket er satt på «serveren» (meg, tidspunkt, maskin)",
+   "ok": true
+  },
+  {
+   "navn": "A2 jeg ser ikke mitt eget merke en gang til",
+   "ok": true
+  },
+  {
+   "navn": "B1 Berit ser «Tatt med offline av <navn> dd.mm.» på prosjektet",
+   "ok": true
+  },
+  {
+   "navn": "C1 begge endringene ligger på maskinen (usynket), og ingenting er sendt",
+   "ok": true
+  },
+  {
+   "navn": "D1 Berit åpner prosjektet: varselet kommer, med «Åpne likevel» og «Åpne skrivebeskyttet»",
+   "ok": true
+  },
+  {
+   "navn": "D2 … og ingenting er åpnet før hun har valgt",
+   "ok": true
+  },
+  {
+   "navn": "D3 «Åpne likevel»: prosjektet åpnes som vanlig og kan endres",
+   "ok": true
+  },
+  {
+   "navn": "D4 hun lagrer: revisjonen øker, og det er hennes versjon som ligger i skyen",
+   "ok": true
+  },
+  {
+   "navn": "D5 «Åpne skrivebeskyttet»: åpnet uten lås, banneret sier hvorfor og har «Åpne for redigering»",
+   "ok": true
+  },
+  {
+   "navn": "D6 … og ingenting kan lagres derfra",
+   "ok": true
+  },
+  {
+   "navn": "D7 «Åpne for redigering» tar låsen, og prosjektet kan endres",
+   "ok": true
+  },
+  {
+   "navn": "D8 hun lagrer prosjekt 2 også",
+   "ok": true
+  },
+  {
+   "navn": "E1 dialogen kommer av seg selv når nettet er tilbake (3939 ms)",
+   "ok": true
+  },
+  {
+   "navn": "E2 … med de fire valgene, innenfor vinduet",
+   "ok": true
+  },
+  {
+   "navn": "E3 … og teksten sier når, og antall rom i hver versjon",
+   "ok": true
+  },
+  {
+   "navn": "E4 ingenting er skrevet over: skyen har Berits, maskinen har min, og min ligger i historikken",
+   "ok": true
+  },
+  {
+   "navn": "E5 «Se på dem først»: Berits versjon vises skrivebeskyttet, med «Vis min versjon» og «Velg versjon»",
+   "ok": true
+  },
+  {
+   "navn": "E6 «Vis min versjon» bytter, fortsatt skrivebeskyttet",
+   "ok": true
+  },
+  {
+   "navn": "E7 ingenting kan endres mens det ses på",
+   "ok": true
+  },
+  {
+   "navn": "E8 «Bruk min versjon»: min versjon ligger i skyen, lagret én gang",
+   "ok": true
+  },
+  {
+   "navn": "E9 Berits versjon ligger i versjonshistorikken (type konflikt), merket med hvem som valgte",
+   "ok": true
+  },
+  {
+   "navn": "E10 kopien er synket mot den nye revisjonen, og prosjektet er åpent med min versjon og kan endres",
+   "ok": true
+  },
+  {
+   "navn": "E11 ingen JS-feil hos meg så langt",
+   "ok": true
+  },
+  {
+   "navn": "F1 prosjekt 2 er merket «To versjoner – velg» i lista, og merket er en knapp",
+   "ok": true
+  },
+  {
+   "navn": "F2 «Bruk Berit Bs versjon»: ingenting skrives til prosjektet i skyen",
+   "ok": true
+  },
+  {
+   "navn": "F3 min versjon ligger i versjonshistorikken (type offline)",
+   "ok": true
+  },
+  {
+   "navn": "F4 kopien på maskinen er Berits versjon, synket",
+   "ok": true
+  },
+  {
+   "navn": "F5 prosjektet åpnes med Berits versjon og kan endres",
+   "ok": true
+  },
+  {
+   "navn": "G1 Berit åpner prosjektet: «<navn> valgte sin versjon dd.mm. Din ligger i versjonshistorikken.»",
+   "ok": true
+  },
+  {
+   "navn": "G2 … hun ser versjonen som ble valgt, og får ikke varselet om offline en gang til i samme økt",
+   "ok": true
+  },
+  {
+   "navn": "G3 versjonshistorikken viser «To versjoner» (hennes versjon, med hvem som valgte) og «Fra offline», begge med «Gjenopprett»",
+   "ok": true
+  },
+  {
+   "navn": "G4 beskjeden vises én gang",
+   "ok": true
+  },
+  {
+   "navn": "G5 ingen JS-feil hos Berit",
+   "ok": true
+  },
+  {
+   "navn": "H1 «Fjern fra denne maskinen» fjerner merkene",
+   "ok": true
+  },
+  {
+   "navn": "H2 … og Berit ser det ikke lenger",
+   "ok": true
+  },
+  {
+   "navn": "H3 ingen JS-feil hos meg",
+   "ok": true
+  }
+ ],
+ "ok": 38,
+ "av": 38
+}
