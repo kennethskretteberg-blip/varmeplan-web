@@ -1,6 +1,6 @@
 {
- "port": 4086,
- "start": "2026-12-09T15:37:56.618Z",
+ "port": 4097,
+ "start": "2026-12-09T15:59:15.920Z",
  "steg": {
   "A_foer": {
    "flagg": null,
@@ -8,7 +8,7 @@
    "meny": false,
    "pakket": 0,
    "css": false,
-   "maskin": "{\"id\":\"fe187343-b2bd-4433-a7c9-a7631cf3c787\",\"navn\":\"Chrome på Mac\"}",
+   "maskin": null,
    "graa": 0
   },
   "B_start": {
@@ -65,12 +65,12 @@
     "etter": 1,
     "feil": null
    },
-   "ms": 1616,
+   "ms": 1626,
    "kopi": {
     "usynket": true,
     "baseRev": 3,
     "rom": 1,
-    "siden": 1796830705807,
+    "siden": 1796831985087,
     "eier": true
    },
    "knapper": {
@@ -89,15 +89,15 @@
    "rader": [
     {
      "navn": "—",
-     "merker": "Ikke synket"
-    },
-    {
-     "navn": "—",
-     "merker": "Ikke synket"
-    },
-    {
-     "navn": "—",
      "merker": "På denne maskinen"
+    },
+    {
+     "navn": "—",
+     "merker": "Ikke synket"
+    },
+    {
+     "navn": "—",
+     "merker": "Ikke synket"
     }
    ],
    "linjer": [
@@ -121,7 +121,7 @@
    ],
    "rader": [
     {
-     "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+     "id": "e3c2809f-e3ea-4142-b0b1-ed046e033b47",
      "slag": "usynket",
      "status": "Ikke synket · har ligget i 1 dag",
      "knapper": [
@@ -130,7 +130,7 @@
      ]
     },
     {
-     "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+     "id": "96dc88c0-27e3-44a1-8009-6c462ec95a3a",
      "slag": "usynket",
      "status": "Ikke synket · har ligget i under en time",
      "knapper": [
@@ -139,9 +139,9 @@
      ]
     },
     {
-     "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+     "id": "1772ca6f-8b08-4e78-a450-6e788bde81b9",
      "slag": "synket",
-     "status": "Synket i dag 16:38",
+     "status": "Synket i dag 16:59",
      "knapper": [
       "Lagre som fil",
       "Fjern fra denne maskinen"
@@ -150,7 +150,7 @@
    ]
   },
   "B_fjern": {
-   "ms": 402,
+   "ms": 401,
    "feil": [],
    "data": {
     "rader": 2,
@@ -200,19 +200,19 @@
     "usynket": true,
     "baseRev": 3,
     "rom": 1,
-    "siden": 1796830705807,
+    "siden": 1796831985087,
     "eier": true
    },
    "p2": {
     "usynket": true,
     "baseRev": 3,
     "rom": 1,
-    "siden": 1796722711050,
+    "siden": 1796723990377,
     "eier": true
    }
   },
   "D": {
-   "ms": 2019,
+   "ms": 2016,
    "foer": {
     "rev": 3,
     "rom": 0
@@ -264,7 +264,7 @@
     "usynket": false,
     "baseRev": 5,
     "rom": 2,
-    "siden": 1796830742420,
+    "siden": 1796832021771,
     "eier": true
    }
   },
@@ -287,7 +287,7 @@
     "meny": false,
     "pakket": 0,
     "css": false,
-    "maskin": "{\"id\":\"fe187343-b2bd-4433-a7c9-a7631cf3c787\",\"navn\":\"Chrome på Mac\"}",
+    "maskin": null,
     "graa": 0
    }
   },
@@ -398,7 +398,7 @@
    }
   },
   {
-   "navn": "B5 prosjektet åpnes og kan endres uten nett; autosaven skriver til maskinen (1616 ms) med «usendt siden»",
+   "navn": "B5 prosjektet åpnes og kan endres uten nett; autosaven skriver til maskinen (1626 ms) med «usendt siden»",
    "ok": true,
    "fikk": {
     "rom": {
@@ -406,12 +406,12 @@
      "etter": 1,
      "feil": null
     },
-    "ms": 1616,
+    "ms": 1626,
     "kopi": {
      "usynket": true,
      "baseRev": 3,
      "rom": 1,
-     "siden": 1796830705807,
+     "siden": 1796831985087,
      "eier": true
     },
     "knapper": {
@@ -448,15 +448,15 @@
     "rader": [
      {
       "navn": "—",
-      "merker": "Ikke synket"
-     },
-     {
-      "navn": "—",
-      "merker": "Ikke synket"
-     },
-     {
-      "navn": "—",
       "merker": "På denne maskinen"
+     },
+     {
+      "navn": "—",
+      "merker": "Ikke synket"
+     },
+     {
+      "navn": "—",
+      "merker": "Ikke synket"
      }
     ],
     "linjer": [
@@ -484,7 +484,7 @@
     ],
     "rader": [
      {
-      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "id": "e3c2809f-e3ea-4142-b0b1-ed046e033b47",
       "slag": "usynket",
       "status": "Ikke synket · har ligget i 1 dag",
       "knapper": [
@@ -493,7 +493,7 @@
       ]
      },
      {
-      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "id": "96dc88c0-27e3-44a1-8009-6c462ec95a3a",
       "slag": "usynket",
       "status": "Ikke synket · har ligget i under en time",
       "knapper": [
@@ -502,9 +502,9 @@
       ]
      },
      {
-      "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+      "id": "1772ca6f-8b08-4e78-a450-6e788bde81b9",
       "slag": "synket",
-      "status": "Synket i dag 16:38",
+      "status": "Synket i dag 16:59",
       "knapper": [
        "Lagre som fil",
        "Fjern fra denne maskinen"
@@ -528,7 +528,7 @@
     ],
     "rader": [
      {
-      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "id": "e3c2809f-e3ea-4142-b0b1-ed046e033b47",
       "slag": "usynket",
       "status": "Ikke synket · har ligget i 1 dag",
       "knapper": [
@@ -537,7 +537,7 @@
       ]
      },
      {
-      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "id": "96dc88c0-27e3-44a1-8009-6c462ec95a3a",
       "slag": "usynket",
       "status": "Ikke synket · har ligget i under en time",
       "knapper": [
@@ -546,9 +546,9 @@
       ]
      },
      {
-      "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+      "id": "1772ca6f-8b08-4e78-a450-6e788bde81b9",
       "slag": "synket",
-      "status": "Synket i dag 16:38",
+      "status": "Synket i dag 16:59",
       "knapper": [
        "Lagre som fil",
        "Fjern fra denne maskinen"
@@ -572,7 +572,7 @@
     ],
     "rader": [
      {
-      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "id": "e3c2809f-e3ea-4142-b0b1-ed046e033b47",
       "slag": "usynket",
       "status": "Ikke synket · har ligget i 1 dag",
       "knapper": [
@@ -581,7 +581,7 @@
       ]
      },
      {
-      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "id": "96dc88c0-27e3-44a1-8009-6c462ec95a3a",
       "slag": "usynket",
       "status": "Ikke synket · har ligget i under en time",
       "knapper": [
@@ -590,9 +590,9 @@
       ]
      },
      {
-      "id": "efabc163-2b98-4d26-a6e1-7464d86b2b32",
+      "id": "1772ca6f-8b08-4e78-a450-6e788bde81b9",
       "slag": "synket",
-      "status": "Synket i dag 16:38",
+      "status": "Synket i dag 16:59",
       "knapper": [
        "Lagre som fil",
        "Fjern fra denne maskinen"
@@ -610,7 +610,7 @@
      "usynket": true,
      "baseRev": 3,
      "rom": 1,
-     "siden": 1796722711050,
+     "siden": 1796723990377,
      "eier": true
     }
    }
@@ -690,14 +690,14 @@
      "usynket": true,
      "baseRev": 3,
      "rom": 1,
-     "siden": 1796830705807,
+     "siden": 1796831985087,
      "eier": true
     },
     "p2": {
      "usynket": true,
      "baseRev": 3,
      "rom": 1,
-     "siden": 1796722711050,
+     "siden": 1796723990377,
      "eier": true
     }
    }
@@ -710,23 +710,23 @@
      "usynket": true,
      "baseRev": 3,
      "rom": 1,
-     "siden": 1796830705807,
+     "siden": 1796831985087,
      "eier": true
     },
     "d15k2": {
      "usynket": true,
      "baseRev": 3,
      "rom": 1,
-     "siden": 1796722711050,
+     "siden": 1796723990377,
      "eier": true
     }
    }
   },
   {
-   "navn": "D1 nettet tilbake: begge endringene sendes av seg selv (2019 ms), også etter 15 dager",
+   "navn": "D1 nettet tilbake: begge endringene sendes av seg selv (2016 ms), også etter 15 dager",
    "ok": true,
    "fikk": {
-    "ms": 2019,
+    "ms": 2016,
     "foer": {
      "rev": 3,
      "rom": 0
@@ -797,18 +797,18 @@
     ],
     "rader": [
      {
-      "id": "4f05fcc5-cd45-477d-b960-5aaa152572b3",
+      "id": "96dc88c0-27e3-44a1-8009-6c462ec95a3a",
       "slag": "synket",
-      "status": "Synket i dag 16:39",
+      "status": "Synket i dag 17:00",
       "knapper": [
        "Lagre som fil",
        "Fjern fra denne maskinen"
       ]
      },
      {
-      "id": "62f87812-b7cb-4038-a570-113ec8a458fe",
+      "id": "e3c2809f-e3ea-4142-b0b1-ed046e033b47",
       "slag": "synket",
-      "status": "Synket i dag 16:39",
+      "status": "Synket i dag 17:00",
       "knapper": [
        "Lagre som fil",
        "Fjern fra denne maskinen"
@@ -847,7 +847,7 @@
     "usynket": true,
     "baseRev": 4,
     "rom": 2,
-    "siden": 1796830742420,
+    "siden": 1796832021771,
     "eier": true
    }
   },
@@ -867,7 +867,7 @@
      "usynket": false,
      "baseRev": 5,
      "rom": 2,
-     "siden": 1796830742420,
+     "siden": 1796832021771,
      "eier": true
     }
    }

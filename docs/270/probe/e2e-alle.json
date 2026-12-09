@@ -1,0 +1,65 @@
+{
+ "start": "2026-12-09T15:53:59.854Z",
+ "prover": [
+  {
+   "navn": "265 starter uten nett",
+   "fil": "docs/265/probe/e2e.mjs",
+   "port": 4093,
+   "kode": 0,
+   "ok": 56,
+   "rode": [],
+   "kastet": [],
+   "sek": 134
+  },
+  {
+   "navn": "266 arbeide uten nett og synke",
+   "fil": "docs/266/probe/e2e.mjs",
+   "port": 4094,
+   "kode": 0,
+   "ok": 35,
+   "rode": [],
+   "kastet": [],
+   "sek": 61
+  },
+  {
+   "navn": "267 velg versjon, to vinduer",
+   "fil": "docs/267/probe/e2e.mjs",
+   "port": 4095,
+   "kode": 0,
+   "ok": 38,
+   "rode": [],
+   "kastet": [],
+   "sek": 59
+  },
+  {
+   "navn": "268 nye prosjekter uten nett",
+   "fil": "docs/268/probe/e2e.mjs",
+   "port": 4096,
+   "kode": 0,
+   "ok": 34,
+   "rode": [],
+   "kastet": [],
+   "sek": 62
+  },
+  {
+   "navn": "269 panel, grense, utlogging",
+   "fil": "docs/269/probe/e2e.mjs",
+   "port": 4097,
+   "kode": 0,
+   "ok": 31,
+   "rode": [],
+   "kastet": [],
+   "sek": 79
+  },
+  {
+   "navn": "270 nødbryteren",
+   "fil": "docs/270/probe/nodbryter.mjs",
+   "port": 4098,
+   "kode": 0,
+   "ok": 18,
+   "rode": [],
+   "kastet": [],
+   "sek": 70
+  }
+ ]
+}

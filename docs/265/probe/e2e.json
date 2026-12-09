@@ -1,6 +1,6 @@
 {
- "port": 4071,
- "start": "2026-12-09T12:48:38.866Z",
+ "port": 4093,
+ "start": "2026-12-09T15:53:59.900Z",
  "steg": {
   "A_medNett": {
    "lager": {
@@ -49,7 +49,7 @@
    "rader": 211
   },
   "B": {
-   "ms": 567,
+   "ms": 615,
    "tok": [
     true,
     true
@@ -92,7 +92,7 @@
       "medlemskap": 1,
       "aktivOrg": true,
       "logo": false,
-      "alderMs": 97,
+      "alderMs": 96,
       "org": [
        {
         "erp": "visma_paste,gbao10",
@@ -112,7 +112,7 @@
      }
     ],
     "persisted": false,
-    "bruktMB": 12.8,
+    "bruktMB": 13.2,
     "kvoteGB": 10.8
    },
    "sw": {
@@ -120,8 +120,8 @@
     "versjon": "265-1",
     "paa": true,
     "fraKopi": false,
-    "etag": "\"1b449888345fec5827f9\"",
-    "lagret": "Wed, 09 Dec 2026 12:49:10 GMT"
+    "etag": "\"210fed38b158690294d4\"",
+    "lagret": "Wed, 09 Dec 2026 15:54:31 GMT"
    },
    "persistFoer": false,
    "merker": 2
@@ -142,7 +142,7 @@
     "rader": 2,
     "merker": 2,
     "linjer": [
-     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.På denne maskinen"
     ],
     "tittel": "Varmeplan"
    },
@@ -244,7 +244,7 @@
    "krevNett": false
   },
   "C_getSession_utlopt": {
-   "ms": 19601,
+   "ms": 19539,
    "harOkt": false,
    "feil": "AuthRetryableFetchError: Failed to fetch",
    "kastet": null,
@@ -253,10 +253,10 @@
   },
   "C_grense": {
    "dag11": [
-    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager."
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager.På denne maskinen"
    ],
    "dag15": [
-    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet."
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet.På denne maskinen"
    ]
   },
   "D": {
@@ -356,8 +356,8 @@
     "versjon": "265-1",
     "paa": true,
     "fraKopi": false,
-    "etag": "\"1b449888345fec5827f9\"",
-    "lagret": "Wed, 09 Dec 2026 12:50:40 GMT"
+    "etag": "\"210fed38b158690294d4\"",
+    "lagret": "Wed, 09 Dec 2026 15:56:01 GMT"
    }
   },
   "H": {
@@ -547,7 +547,7 @@
       "medlemskap": 1,
       "aktivOrg": true,
       "logo": false,
-      "alderMs": 97,
+      "alderMs": 96,
       "org": [
        {
         "erp": "visma_paste,gbao10",
@@ -587,8 +587,8 @@
      "versjon": "265-1",
      "paa": true,
      "fraKopi": false,
-     "etag": "\"1b449888345fec5827f9\"",
-     "lagret": "Wed, 09 Dec 2026 12:49:10 GMT"
+     "etag": "\"210fed38b158690294d4\"",
+     "lagret": "Wed, 09 Dec 2026 15:54:31 GMT"
     }
    }
   },
@@ -623,7 +623,7 @@
     "rader": 2,
     "merker": 2,
     "linjer": [
-     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.På denne maskinen"
     ],
     "tittel": "Varmeplan",
     "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
@@ -647,7 +647,7 @@
     "rader": 2,
     "merker": 2,
     "linjer": [
-     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.På denne maskinen"
     ],
     "tittel": "Varmeplan",
     "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
@@ -666,7 +666,7 @@
    "navn": "C4 linja øverst på lista",
    "ok": true,
    "fikk": [
-    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.På denne maskinen"
    ]
   },
   {
@@ -682,8 +682,8 @@
     "versjon": "265-1",
     "paa": true,
     "fraKopi": true,
-    "etag": "\"1b449888345fec5827f9\"",
-    "lagret": "Wed, 09 Dec 2026 12:49:10 GMT"
+    "etag": "\"210fed38b158690294d4\"",
+    "lagret": "Wed, 09 Dec 2026 15:54:31 GMT"
    }
   },
   {
@@ -879,7 +879,7 @@
     "rader": 2,
     "merker": 2,
     "linjer": [
-     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.På denne maskinen"
     ],
     "tittel": "Varmeplan",
     "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarvei"
@@ -889,7 +889,7 @@
    "navn": "C18 økta ligger fortsatt i localStorage etter getSession() uten nett",
    "ok": true,
    "fikk": {
-    "ms": 19601,
+    "ms": 19539,
     "harOkt": false,
     "feil": "AuthRetryableFetchError: Failed to fetch",
     "kastet": null,
@@ -902,10 +902,10 @@
    "ok": true,
    "fikk": {
     "dag11": [
-     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager."
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i 11 dager. Koble den til nettet innen 3 dager.På denne maskinen"
     ],
     "dag15": [
-     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet."
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen. Maskinen har vært uten nett i mer enn 14 dager. Koble den til nettet.På denne maskinen"
     ]
    }
   },
@@ -973,8 +973,8 @@
     "versjon": "265-1",
     "paa": true,
     "fraKopi": false,
-    "etag": "\"1b449888345fec5827f9\"",
-    "lagret": "Wed, 09 Dec 2026 12:49:51 GMT"
+    "etag": "\"210fed38b158690294d4\"",
+    "lagret": "Wed, 09 Dec 2026 15:55:12 GMT"
    }
   },
   {
@@ -990,7 +990,7 @@
    "navn": "E1 uendret fil: ingen melding",
    "ok": true,
    "fikk": {
-    "foer": "1b449888345fec5827f9",
+    "foer": "210fed38b158690294d4",
     "r": false,
     "vist": false
    }
@@ -1134,8 +1134,8 @@
      "versjon": "265-1",
      "paa": true,
      "fraKopi": false,
-     "etag": "\"1b449888345fec5827f9\"",
-     "lagret": "Wed, 09 Dec 2026 12:50:40 GMT"
+     "etag": "\"210fed38b158690294d4\"",
+     "lagret": "Wed, 09 Dec 2026 15:56:01 GMT"
     }
    }
   },

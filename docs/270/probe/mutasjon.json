@@ -1,0 +1,40 @@
+{
+ "ingen (kontroll)": {
+  "gode": 19,
+  "av": 19,
+  "rode": []
+ },
+ "skriver uten betingelse på revisjonen": {
+  "gode": 15,
+  "av": 19,
+  "rode": [
+   "A2: skrivingen er betinget på revisjonen som ble lest",
+   "B1: kollegaens lagring er IKKE skrevet over (tre rom står)",
+   "B3: første skriving traff ingen rad, og det ble lest på nytt",
+   "F5: _dataRevPatch sender aldri data uten betingelsen når rev"
+  ]
+ },
+ "leser ikke på nytt når skrivingen traff 0 rader": {
+  "gode": 16,
+  "av": 19,
+  "rode": [
+   "B2: min endring ligger oppå kollegaens versjon",
+   "B3: første skriving traff ingen rad, og det ble lest på nytt",
+   "C1: `false` fra endre og ingen andre kolonner → ingenting sk"
+  ]
+ },
+ "feil fra databasen regnes som ok": {
+  "gode": 18,
+  "av": 19,
+  "rode": [
+   "D1: låsetriggeren avviser, og svaret er en feil (ikke «ok»)"
+  ]
+ },
+ "uten kolonnen: slår av revisjonen globalt": {
+  "gode": 18,
+  "av": 19,
+  "rode": [
+   "E3: … og uten å slå av revisjonen for det åpne prosjektet"
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 {
- "port": 4072,
- "start": "2026-12-09T13:12:26.337Z",
+ "port": 4094,
+ "start": "2026-12-09T15:56:13.673Z",
  "steg": {
   "A": {
    "kildeNr": 406,
@@ -32,7 +32,9 @@
    "linjer": [
     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
    ],
-   "knapper": [],
+   "knapper": [
+    "På denne maskinen"
+   ],
    "indikator": {
     "klasse": "tb-save saved",
     "tittel": "Lagret"
@@ -40,8 +42,8 @@
    "ro": false,
    "grunn": null,
    "banner": null,
-   "appTopp": "34px",
-   "linjeH": "34px",
+   "appTopp": "41px",
+   "linjeH": "41px",
    "feil": []
   },
   "B_utenRev": {
@@ -78,7 +80,7 @@
    "linjeH": "34px"
   },
   "C_lagret": {
-   "ms": 1674,
+   "ms": 1522,
    "kopi": {
     "usynket": true,
     "baseRev": 3,
@@ -111,7 +113,9 @@
     "linjer": [
      "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
     ],
-    "knapper": [],
+    "knapper": [
+     "På denne maskinen"
+    ],
     "indikator": {
      "klasse": "tb-save saved",
      "tittel": "Lagret"
@@ -119,8 +123,8 @@
     "ro": false,
     "grunn": null,
     "banner": null,
-    "appTopp": "34px",
-    "linjeH": "34px"
+    "appTopp": "41px",
+    "linjeH": "41px"
    },
    "kopi": {
     "usynket": true,
@@ -135,7 +139,7 @@
    "feil": []
   },
   "D": {
-   "ms": 2180,
+   "ms": 2020,
    "foer": {
     "rev": 3,
     "rom0": "Leilighet 1",
@@ -199,7 +203,7 @@
    }
   },
   "E": {
-   "ms": 2706,
+   "ms": 2526,
    "rad": {
     "rev": 5,
     "rom0": "BERITS-266",
@@ -313,7 +317,9 @@
     "linjer": [
      "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
     ],
-    "knapper": [],
+    "knapper": [
+     "På denne maskinen"
+    ],
     "indikator": {
      "klasse": "tb-save saved",
      "tittel": "Lagret"
@@ -321,8 +327,8 @@
     "ro": false,
     "grunn": null,
     "banner": null,
-    "appTopp": "34px",
-    "linjeH": "34px"
+    "appTopp": "41px",
+    "linjeH": "41px"
    }
   },
   {
@@ -412,7 +418,7 @@
    }
   },
   {
-   "navn": "C2 autosaven skriver til kopien på maskinen av seg selv (1674 ms)",
+   "navn": "C2 autosaven skriver til kopien på maskinen av seg selv (1522 ms)",
    "ok": true,
    "fikk": {
     "usynket": true,
@@ -479,10 +485,10 @@
    }
   },
   {
-   "navn": "D1 innen et minutt uten at noen trykker: sendt (2180 ms)",
+   "navn": "D1 innen et minutt uten at noen trykker: sendt (2020 ms)",
    "ok": true,
    "fikk": {
-    "dMs": 2180,
+    "dMs": 2020,
     "d1k": {
      "usynket": false,
      "baseRev": 4,
@@ -630,7 +636,7 @@
    "fikk": 0
   },
   {
-   "navn": "E1 konflikten oppdages av seg selv (2706 ms), og INGENTING er skrevet over",
+   "navn": "E1 konflikten oppdages av seg selv (2526 ms), og INGENTING er skrevet over",
    "ok": true,
    "fikk": {
     "e0": {

@@ -1,6 +1,6 @@
 {
- "port": 4085,
- "start": "2026-12-09T14:58:18.402Z",
+ "port": 4096,
+ "start": "2026-12-09T15:58:13.465Z",
  "steg": {
   "A": {
    "listeFoer": 438,
@@ -95,7 +95,7 @@
    "etter": 1,
    "feil": null,
    "dirty": true,
-   "ms": 1686,
+   "ms": 1627,
    "kopi": {
     "ny": true,
     "usynket": true,
@@ -162,7 +162,7 @@
    "feil": []
   },
   "C": {
-   "ms": 2119,
+   "ms": 2021,
    "foer": {
     "finnes": false,
     "satt": 0,
@@ -170,7 +170,7 @@
     "antall": 1
    },
    "rad": {
-    "nr": 402,
+    "nr": 403,
     "rev": 0,
     "rom": 1,
     "lagreId": true,
@@ -186,7 +186,7 @@
    "kopi": {
     "usynket": false,
     "baseRev": 0,
-    "nr": 402,
+    "nr": 403,
     "rom": 1,
     "eier": true,
     "bedrift": true,
@@ -195,7 +195,7 @@
     "dataNr": null
    },
    "dup": {
-    "nr": 403,
+    "nr": 402,
     "rev": 0,
     "rom": 1,
     "lagreId": true,
@@ -217,7 +217,7 @@
    }
   },
   "D": {
-   "ms": 2450,
+   "ms": 2421,
    "andre": {
     "sendt": 1
    },
@@ -248,7 +248,7 @@
    }
   },
   "E": {
-   "ms": 2493,
+   "ms": 2416,
    "dialog": {
     "tittel": "Prosjektet er ikke lagret i skyen",
     "tekst": "«E2E 268 avvist»Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.Ingenting er slettet. Lagre prosjektet som fil, så har du en kopi utenfor nettleseren. Fila kan åpnes igjen med «Importer fra fil».",
@@ -428,7 +428,7 @@
    "fikk": {
     "utenNett": true,
     "bruker": true,
-    "id": "81e1860b-3b83-4b29-9bad-57cf3f98d88c",
+    "id": "4f094529-9b27-43d1-afb5-a729af1bbc4f",
     "nr": null,
     "liste": 2,
     "tattMed": 2,
@@ -459,14 +459,14 @@
    }
   },
   {
-   "navn": "B5 et rom tegnes, og autosaven skriver det til kopien av seg selv (1686 ms)",
+   "navn": "B5 et rom tegnes, og autosaven skriver det til kopien av seg selv (1627 ms)",
    "ok": true,
    "fikk": {
     "foer": 0,
     "etter": 1,
     "feil": null,
     "dirty": true,
-    "ms": 1686,
+    "ms": 1627,
     "kopi": {
      "ny": true,
      "usynket": true,
@@ -582,10 +582,10 @@
    }
   },
   {
-   "navn": "C1 innen et minutt uten at noen trykker: begge er sendt (2119 ms)",
+   "navn": "C1 innen et minutt uten at noen trykker: begge er sendt (2021 ms)",
    "ok": true,
    "fikk": {
-    "cMs": 2119,
+    "cMs": 2021,
     "c0": {
      "finnes": false,
      "satt": 0,
@@ -606,18 +606,18 @@
    "navn": "C3 prosjektet har fått nummer fra databasen — i skyen, i kopien og i vinduet",
    "ok": true,
    "fikk": {
-    "sky": 402,
-    "kopi": 402,
-    "vindu": 402,
-    "dup": 403
+    "sky": 403,
+    "kopi": 403,
+    "vindu": 403,
+    "dup": 402
    }
   },
   {
    "navn": "C4 eier og bedrift er meg og bedriften som var aktiv; rommet er med",
    "ok": true,
    "fikk": {
-    "id": "81e1860b-3b83-4b29-9bad-57cf3f98d88c",
-    "nr": 402,
+    "id": "4f094529-9b27-43d1-afb5-a729af1bbc4f",
+    "nr": 403,
     "rev": 0,
     "rom": 1,
     "lagreId": true,
@@ -646,7 +646,7 @@
     "c1k": {
      "usynket": false,
      "baseRev": 0,
-     "nr": 402,
+     "nr": 403,
      "rom": 1,
      "eier": true,
      "bedrift": true,
@@ -669,7 +669,7 @@
      "sider": 4,
      "bytes": 65069,
      "harProsjektnr": true,
-     "nr": "0402",
+     "nr": "0403",
      "harKunde": true,
      "harGenerert": true
     }
@@ -680,11 +680,11 @@
    "ok": true,
    "fikk": [
     {
-     "under": "#0403",
+     "under": "#0402",
      "merker": "Synket kl. TT:MM"
     },
     {
-     "under": "#0402",
+     "under": "#0403",
      "merker": "Synket kl. TT:MM"
     },
     {
@@ -694,7 +694,7 @@
    ]
   },
   {
-   "navn": "D1 INSERT kom fram, svaret gikk tapt: raden finnes, men kopien står som ny og usendt (2450 ms)",
+   "navn": "D1 INSERT kom fram, svaret gikk tapt: raden finnes, men kopien står som ny og usendt (2421 ms)",
    "ok": true,
    "fikk": {
     "d1k": {
@@ -715,7 +715,7 @@
    "navn": "D2 neste forsøk får «finnes fra før» og er ferdig: ETT prosjekt, én INSERT skrevet",
    "ok": true,
    "fikk": {
-    "ms": 2450,
+    "ms": 2421,
     "andre": {
      "sendt": 1
     },
@@ -747,7 +747,7 @@
    }
   },
   {
-   "navn": "E1 serveren sier nei: tilbudet kommer av seg selv (2493 ms), prosjektet står urørt på maskinen",
+   "navn": "E1 serveren sier nei: tilbudet kommer av seg selv (2416 ms), prosjektet står urørt på maskinen",
    "ok": true,
    "fikk": {
     "e1": {
@@ -821,11 +821,11 @@
       "merker": "Synket kl. TT:MM"
      },
      {
-      "under": "#0403",
+      "under": "#0402",
       "merker": "Synket kl. TT:MM"
      },
      {
-      "under": "#0402",
+      "under": "#0403",
       "merker": "Synket kl. TT:MM"
      },
      {

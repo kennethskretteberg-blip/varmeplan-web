@@ -1,0 +1,359 @@
+{
+ "port": 4098,
+ "start": "2026-12-09T16:00:34.464Z",
+ "steg": {
+  "A_fil": {
+   "status": 404,
+   "merke": false
+  },
+  "A_valg": {
+   "nrA": 406,
+   "nrB": 286
+  },
+  "C": {
+   "lager": {
+    "cacher": [],
+    "iCache": 0,
+    "reg": 0,
+    "flagg": "1",
+    "styrt": true,
+    "kopier": [
+     {
+      "usynket": true,
+      "lagreId": "l-270-proeve",
+      "bytes": 146906
+     }
+    ]
+   },
+   "tilstand": {
+    "utenNett": false,
+    "bruker": true,
+    "liste": 438,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "linjer": [
+     "1 prosjekt har endringer på denne maskinen som ikke er sendt.Synk nå"
+    ]
+   },
+   "feil": []
+  },
+  "C_utenNett": {
+   "tekst": "Trykk på mellomrom for å spille\n\nPrøv dette:\n\nSjekk nettverkskablene, modemet og ruteren\nKoble til wifi på nytt\nERR_INTE",
+   "app": false
+  },
+  "D": {
+   "d1": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "st": {
+     "ok": true,
+     "versjon": "265-1",
+     "paa": true,
+     "fraKopi": false,
+     "etag": "\"210fed38b158690294d4\"",
+     "lagret": "Wed, 09 Dec 2026 16:01:27 GMT"
+    }
+   },
+   "lager": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "iCache": 44,
+    "reg": 1,
+    "flagg": "1",
+    "styrt": true,
+    "kopier": [
+     {
+      "usynket": true,
+      "lagreId": "l-270-proeve",
+      "bytes": 146906
+     }
+    ]
+   }
+  }
+ },
+ "sjekker": [
+  {
+   "navn": "A1 uten fila svarer tjeneren ikke med merket",
+   "ok": true,
+   "fikk": {
+    "status": 404,
+    "merke": false
+   }
+  },
+  {
+   "navn": "A2 ett prosjekt tatt med: programkopien finnes (44 filer), flagget står",
+   "ok": true,
+   "fikk": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "iCache": 44,
+    "reg": 1,
+    "flagg": "1",
+    "styrt": true,
+    "kopier": [
+     {
+      "usynket": false,
+      "lagreId": null,
+      "bytes": 146906
+     }
+    ]
+   }
+  },
+  {
+   "navn": "A3 kopien står som «ikke sendt» (laget for prøven)",
+   "ok": true,
+   "fikk": {
+    "antall": 1,
+    "sha": "8aea0178ece9ff0d"
+   }
+  },
+  {
+   "navn": "B1 en feilside på /sw-av.txt slår IKKE av: kopien står",
+   "ok": true,
+   "fikk": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "iCache": 44,
+    "reg": 1,
+    "flagg": "1",
+    "styrt": true,
+    "kopier": [
+     {
+      "usynket": true,
+      "lagreId": "l-270-proeve",
+      "bytes": 146906
+     }
+    ]
+   }
+  },
+  {
+   "navn": "B2 en tom fil slår IKKE av: kopien står",
+   "ok": true,
+   "fikk": {
+    "cacher": [
+     "varmeplan-offline-v1"
+    ],
+    "iCache": 44,
+    "reg": 1,
+    "flagg": "1",
+    "styrt": true,
+    "kopier": [
+     {
+      "usynket": true,
+      "lagreId": "l-270-proeve",
+      "bytes": 146906
+     }
+    ]
+   }
+  },
+  {
+   "navn": "C1 første lasting med nett: programkopien er slettet",
+   "ok": true,
+   "fikk": {
+    "cacher": [],
+    "iCache": 0,
+    "reg": 0,
+    "flagg": "1",
+    "styrt": true,
+    "kopier": [
+     {
+      "usynket": true,
+      "lagreId": "l-270-proeve",
+      "bytes": 146906
+     }
+    ]
+   }
+  },
+  {
+   "navn": "C2 appen virker som vanlig med nett (innlogget, lista lastet, ingen JS-feil)",
+   "ok": true,
+   "fikk": {
+    "c1t": {
+     "utenNett": false,
+     "bruker": true,
+     "liste": 438,
+     "skjerm": [
+      "project-list-screen"
+     ],
+     "linjer": [
+      "1 prosjekt har endringer på denne maskinen som ikke er sendt.Synk nå"
+     ],
+     "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\n＋ Ny kunde\n＋ Nytt prosjekt\nNøkkeltall ▾ Snarveier ▾ Verktøy ▾\n Prosjekter\n"
+    },
+    "c1f": []
+   }
+  },
+  {
+   "navn": "C3 prosjektkopiene er ikke rørt — den usendte er byte for byte den samme",
+   "ok": true,
+   "fikk": {
+    "fa": {
+     "antall": 1,
+     "sha": "8aea0178ece9ff0d"
+    },
+    "fc": {
+     "antall": 1,
+     "sha": "8aea0178ece9ff0d"
+    }
+   }
+  },
+  {
+   "navn": "C4 flagget står (offline kommer tilbake av seg selv når fila fjernes)",
+   "ok": true,
+   "fikk": "1"
+  },
+  {
+   "navn": "C5 workeren nekter å lage kopien på nytt så lenge fila ligger der",
+   "ok": true,
+   "fikk": {
+    "c5": {
+     "ok": false,
+     "grunn": "nodbryter"
+    },
+    "cacher": []
+   }
+  },
+  {
+   "navn": "C6 «Ta med offline» sier nei med en tydelig melding, og legger ikke igjen en halv kopi",
+   "ok": true,
+   "fikk": {
+    "toast": {
+     "r": false,
+     "t": [
+      "Kunne ikke lagre Varmeplan på denne maskinen. Last siden på nytt og prøv igjen."
+     ]
+    },
+    "c6": {
+     "cacher": [],
+     "iCache": 0,
+     "reg": 0,
+     "flagg": "1",
+     "styrt": true,
+     "kopier": [
+      {
+       "usynket": true,
+       "lagreId": "l-270-proeve",
+       "bytes": 146906
+      }
+     ]
+    }
+   }
+  },
+  {
+   "navn": "C7 den usendte kopien er fortsatt urørt",
+   "ok": true,
+   "fikk": {
+    "fa": {
+     "antall": 1,
+     "sha": "8aea0178ece9ff0d"
+    },
+    "fc6": {
+     "antall": 1,
+     "sha": "8aea0178ece9ff0d"
+    }
+   }
+  },
+  {
+   "navn": "C8 neste lasting: fortsatt ingen kopi, appen virker",
+   "ok": true,
+   "fikk": {
+    "c8": {
+     "cacher": [],
+     "iCache": 0,
+     "reg": 0,
+     "flagg": "1",
+     "styrt": true,
+     "kopier": [
+      {
+       "usynket": true,
+       "lagreId": "l-270-proeve",
+       "bytes": 146906
+      }
+     ]
+    },
+    "c8t": {
+     "utenNett": false,
+     "bruker": true,
+     "liste": 438,
+     "skjerm": [
+      "project-list-screen"
+     ],
+     "linjer": [
+      "1 prosjekt har endringer på denne maskinen som ikke er sendt.Synk nå"
+     ]
+    }
+   }
+  },
+  {
+   "navn": "C9 uten nett mens bryteren står på: Varmeplan starter IKKE fra en kopi",
+   "ok": true,
+   "fikk": {
+    "tekst": "Trykk på mellomrom for å spille\n\nPrøv dette:\n\nSjekk nettverkskablene, modemet og ruteren\nKoble til wifi på nytt\nERR_INTE",
+    "app": false
+   }
+  },
+  {
+   "navn": "D1 neste oppstart med nett lager programkopien på nytt (44 filer)",
+   "ok": true,
+   "fikk": {
+    "d1": {
+     "cacher": [
+      "varmeplan-offline-v1"
+     ],
+     "st": {
+      "ok": true,
+      "versjon": "265-1",
+      "paa": true,
+      "fraKopi": false,
+      "etag": "\"210fed38b158690294d4\"",
+      "lagret": "Wed, 09 Dec 2026 16:01:27 GMT"
+     }
+    },
+    "iCache": 44
+   }
+  },
+  {
+   "navn": "D2 den usendte kopien ble ikke sendt, slettet eller endret underveis",
+   "ok": true,
+   "fikk": {
+    "fa": {
+     "antall": 1,
+     "sha": "8aea0178ece9ff0d"
+    },
+    "fd": {
+     "antall": 1,
+     "sha": "8aea0178ece9ff0d"
+    }
+   }
+  },
+  {
+   "navn": "D3 uten nett: appen starter fra kopien igjen og viser prosjektet",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "liste": 1,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen.På denne maskinen"
+    ],
+    "tekst": "KS\nVarmeplan\nProsjektering av elektrisk varme\nVarmeplan kan installeres som app på denne PC-en\nInstaller\nIkke nå\n＋ Ny ku",
+    "feil": []
+   }
+  },
+  {
+   "navn": "E1 ingen skriving gikk til prosjekttabellen eller versjonshistorikken i databasen",
+   "ok": true,
+   "fikk": []
+  }
+ ],
+ "gode": 18,
+ "av": 18
+}

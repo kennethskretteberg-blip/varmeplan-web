@@ -115794,6 +115794,22 @@ async function _offOppfrisk() {
 
 // Kalles sist i _initAfterAuth (ikke ventet på — skal aldri forsinke oppstarten), og etter bytte
 // av bedrift. Gjør ingenting på maskiner uten offline.
+// 270 (risiko 5 i PLAN 4.11): varig lagring ble bare spurt om ved FØRSTE «Ta med offline». Sa
+// nettleseren nei da (appen var ikke installert ennå), ble det aldri spurt igjen — og nettleseren kan
+// rydde bort kopiene når disken blir full. Nå spørres det ved hver oppstart med nett så lenge svaret
+// er nei. Bare der noe er tatt med, og bare i Chrome/Edge (de svarer uten å spørre brukeren; Firefox
+// viser et vindu, og det skal ikke komme ved hver oppstart). Panelet «På denne maskinen» sier fra
+// når svaret fortsatt er nei. Returnerer true/false, eller null når nettleseren ikke kan svare.
+async function _offVarigLagring() {
+  try {
+    const st = navigator.storage;
+    if (!st || typeof st.persist !== 'function' || typeof st.persisted !== 'function') return null;
+    if (await st.persisted()) return true;
+    if (!navigator.userAgentData) return false;
+    return !!(await st.persist());
+  } catch (e) { return null; }
+}
+
 async function _offEtterOppstart() {
   if (_offUtenNett || !_offFlagg() || !_offStotte() || !_currentUser) return;
   try {
@@ -115802,6 +115818,7 @@ async function _offEtterOppstart() {
     // 267: merkene «Tatt med offline av …» skal stemme med det som ligger på denne maskinen.
     await _omAvstem();
     if (!_offTattMed.size) { await _offSlaaAvHvisTomt(); return; }
+    _offVarigLagring();   // 270: ventes ikke på
     await _offLagreIdentitetOgKatalog();
     // 266: endringer som ble lagret uten nett, sendes FØR kopiene friskes opp (oppfriskingen rører
     // uansett aldri en usynket kopi).
@@ -121035,6 +121052,156 @@ async function _dataRevUpdate(row, isColMissing) {
   throw new Error('Lagringen ble ikke bekreftet. Prøv igjen.');
 }
 
+// 270 (risiko 1 i PLAN 4.11, spørsmål 6 fra 263): en LITEN endring i `data` på et prosjekt som
+// IKKE er åpent i vinduet (prosjektlista: nytt navn, kunde, arkiver, «Gjør om til prosjektering»).
+// Før: les raden → skriv hele `data` tilbake uten betingelse. En lagring fra en kollega som kom
+// mellom lesingen og skrivingen, ble skrevet over i stillhet. Nå: skriv BETINGET på revisjonen
+// som ble lest. Traff den ingen rad, har noen lagret imellom → les på nytt og prøv igjen (3 ganger).
+//   endre(data)  endrer `data` på stedet (kalles på nytt ved hvert forsøk); `false` = la data stå
+//   ekstra       andre kolonner som skal med i samme skriving (name, customer_id …)
+// Uten kolonnen data_rev (SQL ikke kjørt): nøyaktig som før (fail-open). Rører ingen globale
+// variabler — `_dataRevBase` gjelder det ÅPNE prosjektet, og dette er aldri det.
+// Returnerer { ok: true, rev } eller { ok: false, feil }. Kaster ikke på svar fra databasen.
+async function _dataRevPatch(projectId, endre, ekstra) {
+  let medRev = !_dataRevDisabled;
+  for (let forsok = 0; forsok < 3; forsok++) {
+    let les = await _db.from('romtegner_projects').select(medRev ? 'data, data_rev' : 'data').eq('id', projectId).maybeSingle();
+    if (les.error && medRev && _dataRevColMissing(les.error)) {
+      medRev = false;
+      les = await _db.from('romtegner_projects').select('data').eq('id', projectId).maybeSingle();
+    }
+    if (les.error) return { ok: false, feil: les.error };
+    const rad = les.data;
+    const patch = { ...(ekstra || {}) };
+    if (rad && rad.data && endre(rad.data) !== false) patch.data = rad.data;   // `false` = ingenting å endre i data
+    if (!rad) return { ok: false, feil: new Error('Prosjektet finnes ikke, eller du har ikke tilgang til det.') };
+    if (!Object.keys(patch).length) return { ok: true, uendret: true };
+    if (medRev && rad && typeof rad.data_rev === 'number' && 'data' in patch) {
+      const u = await _db.from('romtegner_projects').update(patch)
+        .eq('id', projectId).eq('data_rev', rad.data_rev).select('id, data_rev');
+      if (u.error) {
+        if (_dataRevColMissing(u.error)) { medRev = false; continue; }
+        return { ok: false, feil: u.error };
+      }
+      if (u.data && u.data.length) return { ok: true, rev: u.data[0].data_rev };
+      continue;   // 0 rader: en annen lagret mellom lesingen og skrivingen → les den nye og prøv igjen
+    }
+    const u = await _db.from('romtegner_projects').update(patch).eq('id', projectId);
+    return u.error ? { ok: false, feil: u.error } : { ok: true };
+  }
+  return { ok: false, feil: new Error('Prosjektet ble lagret av en annen samtidig. Prøv igjen.') };
+}
+
+// Regresjon (270, kjøres fra konsollen). Liksom-serveren fra 263 i stedet for `_db`; alt settes tilbake.
+// Dekker risiko 1 i PLAN 4.11 for det som skriver `data` UTENOM `_saveToSupabase`.
+async function _offlineHardeningRegressionTest270() {
+  const results = [];
+  const check = (name, cond, got) => results.push({ name, ok: !!cond, got: cond ? undefined : got });
+  const keep = { db: _db, av: _dataRevDisabled, logget: _dataRevLogged, base: _dataRevBase, sent: _dataRevSent };
+  const D = (navn, rom) => ({ _version: 2, _format: 1, project: { name: navn, status: 'active' }, rooms: Array.from({ length: rom }, (_, i) => ({ id: 'r' + i })) });
+  const src = f => String(f).replace(/\/\/[^\n]*/g, '');
+  try {
+    // ── A · betinget skriving ───────────────────────────────────────────────────────────────
+    let srv = _dataRevFakeServer263(); _db = srv.db; _dataRevDisabled = false;
+    srv.put({ id: 'p1', name: 'Gammelt navn', data: D('Gammelt navn', 2), data_rev: 4 });
+    srv.log.length = 0;
+    let r = await _dataRevPatch('p1', d => { d.project.name = 'Nytt navn'; }, { name: 'Nytt navn' });
+    let rad = srv.row('p1');
+    const skriv = srv.log.filter(l => l.op === 'update');
+    check('A1: endringen er skrevet (kolonnen og inne i data), og resten av data er urørt', r.ok === true && rad.name === 'Nytt navn' && rad.data.project.name === 'Nytt navn' && rad.data.rooms.length === 2, { r, rad });
+    check('A2: skrivingen er betinget på revisjonen som ble lest', skriv.length === 1 && skriv[0].filters.includes('id') && skriv[0].filters.includes('data_rev'), skriv);
+    check('A3: revisjonen økte med én, og svaret har den nye', rad.data_rev === 5 && r.rev === 5, { rev: rad.data_rev, r });
+    check('A4: `_dataRevBase` for det åpne prosjektet er ikke rørt', _dataRevBase === keep.base, _dataRevBase);
+
+    // ── B · en kollega lagrer MELLOM lesingen og skrivingen ────────────────────────────────
+    // Før 270 ble kollegaens lagring skrevet over (les → skriv hele data tilbake). Nå: 0 rader → les på nytt.
+    srv.put({ id: 'p2', name: 'P2', data: D('P2', 1), data_rev: 7 });
+    let lest = 0;
+    const ekteFrom = srv.db.from;
+    srv.db.from = t => {
+      const q = ekteFrom(t); const ekteThen = q.then;
+      q.then = (ok, feil) => ekteThen.call(q, async svar => {
+        // Rett etter FØRSTE lesing av p2: kollegaen legger til to rom og lagrer.
+        if (t === 'romtegner_projects' && svar && svar.data && !Array.isArray(svar.data) && svar.data.data_rev === 7 && lest++ === 0) {
+          const k = srv.uid, n = srv.navn; srv.uid = 'u-b'; srv.navn = 'Berit B';
+          await ekteFrom('romtegner_projects').update({ data: D('P2', 3) }).eq('id', 'p2');
+          srv.uid = k; srv.navn = n;
+        }
+        return svar;
+      }).then(ok, feil);
+      return q;
+    };
+    srv.log.length = 0;
+    r = await _dataRevPatch('p2', d => { d.project.customer = 'Kunde AS'; });
+    srv.db.from = ekteFrom;
+    rad = srv.row('p2');
+    check('B1: kollegaens lagring er IKKE skrevet over (tre rom står)', r.ok === true && rad.data.rooms.length === 3, { r, rom: rad.data.rooms.length });
+    check('B2: min endring ligger oppå kollegaens versjon', rad.data.project.customer === 'Kunde AS' && rad.data_rev === 9, { kunde: rad.data.project.customer, rev: rad.data_rev });
+    check('B3: første skriving traff ingen rad, og det ble lest på nytt', srv.log.filter(l => l.op === 'update').length === 3 && srv.log.filter(l => l.op === 'select').length === 2, srv.log.map(l => l.op));
+
+    // ── C · ingenting å endre, og prosjektet finnes ikke ───────────────────────────────────
+    const foer = srv.skrevet();
+    r = await _dataRevPatch('p2', () => false);
+    check('C1: `false` fra endre og ingen andre kolonner → ingenting skrives', r.ok === true && r.uendret === true && srv.skrevet() === foer && srv.row('p2').data_rev === 9, { r, skrevet: srv.skrevet() });
+    r = await _dataRevPatch('finnes-ikke', d => { d.x = 1; }, { name: 'X' });
+    check('C2: prosjektet finnes ikke → feil, ingenting skrevet', r.ok === false && !!r.feil && srv.skrevet() === foer, r);
+
+    // ── D · en kollega har våken lås (060) ─────────────────────────────────────────────────
+    srv.hasLock = true;
+    srv.put({ id: 'p3', name: 'P3', data: D('P3', 1), data_rev: 2, locked_by: 'u-b', locked_by_name: 'Berit B', lock_seen_at: new Date().toISOString(), lock_session: 's-b' });
+    r = await _dataRevPatch('p3', d => { d.project.name = 'Tatt'; }, { name: 'Tatt' });
+    rad = srv.row('p3');
+    check('D1: låsetriggeren avviser, og svaret er en feil (ikke «ok»)', r.ok === false && _lockIsLockedError(r.feil) && rad.name === 'P3' && rad.data.project.name === 'P3' && rad.data_rev === 2, { r, rad });
+    srv.hasLock = false;
+
+    // ── E · uten kolonnen data_rev (SQL ikke kjørt): som før 263 ───────────────────────────
+    srv = _dataRevFakeServer263(); srv.hasRev = false; _db = srv.db; _dataRevDisabled = false;
+    srv.put({ id: 'p4', name: 'P4', data: D('P4', 1) });
+    srv.log.length = 0;
+    r = await _dataRevPatch('p4', d => { d.project.status = 'archived'; });
+    rad = srv.row('p4');
+    const sk = srv.log.filter(l => l.op === 'update');
+    check('E1: uten kolonnen lagres det som før (fail-open)', r.ok === true && rad.data.project.status === 'archived', { r, rad });
+    check('E2: … med én skriving uten revisjonsfilter', sk.length === 1 && !sk[0].filters.includes('data_rev'), sk);
+    check('E3: … og uten å slå av revisjonen for det åpne prosjektet', _dataRevDisabled === false, _dataRevDisabled);
+    _dataRevDisabled = true; srv.log.length = 0;
+    r = await _dataRevPatch('p4', d => { d.project.status = 'active'; });
+    check('E4: er kolonnen alt kjent som borte, spørres det ikke etter den', r.ok === true && srv.log.every(l => !/data_rev/.test(String(l.cols || '') + String(l.ret || '')) && !l.filters.includes('data_rev')), srv.log);
+
+    // ── F · de fire stedene i lista bruker den betingede veien ─────────────────────────────
+    for (const f of [_batchAction, _inlineRenameProject, _applyQuickCustomer, _convertToProsjektering]) {
+      const s = src(f);
+      check('F: ' + f.name + ' skriver data gjennom _dataRevPatch, ikke rett', /_dataRevPatch\(/.test(s) && !/\.update\(\s*\{[^}]*\bdata\b\s*[:,}]/.test(s) && !/update\(updates\)/.test(s), null);
+    }
+    check('F5: _dataRevPatch sender aldri data uten betingelsen når revisjonen er kjent', /\.eq\('data_rev', rad\.data_rev\)/.test(src(_dataRevPatch)), null);
+
+    // ── G · varig lagring spørres om igjen så lenge svaret er nei (risiko 5) ───────────────
+    let varig = false, spurt = 0, svar = true;
+    const liksom = { persisted: async () => varig, persist: async () => { spurt++; if (svar) varig = true; return svar; } };
+    const sett = (navn, verdi) => Object.defineProperty(navigator, navn, { configurable: true, get: () => verdi });
+    try {
+      sett('storage', liksom); sett('userAgentData', { brands: [] });
+      varig = true; spurt = 0;
+      check('G1: er lagringen alt varig, spørres det ikke', (await _offVarigLagring()) === true && spurt === 0, spurt);
+      varig = false; svar = false; spurt = 0;
+      check('G2: nei fra nettleseren → spurt én gang, svaret er false', (await _offVarigLagring()) === false && spurt === 1, spurt);
+      svar = true;
+      check('G3: neste oppstart spør igjen, og ja blir stående', (await _offVarigLagring()) === true && spurt === 2 && (await _offVarigLagring()) === true && spurt === 2, spurt);
+      varig = false; spurt = 0; sett('userAgentData', undefined);
+      check('G4: i en nettleser som ville vist et vindu (ikke Chrome/Edge), spørres det ikke ved oppstart', (await _offVarigLagring()) === false && spurt === 0, spurt);
+      sett('storage', undefined);
+      check('G5: uten navigator.storage: null, ingen feil', (await _offVarigLagring()) === null, null);
+    } finally { delete navigator.storage; delete navigator.userAgentData; }
+    const eo = src(_offEtterOppstart);
+    check('G6: kalles ved oppstart med nett — etter at det er klart at noe er tatt med, og uten å vente', /if \(!_offTattMed\.size\) \{[^}]*return; \}\s*_offVarigLagring\(\);/.test(eo) && !/await _offVarigLagring/.test(eo), null);
+  } catch (e) {
+    check('testen kastet ikke', false, String((e && e.stack) || e).slice(0, 400));
+  } finally {
+    _db = keep.db; _dataRevDisabled = keep.av; _dataRevLogged = keep.logget; _dataRevBase = keep.base; _dataRevSent = keep.sent;
+  }
+  return { ok: results.every(r => r.ok), results };
+}
+
 // «Kenneths» / «Jonas'».
 function _dataRevGenitiv(navn) {
   const n = String(navn || '').trim();
@@ -122594,12 +122761,10 @@ async function _batchAction(action) {
         try {
           // Update status column
           await _db.from('romtegner_projects').update({ status: 'archived' }).eq('id', id);
-          // Also update inside JSONB data
-          const row = await _loadFromSupabase(id);
-          if (row && row.data && row.data.project) {
-            row.data.project.status = 'archived';
-            await _db.from('romtegner_projects').update({ data: row.data }).eq('id', id);
-          }
+          // Also update inside JSONB data. 270: betinget på revisjonen (_dataRevPatch) — en lagring
+          // fra en kollega mellom lesingen og skrivingen skrives ikke lenger over.
+          const _r = await _dataRevPatch(id, d => { if (!d.project) return false; d.project.status = 'archived'; });
+          if (!_r.ok) console.warn('Archive (data) error:', _r.feil && _r.feil.message);
         } catch(e) { console.warn('Archive error:', e); }
       }
       _showToast(`${ids.length} prosjekt(er) arkivert`);
@@ -123635,9 +123800,9 @@ function _inlineRenameProject(projectId, spanEl) {
     const newName = inp.value.trim();
     if (newName && newName !== oldName) {
       try {
-        const { data: row } = await _db.from('romtegner_projects').select('data').eq('id', projectId).single();
-        if (row?.data?.project) row.data.project.name = newName;
-        await _db.from('romtegner_projects').update({ name: newName, data: row?.data }).eq('id', projectId);
+        // 270: betinget på revisjonen (_dataRevPatch) i stedet for les-og-skriv-over.
+        const _r = await _dataRevPatch(projectId, d => { if (d.project) d.project.name = newName; }, { name: newName });
+        if (!_r.ok) console.warn('Rename failed:', _r.feil && _r.feil.message);
       } catch(e) { console.warn('Rename failed:', e); }
     }
     _invalidateProjectCache();
@@ -123738,20 +123903,28 @@ function _prosjekteringBridgeHtml(p) {
 // Kun navigasjon (spec §7): bytt type 'list'→'indoor', hold leveranse aktiv, og
 // åpne tegneverktøyet på den eksisterende romlista. Ingen geometri-konvertering.
 async function _convertToProsjektering(projectId) {
-  const row = await _loadFromSupabase(projectId);
+  let row = await _loadFromSupabase(projectId);
   if (!row || !row.data) { alert('Kunne ikke laste prosjektet.'); return; }
-  row.data.project = row.data.project || {};
-  row.data.project.type = 'indoor';
+  const _settType = d => { d.project = d.project || {}; d.project.type = 'indoor'; };
+  _settType(row.data);
   // Persister type-byttet + sett leveranse eksplisitt (spec STEG 4) slik at broen
   // forsvinner fra lista selv om brukeren går tilbake uten en full auto-lagring.
-  let _broFeil = true;
+  // 270: betinget på revisjonen (_dataRevPatch). Før ble hele `data` skrevet uten betingelse.
+  let _broFeil = true, _broRev = null;
   try {
-    const res = await _db.from('romtegner_projects').update({
-      data: row.data,
+    const res = await _dataRevPatch(projectId, _settType, {
       delivery_status: 'klar_for_montering',
       status_changed_at: new Date().toISOString(),
-    }).eq('id', projectId);
-    _broFeil = !!(res && res.error);
+    });
+    _broFeil = !res.ok;
+    if (res.ok && typeof res.rev === 'number') _broRev = res.rev;
+    if (!res.ok) console.warn('Bro-lagring feilet:', res.feil && res.feil.message);
+    // En annen lagret mellom lesingen over og skrivingen: typen ble da satt på DEN versjonen.
+    // Åpne det som faktisk ligger i skyen, ikke det som ble lest først.
+    if (_broRev != null && typeof row.data_rev === 'number' && _broRev !== row.data_rev + 1) {
+      const ny = await _loadFromSupabase(projectId);
+      if (ny && ny.data) { row = ny; _settType(row.data); _broRev = (typeof row.data_rev === 'number') ? row.data_rev : _broRev; }
+    }
   } catch (e) { console.warn('Bro-lagring feilet:', e.message); }
   _invalidateProjectCache();
   // Åpne prosjektet og gå rett inn i tegneverktøyet på eksisterende romliste.
@@ -123759,12 +123932,13 @@ async function _convertToProsjektering(projectId) {
   _projectFileHandle = null;
   document.getElementById('project-list-screen').style.display = 'none';
   _restoreProject(row.data);
-  // 263: skrivingen over gikk utenom _saveToSupabase og økte revisjonen med én (triggeren).
-  // Uten dette ville første lagring stoppet som en konflikt med seg selv. Har en ANNEN lagret
-  // mellom lesingen og skrivingen, er revisjonen høyere enn +1, og da stopper lagringen — riktig.
+  // 263: skrivingen over gikk utenom _saveToSupabase og økte revisjonen (triggeren). Uten dette
+  // ville første lagring stoppet som en konflikt med seg selv. 270: revisjonen kommer fra svaret
+  // på den betingede skrivingen (eller fra raden som ble lest på nytt), ikke fra «+1».
   _roReason = null;
   _dataRevSetBaseFromRow(row);
-  if (typeof _dataRevBase === 'number' && !_broFeil) _dataRevBase += 1;
+  if (_broRev != null) _dataRevBase = _broRev;
+  else if (typeof _dataRevBase === 'number' && !_broFeil) _dataRevBase += 1;
   if (typeof addPart === 'function') addPart('indoor');
 }
 
@@ -125583,14 +125757,11 @@ async function _applyQuickCustomer(projectId, customerId, customerName) {
     return;
   }
   try {
-    const { data: row } = await _db.from('romtegner_projects').select('data').eq('id', projectId).single();
-    if (row?.data?.project) {
-      row.data.project.customer = customerName;
-      row.data.project.customer_id = customerId;
-    }
-    const updates = { data: row?.data };
-    if (customerId) updates.customer_id = customerId;
-    await _db.from('romtegner_projects').update(updates).eq('id', projectId);
+    // 270: betinget på revisjonen (_dataRevPatch) i stedet for les-og-skriv-over.
+    const _r = await _dataRevPatch(projectId, d => {
+      if (d.project) { d.project.customer = customerName; d.project.customer_id = customerId; }
+    }, customerId ? { customer_id: customerId } : null);
+    if (!_r.ok) console.warn('Customer update failed:', _r.feil && _r.feil.message);
     _invalidateProjectCache();
     _renderProjectList();
   } catch(e) { console.warn('Customer update failed:', e.message); alert('Kunde-oppdatering feilet: ' + e.message); }

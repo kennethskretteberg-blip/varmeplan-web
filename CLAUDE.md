@@ -460,6 +460,10 @@ kode og montørappen. Seksjonen «263 · LAGRING SOM IKKE KAN SKRIVE OVER ANDRES
 - **Ny kode som skriver `data` på det ÅPNE prosjektet må gå gjennom `_saveToSupabase`.** En skriving
   utenom øker revisjonen uten at `_dataRevBase` følger med, og neste lagring stopper som konflikt
   med seg selv (unntaket `_convertToProsjektering` justerer `_dataRevBase` selv).
+- **Ny kode som endrer `data` på et prosjekt som IKKE er åpent** (handlinger i prosjektlista) **bruker
+  `_dataRevPatch(id, endre, ekstra)`** (270): les → endre → skriv betinget på revisjonen som ble lest, og
+  les på nytt hvis en annen lagret imellom. Aldri «les raden og skriv hele `data` tilbake» uten betingelse.
+  Regresjon: `_offlineHardeningRegressionTest270`.
 - **`DATA_FORMAT`** stemples som `data._format`. Ny nøkkel i `_buildSaveData` som gammel kode ville
   mistet → øk tallet og legg nøkkellista inn i `_DATA_FORMAT_KEYS` under det nye tallet
   (`_dataRevRegressionTest263` blir rød ellers). Databasen avviser lavere format enn det som ligger
@@ -488,6 +492,8 @@ internett»-side.
   eller ny mappe i `vendor/` → oppdater `FILER`.
 - **Nødbryter:** legg fila `/sw-av.txt` med teksten `VARMEPLAN-SW-AV` på nettstedet. Da sletter alle
   service workere programkopien og lagrer ikke på nytt før fila er borte. Prosjektkopiene røres ikke.
+  Ende-til-ende: `node docs/270/probe/nodbryter.mjs <ledig port>` (270). Alle offline-prøvene etter
+  hverandre: `node docs/270/probe/e2e-alle.mjs <første av seks ledige porter>`.
 - **IndexedDB `varmeplan_offline`**: `prosjekter` (kopier), `katalog`, `identitet`, `konflikter` (tom til
   267). All tilgang går gjennom `_offDb`. **En kopi med `usynket: true` slettes eller overskrives aldri**
   av «Ta med», «Fjern», lagring, oppfrisking eller utlogging (ingen setter flagget før 267, men vernet

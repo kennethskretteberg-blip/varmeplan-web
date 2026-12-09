@@ -1,6 +1,6 @@
 {
- "port": 4080,
- "start": "2026-12-09T14:32:57.074Z",
+ "port": 4095,
+ "start": "2026-12-09T15:57:14.769Z",
  "steg": {
   "ekte": {
    "bruker": true,
@@ -47,7 +47,7 @@
    "form": true
   },
   "D_les": {
-   "pid": "da7702e2-4e41-4ed3-8dd9-3921f90bb790",
+   "pid": "91852147-ff33-4d65-8379-318e935b3eb4",
    "rom0": "Leilighet 1",
    "ro": true,
    "grunn": "offlineMerke",
@@ -63,7 +63,7 @@
    "laast": null
   },
   "E": {
-   "ms": 3939,
+   "ms": 3638,
    "dialog": {
     "tittel": "Berit B har også endret dette prosjektet",
     "knapper": [
@@ -109,7 +109,7 @@
    }
   },
   "E_min": {
-   "ms": 120,
+   "ms": 26,
    "rad": {
     "rev": 5,
     "rom0": "MIN-P1",
@@ -145,7 +145,7 @@
     "konflikt": null
    },
    "vindu": {
-    "pid": "2c1a24c1-e8e9-403c-804e-e1c3b20ddf30",
+    "pid": "e5dac9a8-22d1-482a-9331-2a7e855aab06",
     "rom0": "MIN-P1",
     "ro": false,
     "grunn": null,
@@ -187,7 +187,7 @@
    }
   },
   "G": {
-   "ms": 6,
+   "ms": 10,
    "riktig": true,
    "form": "X valgte sin versjon 09.12. Din ligger i versjonshistorikken.",
    "knapper": [
@@ -277,7 +277,7 @@
    "ok": true
   },
   {
-   "navn": "E1 dialogen kommer av seg selv når nettet er tilbake (3939 ms)",
+   "navn": "E1 dialogen kommer av seg selv når nettet er tilbake (3638 ms)",
    "ok": true
   },
   {
