@@ -1,0 +1,342 @@
+[
+ {
+  "tittel": "0. FØR (kolonnen data_rev finnes ikke, ingen lås): siste skriver vinner",
+  "logg": [
+   {
+    "steg": "A åpner",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": null,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "B åpner",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": null,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "A endrer navnet og lagrer",
+    "resultat": "LAGRET"
+   },
+   {
+    "steg": "B endrer beskrivelsen og lagrer (blob bygget før A lagret)",
+    "resultat": "LAGRET"
+   },
+   {
+    "steg": "DATABASEN TIL SLUTT",
+    "resultat": {
+     "navn": "R-test",
+     "beskrivelse": "B-ENDRET-AV-VINDU-B",
+     "data_rev": 0,
+     "lagret_av": null,
+     "laast_av": null,
+     "historikk": []
+    }
+   }
+  ]
+ },
+ {
+  "tittel": "1. 263, ingen lås (som målingen i 060): B stoppes",
+  "logg": [
+   {
+    "steg": "A åpner",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 0,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "B åpner",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 0,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "A endrer navnet og lagrer",
+    "resultat": "LAGRET"
+   },
+   {
+    "steg": "B endrer beskrivelsen og lagrer",
+    "resultat": "KASTET: Anne A har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken."
+   },
+   {
+    "steg": "B etter stoppen",
+    "resultat": {
+     "skrivebeskyttet": true,
+     "grunn": "konflikt",
+     "revisjon": 0,
+     "banner": "🔒 Skrivebeskyttet — Anne A har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonen",
+     "melding": "🔒Anne A har lagret prosjektetLagringen din ble stoppet, så ingenting er skrevet over.Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonenSe på min versjon",
+     "navn": "R-test",
+     "beskrivelse": "B-ENDRET-AV-VINDU-B"
+    }
+   },
+   {
+    "steg": "databasen nå",
+    "resultat": {
+     "navn": "A-ENDRET-AV-VINDU-A",
+     "beskrivelse": "Uendret",
+     "data_rev": 1,
+     "lagret_av": "Anne A",
+     "laast_av": null,
+     "historikk": [
+      {
+       "type": "konflikt",
+       "etikett": "Berit Bs versjon, ikke lagret fordi Anne A lagret 12:20",
+       "navn": "R-test",
+       "beskrivelse": "B-ENDRET-AV-VINDU-B"
+      }
+     ]
+    }
+   },
+   {
+    "steg": "B trykker «Last inn den nyeste versjonen»",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 1,
+     "banner": null,
+     "melding": null,
+     "navn": "A-ENDRET-AV-VINDU-A",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "B endrer beskrivelsen på nytt og lagrer",
+    "resultat": "LAGRET"
+   },
+   {
+    "steg": "A (som nå er den som er bak) lagrer",
+    "resultat": "KASTET: Berit B har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken."
+   },
+   {
+    "steg": "A etter stoppen",
+    "resultat": {
+     "skrivebeskyttet": true,
+     "grunn": "konflikt",
+     "revisjon": 1,
+     "banner": "🔒 Skrivebeskyttet — Berit B har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonen",
+     "melding": "🔒Berit B har lagret prosjektetLagringen din ble stoppet, så ingenting er skrevet over.Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonenSe på min versjon",
+     "navn": "A-IGJEN",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "DATABASEN TIL SLUTT",
+    "resultat": {
+     "navn": "A-ENDRET-AV-VINDU-A",
+     "beskrivelse": "B-ENDRET-AV-VINDU-B",
+     "data_rev": 2,
+     "lagret_av": "Berit B",
+     "laast_av": null,
+     "historikk": [
+      {
+       "type": "konflikt",
+       "etikett": "Berit Bs versjon, ikke lagret fordi Anne A lagret 12:20",
+       "navn": "R-test",
+       "beskrivelse": "B-ENDRET-AV-VINDU-B"
+      },
+      {
+       "type": "konflikt",
+       "etikett": "Anne As versjon, ikke lagret fordi Berit B lagret 12:20",
+       "navn": "A-IGJEN",
+       "beskrivelse": "Uendret"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "tittel": "2. 263 + lås, to brukere: våken lås → PROJECT_LOCKED, sovende lås → stoppet av revisjonen",
+  "logg": [
+   {
+    "steg": "A åpner (tar låsen)",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 0,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "A blir stående uten aktivitet: låsen sover (lock_seen_at 4 min gammel)",
+    "resultat": true
+   },
+   {
+    "steg": "B åpner (låsen sover → B får den)",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 0,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "A våkner og lagrer mens B sin lås er VÅKEN (B har ikke lagret ennå)",
+    "resultat": "KASTET: PROJECT_LOCKED  [kjent igjen som PROJECT_LOCKED, som i 060]"
+   },
+   {
+    "steg": "A etter avvisningen (autosaven ville vist «… har tatt over prosjektet»)",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 0,
+     "banner": null,
+     "melding": null,
+     "navn": "A-ENDRET-AV-VINDU-A",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "databasen nå",
+    "resultat": {
+     "navn": "R-test",
+     "beskrivelse": "Uendret",
+     "data_rev": 0,
+     "lagret_av": null,
+     "laast_av": "Berit B",
+     "historikk": []
+    }
+   },
+   {
+    "steg": "B endrer beskrivelsen og lagrer",
+    "resultat": "LAGRET"
+   },
+   {
+    "steg": "B blir også stående: B sin lås sover",
+    "resultat": true
+   },
+   {
+    "steg": "A lagrer mens B sin lås SOVER (låsen glipper)",
+    "resultat": "KASTET: Berit B har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken."
+   },
+   {
+    "steg": "A etter stoppen",
+    "resultat": {
+     "skrivebeskyttet": true,
+     "grunn": "konflikt",
+     "revisjon": 0,
+     "banner": "🔒 Skrivebeskyttet — Berit B har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonen",
+     "melding": "🔒Berit B har lagret prosjektetLagringen din ble stoppet, så ingenting er skrevet over.Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonenSe på min versjon",
+     "navn": "A-ENDRET-AV-VINDU-A",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "DATABASEN TIL SLUTT",
+    "resultat": {
+     "navn": "R-test",
+     "beskrivelse": "B-ENDRET-AV-VINDU-B",
+     "data_rev": 1,
+     "lagret_av": "Berit B",
+     "laast_av": "Berit B",
+     "historikk": [
+      {
+       "type": "konflikt",
+       "etikett": "Anne As versjon, ikke lagret fordi Berit B lagret 12:20",
+       "navn": "A-ENDRET-AV-VINDU-A",
+       "beskrivelse": "Uendret"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "tittel": "3. 263 + lås, samme bruker i to vinduer («Ta over her»)",
+  "logg": [
+   {
+    "steg": "A åpner (tar låsen)",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 0,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "B åpner og trykker «Ta over her»",
+    "resultat": {
+     "skrivebeskyttet": false,
+     "grunn": null,
+     "revisjon": 0,
+     "banner": null,
+     "melding": null,
+     "navn": "R-test",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "B endrer beskrivelsen og lagrer",
+    "resultat": "LAGRET"
+   },
+   {
+    "steg": "A lagrer før hjerteslaget har oppdaget at låsen er tatt",
+    "resultat": "KASTET: Anne A (i et annet vindu) har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken."
+   },
+   {
+    "steg": "A etter stoppen",
+    "resultat": {
+     "skrivebeskyttet": true,
+     "grunn": "konflikt",
+     "revisjon": 0,
+     "banner": "🔒 Skrivebeskyttet — Anne A (i et annet vindu) har lagret prosjektet 12:20. Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonen",
+     "melding": "🔒Anne A (i et annet vindu) har lagret prosjektetLagringen din ble stoppet, så ingenting er skrevet over.Din versjon ligger i versjonshistorikken.Last inn den nyeste versjonenSe på min versjon",
+     "navn": "A-ENDRET-AV-VINDU-A",
+     "beskrivelse": "Uendret"
+    }
+   },
+   {
+    "steg": "DATABASEN TIL SLUTT",
+    "resultat": {
+     "navn": "R-test",
+     "beskrivelse": "B-ENDRET-AV-VINDU-B",
+     "data_rev": 1,
+     "lagret_av": "Anne A",
+     "laast_av": "Anne A",
+     "historikk": [
+      {
+       "type": "konflikt",
+       "etikett": "Anne As versjon, ikke lagret fordi Anne A (i et annet vindu) lagret 12:20",
+       "navn": "A-ENDRET-AV-VINDU-A",
+       "beskrivelse": "Uendret"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

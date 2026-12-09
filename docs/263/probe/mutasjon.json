@@ -1,0 +1,93 @@
+{
+ "ingen endring (kontroll)": {
+  "bestaatt": 73,
+  "av": 73,
+  "rode": []
+ },
+ "lagring uten revisjonssjekk (som før 263)": {
+  "bestaatt": 50,
+  "av": 73,
+  "rode": [
+   "B: lagringen er betinget på id OG data_rev",
+   "B: lagringen sender data_save_id",
+   "B: revisjonen økte med én, og klienten følger med",
+   "B: neste lagring går mot den nye revisjonen, med ny lagre-id",
+   "C: fane B sin lagring KASTER (stoppet)",
+   "C: skyen har fortsatt A sin versjon",
+   "C: B sin versjon ligger i historikken som type konflikt",
+   "C: etiketten sier hvem, hvorfor og når",
+   "C: vinduet er skrivebeskyttet med grunnen",
+   "C: meldingen har valget «Last inn den nyeste versjonen»",
+   "C: banneret sier det samme og har samme knapp",
+   "C: ingen ny autosave planlegges etter stoppen",
+   "C: et nytt lagreforsøk skriver heller ikke over (og lager ingen ny versjon)",
+   "C: «Prøv igjen»-timeren laster ikke stille på nytt",
+   "C: knappen laster A sin versjon og åpner for redigering",
+   "C: deretter lagrer B som vanlig",
+   "C: samme bruker i et annet vindu stoppes også",
+   "C: uten historikk beholdes versjonen lokalt (ikke tapt)",
+   "D: ingen dobbeltlagring (data skrevet én gang, revisjon 1)",
+   "D: endret etter et tapt svar → sendes på nytt uten konflikt",
+   "E: kjent revisjon, men kolonnen er borte → faller tilbake i SAMME lagring",
+   "H: «Gjenopprett» skriver ikke over kollegaens versjon",
+   "H: …og min kopi ligger i historikken"
+  ]
+ },
+ "tapt svar regnes ikke som lagret": {
+  "bestaatt": 69,
+  "av": 73,
+  "rode": [
+   "D: neste forsøk regnes som lagret",
+   "D: ingen dobbeltlagring (data skrevet én gang, revisjon 1)",
+   "D: ingen konfliktversjon ble laget",
+   "D: endret etter et tapt svar → sendes på nytt uten konflikt"
+  ]
+ },
+ "funn 1 urettet (_syncAfterReconnect krever _projectDirty)": {
+  "bestaatt": 69,
+  "av": 73,
+  "rode": [
+   "G: endringen sendes av seg selv når nettet er tilbake",
+   "G: etterpå venter ingenting, og kopien er ryddet",
+   "G: mislykket sending → fortsatt merket, kopien står",
+   "G: neste forsøk sender den"
+  ]
+ },
+ "funn 2 urettet (kopien slettes når skyen er «nyere»)": {
+  "bestaatt": 68,
+  "av": 73,
+  "rode": [
+   "H: annen revisjon → BEHOLD og tilby, merket «også endret i skyen»",
+   "H: uten kolonnen, skyen «nyere» → tvil → behold",
+   "H: kopi fra før 263 og skyen endret → lagres mot −1 (stoppes, skriver ikke over)",
+   "H: annen har lagret → kopien beholdes, teksten sier «også endret i skyen»",
+   "H: …og min kopi ligger i historikken"
+  ]
+ },
+ "_format stemples ikke": {
+  "bestaatt": 70,
+  "av": 73,
+  "rode": [
+   "A: _buildSaveData stempler _format = DATA_FORMAT",
+   "A: nøklene i _buildSaveData er lista for DATA_FORMAT (endret liste → øk tallet)",
+   "B: innholdet ligger i skyen, med format"
+  ]
+ },
+ "ny nøkkel i lagringsformatet uten at DATA_FORMAT økes": {
+  "bestaatt": 72,
+  "av": 73,
+  "rode": [
+   "A: nøklene i _buildSaveData er lista for DATA_FORMAT (endret liste → øk tallet)"
+  ]
+ },
+ "nyere format åpnes som vanlig": {
+  "bestaatt": 69,
+  "av": 73,
+  "rode": [
+   "A: høyere _format åpnes skrivebeskyttet",
+   "A: banneret har teksten og «Last inn siden på nytt»",
+   "A: lagring avvises i klienten når formatet er nyere",
+   "A: «Prøv igjen»-veien laster ikke stille på nytt"
+  ]
+ }
+}

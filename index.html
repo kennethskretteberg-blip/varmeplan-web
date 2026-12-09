@@ -27593,6 +27593,536 @@ async function _prosjektlaasRegressionTest() {
   }
 }
 
+// ═══ 263 · LIKSOM-SERVER + REGRESJONSTEST «LAGRING SOM IKKE SKRIVER OVER» ═════════════════
+// Kjør `_dataRevRegressionTest263()` i konsollen etter ENHVER endring i lagringen, i
+// gjenopprettingen (_checkForRecovery) eller i `_buildSaveData`.
+//
+// Liksom-serveren etterligner det klienten ser av `romtegner_projects` og `project_versions`:
+// PostgREST-kjeden (update/eq/select/single …), triggeren fra 263 (revisjon, lagre-id, hvem,
+// format), låsetriggeren og lås-RPC-ene fra 060 (når `hasLock` er på), og en database der
+// kolonnene fra 263 IKKE finnes (`hasRev = false`). Lageret kan byttes: i minnet (testen) eller
+// i localStorage, så to ekte faner deler samme «database» (docs/263/probe/tofaner.mjs).
+// ⚠ Den beviser klienten. Selve SQL-fila har sin egen test (som rulles tilbake) og må kjøres
+// mot den ekte databasen.
+function _dataRevFakeServer263(store) {
+  let mem = { rows: {}, versions: [], seq: 0, skrevet: 0 };
+  store = store || { get: () => mem, set: s => { mem = s; } };
+  const kopi = x => JSON.parse(JSON.stringify(x));
+  const REV = /\bdata_rev\b|\bdata_save_id\b|\bdata_saved_\w+/;
+  const stale = seen => !seen || (Date.now() - new Date(seen).getTime()) > 3 * 60 * 1000;
+  const fmt = d => (d && typeof d._format === 'number') ? d._format : 0;
+  const srv = {
+    hasRev: true, hasLock: false, uid: 'u-a', navn: 'Anne A', dropReply: 0, nede: false, log: [],
+    edit(fn) { const s = store.get(); const r = fn(s); store.set(s); return r; },
+    row(id) { const r = store.get().rows[id]; return r ? kopi(r) : null; },
+    versions() { return kopi(store.get().versions); },
+    skrevet() { return store.get().skrevet; },
+    put(row) { srv.edit(s => { s.rows[row.id] = { data_rev: 0, project_no: ++s.seq, updated_at: new Date().toISOString(), ...kopi(row) }; }); },
+  };
+  const pick = (row, cols) => {
+    if (!cols || cols.trim() === '*') {
+      const r = kopi(row);
+      if (!srv.hasRev) for (const k of Object.keys(r)) if (REV.test(k)) delete r[k];
+      return r;
+    }
+    const ut = {};
+    for (const c0 of cols.split(',')) {
+      const c = c0.trim(); if (!c) continue;
+      const m = c.match(/^(\w+):(.+)$/);
+      const path = (m ? m[2] : c).split('->').map(p => p.trim());
+      let v = row;
+      for (const p of path) v = (v == null) ? null : v[p];
+      ut[m ? m[1] : path[path.length - 1]] = (v === undefined || v === null) ? null : kopi(v);
+    }
+    return ut;
+  };
+  const run = q => {
+    srv.log.push({ table: q.table, op: q.op, filters: q.filters.map(f => f[0]), cols: q.cols, ret: q.ret,
+                   patchKeys: q.patch ? Object.keys(q.patch) : null });
+    if (srv.nede) return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+    const match = r => q.filters.every(([k, v, how]) => how === 'in' ? v.map(String).includes(String(r[k]))
+      : (v === null ? r[k] == null : String(r[k]) === String(v)));
+    const en = rows => {
+      if (q.en === 'single') return rows.length === 1 ? { data: rows[0], error: null }
+        : { data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } };
+      if (q.en === 'maybe') return { data: rows[0] || null, error: null };
+      return { data: rows, error: null };
+    };
+    if (q.table === 'project_versions') {
+      if (q.op === 'insert') {
+        srv.edit(s => { s.versions.push({ id: 'v' + (++s.seq), created_at: new Date().toISOString(), ...kopi(q.ins) }); });
+        return { data: null, error: null };
+      }
+      if (q.op === 'select') return en(store.get().versions.filter(match).map(v => pick(v, q.cols)));
+      if (q.op === 'delete') { srv.edit(s => { s.versions = s.versions.filter(v => !match(v)); }); }
+      return { data: null, error: null };
+    }
+    if (q.table !== 'romtegner_projects') {
+      return q.en === 'single' ? { data: null, error: { code: 'PGRST116', message: 'no rows' } }
+                               : { data: q.en ? null : [], error: null };
+    }
+    if (!srv.hasRev) {
+      const f = q.filters.find(([k]) => REV.test(k));
+      const p = q.patch && Object.keys(q.patch).find(k => REV.test(k));
+      const c = [q.cols, q.ret].find(x => x && x !== '*' && REV.test(x));
+      if (p) return { data: null, error: { code: 'PGRST204', message: "Could not find the '" + p + "' column of 'romtegner_projects' in the schema cache" } };
+      if (f || c) return { data: null, error: { code: '42703', message: 'column romtegner_projects.' + (f ? f[0] : c.match(REV)[0]) + ' does not exist' } };
+    }
+    if (q.op === 'select') return en(Object.values(store.get().rows).filter(match).map(r => pick(r, q.cols)));
+    if (q.op === 'insert') {
+      const ny = srv.edit(s => {
+        const id = q.ins.id || ('p-ny-' + (++s.seq));
+        const na = new Date().toISOString();
+        s.rows[id] = { id, project_no: ++s.seq, created_at: na, updated_at: na, data_rev: 0, ...kopi(q.ins) };
+        return kopi(s.rows[id]);
+      });
+      return q.ret ? en([pick(ny, q.ret)]) : { data: null, error: null };
+    }
+    if (q.op === 'delete') { srv.edit(s => { for (const r of Object.values(s.rows).filter(match)) delete s.rows[r.id]; }); return { data: null, error: null }; }
+    if (q.op === 'update') {
+      let feil = null; const ut = [];
+      const na = new Date().toISOString();
+      srv.edit(s => {
+        for (const r of Object.values(s.rows).filter(match)) {
+          const medData = 'data' in q.patch;
+          if (medData && srv.hasLock) {            // 060: romtegner_projects_lock_guard_trg (kjører først)
+            if (r.locked_by && r.locked_by !== srv.uid && !stale(r.lock_seen_at)) {
+              feil = { code: 'P0001', message: 'PROJECT_LOCKED', details: r.locked_by_name || 'En kollega', hint: '' };
+              return;
+            }
+            if (r.locked_by && r.locked_by === srv.uid) r.lock_seen_at = na;
+          }
+          if (medData && srv.hasRev && fmt(q.patch.data) < fmt(r.data)) {   // 263: romtegner_projects_rev_guard_trg
+            feil = { code: 'P0001', message: 'FORMAT_FOR_GAMMELT', details: 'data._format ' + fmt(q.patch.data) + ' er lavere enn ' + fmt(r.data), hint: '' };
+            return;
+          }
+          const gml = { rev: r.data_rev || 0, sid: r.data_save_id == null ? null : r.data_save_id };
+          Object.assign(r, kopi(q.patch));
+          if (medData) {
+            s.skrevet = (s.skrevet || 0) + 1;
+            if (srv.hasRev) {
+              r.data_rev = gml.rev + 1;
+              r.data_saved_by = srv.uid; r.data_saved_by_name = srv.navn; r.data_saved_at = na;
+              if ((r.data_save_id == null ? null : r.data_save_id) === gml.sid) r.data_save_id = null;
+            }
+          } else if (srv.hasRev) { r.data_rev = gml.rev; }
+          r.updated_at = na;
+          ut.push(kopi(r));
+        }
+      });
+      if (feil) return { data: null, error: feil };
+      if (srv.dropReply > 0 && 'data' in q.patch && ut.length) {   // skrevet, men svaret kom aldri fram
+        srv.dropReply--;
+        return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+      }
+      return q.ret ? en(ut.map(r => pick(r, q.ret))) : { data: null, error: null };
+    }
+    return { data: null, error: null };
+  };
+  const Q = table => {
+    const q = { table, op: 'select', cols: '*', filters: [], patch: null, ins: null, ret: null, en: null };
+    const api = {
+      select(c) { if (q.op === 'select') q.cols = c || '*'; else q.ret = c || '*'; return api; },
+      update(p) { q.op = 'update'; q.patch = p; return api; },
+      insert(r) { q.op = 'insert'; q.ins = r; return api; },
+      delete() { q.op = 'delete'; return api; },
+      eq(k, v) { q.filters.push([k, v]); return api; },
+      is(k, v) { q.filters.push([k, v]); return api; },
+      in(k, a) { q.filters.push([k, a, 'in']); return api; },
+      order() { return api; }, limit() { return api; },
+      single() { q.en = 'single'; return api; },
+      maybeSingle() { q.en = 'maybe'; return api; },
+      then(ok, feil) { return Promise.resolve().then(() => run(q)).then(ok, feil); },
+    };
+    return api;
+  };
+  // 060: lås-RPC-ene, samme regler som supabase-migration-prosjektlaas.sql.
+  const rpc = (navn, a) => {
+    if (srv.nede) return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+    if (!/^project_lock_/.test(navn)) return { data: null, error: null };
+    if (!srv.hasLock) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + navn } };
+    return srv.edit(s => {
+      const r = s.rows[a.p_id];
+      const na = new Date().toISOString();
+      if (navn === 'project_lock_acquire') {
+        if (!r) return { data: { ok: false, not_found: true }, error: null };
+        const sover = stale(r.lock_seen_at), min = !!r.lock_session && r.lock_session === a.p_session;
+        const samme = !!r.locked_by && r.locked_by === srv.uid;
+        if (!(r.locked_by == null || min || sover || (a.p_force && (sover || samme)))) {
+          return { data: { ok: false, by_user: r.locked_by, by_name: r.locked_by_name || 'En kollega',
+                           since: r.locked_at, seen: r.lock_seen_at, same_user: samme }, error: null };
+        }
+        r.locked_at = (min && r.locked_at) ? r.locked_at : na;
+        r.locked_by = srv.uid; r.locked_by_name = srv.navn; r.lock_seen_at = na; r.lock_session = a.p_session;
+        return { data: { ok: true, by_user: srv.uid, by_name: srv.navn, since: r.locked_at, seen: na, same_user: true }, error: null };
+      }
+      const min = !!r && r.lock_session === a.p_session && r.locked_by === srv.uid;
+      if (navn === 'project_lock_heartbeat') { if (min) r.lock_seen_at = na; return { data: min, error: null }; }
+      if (navn === 'project_lock_release') {
+        if (min) { r.locked_by = null; r.locked_by_name = null; r.locked_at = null; r.lock_seen_at = null; r.lock_session = null; }
+        return { data: null, error: null };
+      }
+      return { data: null, error: null };
+    });
+  };
+  srv.db = {
+    from: Q,
+    rpc(navn, a) { return Promise.resolve().then(() => rpc(navn, a || {})); },
+    auth: { getSession: async () => ({ data: { session: { access_token: 'liksom' } } }) },
+  };
+  return srv;
+}
+
+async function _dataRevRegressionTest263() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got });
+  const sov = ms => new Promise(r => setTimeout(r, ms));
+  const vent = async (cond, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 3000)) { if (cond()) return true; await sov(25); } return !!cond(); };
+  const prov = async fn => { try { await fn(); return null; } catch (e) { return e; } };
+
+  // ── Alt testen rører, lagres og settes tilbake ─────────────────────────────────────────
+  const keep = {
+    data: JSON.parse(JSON.stringify(_buildSaveData())), part: S.ui.activePartId, floor: S.ui.activeFloorId,
+    db: _db, sb: _supabaseProjectId, base: _dataRevBase, av: _dataRevDisabled, logget: _dataRevLogged,
+    sendt: _dataRevSent, vent: _pendingCloudSync, grunn: _roReason, ro: S.ui.readOnly, laas: _lockState,
+    laasAv: _lockDisabled, offline: _isOffline, dirty: _projectDirty, user: _currentUser, prof: _currentProfile,
+    org: _userOrg, timer: _autoSaveTimer, teller: _autoSaveCount, rec: _recoveryData, recKey: _recoveryKey,
+    recPlan: _recoveryPlan, snapAv: _versionSnapshotDisabled, statusCol: _dbHasStatusCol,
+    idb: { set: _idb.set, get: _idb.get, delete: _idb.delete, keys: _idb.keys },
+    toast: window._showToast, warn: console.warn, sisteLagret: _lastSaveTime,
+    plVis: (document.getElementById('project-list-screen') || { style: {} }).style.display,
+    recVis: (document.getElementById('recovery-banner') || { style: {} }).style.display,
+  };
+  const lok = new Map();                       // liksom-IndexedDB (gjenopprettingskopiene)
+  const advarsler = [];
+  const nyServer = () => _dataRevFakeServer263();
+  const rad = (srv, id, ekstra) => srv.put({ id, name: 'Test ' + id, data: JSON.parse(JSON.stringify(_buildSaveData())), ...(ekstra || {}) });
+  const aapne = async id => {                  // det _openCloudProject gjør for lagringen
+    _supabaseProjectId = id; _roReason = null; S.ui.readOnly = false; _lockApplyReadOnly(false);
+    const r = await _loadFromSupabase(id);
+    _dataRevOpened(r);
+    return r;
+  };
+  const som = (srv, uid, navn) => { srv.uid = uid; srv.navn = navn; _currentUser = { id: uid, email: uid + '@test.no' }; _currentProfile = { full_name: navn }; };
+  let srv = nyServer();
+
+  try {
+    _idb.set = async (k, v) => { lok.set(k, JSON.parse(JSON.stringify(v))); };
+    _idb.get = async k => (lok.has(k) ? JSON.parse(JSON.stringify(lok.get(k))) : null);
+    _idb.delete = async k => { lok.delete(k); };
+    _idb.keys = async () => [...lok.keys()];
+    window._showToast = () => {};
+    console.warn = (...a) => { advarsler.push(a.map(String).join(' ')); };
+    _resetProjectState();
+    _lockDisabled = true;                      // låsen (060) er ikke tema her, bortsett fra der det står
+    _lockState = { projectId: null, held: false, owner: null };
+    _isOffline = false; _autoSaveCount = 0; _versionSnapshotDisabled = false; _dbHasStatusCol = true;
+    _dataRevDisabled = false; _dataRevLogged = false;
+    _userOrg = { id: 'org-1', name: 'Testbedrift' };
+    _db = srv.db; som(srv, 'u-a', 'Anne A');
+    S.project.name = 'Test 263';
+
+    // ── A. FORMATET ──────────────────────────────────────────────────────────────────────
+    const bygget = _buildSaveData();
+    check('A: _buildSaveData stempler _format = DATA_FORMAT', DATA_FORMAT, bygget._format === DATA_FORMAT, bygget._format);
+    // Lista for format 1 er frosset HER også: endrer noen den i koden i stedet for å øke tallet, blir denne rød.
+    const FORMAT_1 = '_format,_version,aluboard,bgRefs,bgs,cables,counters,documentation,floatingDims,floors,foilFree,geo,groups,hindrings,matPaths,mats,planMeta,planWalls,plates,project,rooms,snap,stairs,strips,tak,ui,varmefolie,varmekabel,varmematte,view,zones';
+    check('A: nøkkellista for format 1 er urørt', FORMAT_1, _DATA_FORMAT_KEYS[1] === FORMAT_1, _DATA_FORMAT_KEYS[1]);
+    check('A: nøklene i _buildSaveData er lista for DATA_FORMAT (endret liste → øk tallet)', _DATA_FORMAT_KEYS[DATA_FORMAT],
+      _DATA_FORMAT_KEYS[DATA_FORMAT] === _dataFormatKeysNow(), _dataFormatKeysNow());
+    check('A: hvert format fra 1 til DATA_FORMAT har sin liste', true,
+      Array.from({ length: DATA_FORMAT }, (_, i) => i + 1).every(n => typeof _DATA_FORMAT_KEYS[n] === 'string' && _DATA_FORMAT_KEYS[n].length > 50),
+      Object.keys(_DATA_FORMAT_KEYS).join(','));
+    check('A: manglende _format regnes som 0', 0, _dataFormatOf({}) === 0 && _dataFormatOf(null) === 0 && _dataFormatOf({ _format: 'x' }) === 0, '');
+    // Nyere format ved åpning → skrivebeskyttet med teksten.
+    _supabaseProjectId = 'p-format';
+    const aapnetNy = _dataRevOpened({ id: 'p-format', data: { _format: DATA_FORMAT + 1 }, data_rev: 2 });
+    const ban = document.getElementById('ro-banner');
+    check('A: høyere _format åpnes skrivebeskyttet', true, aapnetNy === false && S.ui.readOnly === true && _roReason && _roReason.kind === 'format', JSON.stringify(_roReason));
+    check('A: banneret har teksten og «Last inn siden på nytt»', true,
+      !!ban && ban.textContent.includes('Prosjektet er lagret med en nyere versjon av Varmeplan. Last inn siden på nytt.') && /location\.reload\(\)/.test(ban.innerHTML),
+      ban ? ban.textContent : '(mangler)');
+    const fKast = await prov(() => _saveToSupabase());
+    check('A: lagring avvises i klienten når formatet er nyere', true, !!fKast && /nyere versjon av Varmeplan/.test(fKast.message), fKast ? fKast.message : '(lagret!)');
+    check('A: «Prøv igjen»-veien laster ikke stille på nytt', false, (await _lockRetryNow(true)) === false, '');
+    _roReason = null; S.ui.readOnly = false; _lockApplyReadOnly(false);
+    check('A: samme format åpnes som vanlig', true,
+      _dataRevOpened({ id: 'p-format', data: { _format: DATA_FORMAT }, data_rev: 5 }) === true && _dataRevBase === 5 && !S.ui.readOnly, String(_dataRevBase));
+    const kOpen = _kildeUtenKommentarer(_openCloudProject);
+    check('A: _openCloudProject sjekker formatet FØR låsen og husker revisjonen', true,
+      /_dataFormatOf\(row\.data\) > DATA_FORMAT[\s\S]*_lockEnterProject[\s\S]*_dataRevOpened\(row\)/.test(kOpen), kOpen.slice(0, 200));
+
+    // ── B. VANLIG LAGRING ────────────────────────────────────────────────────────────────
+    rad(srv, 'p1', { data_rev: 3 });
+    await aapne('p1');
+    check('B: åpning husker revisjonen', 3, _dataRevBase === 3, _dataRevBase);
+    S.project.name = 'B1'; srv.log.length = 0;
+    await _saveToSupabase();
+    let r = srv.row('p1');
+    const opp = srv.log.find(l => l.op === 'update');
+    check('B: lagringen er betinget på id OG data_rev', 'id,data_rev', !!opp && opp.filters.join(',') === 'id,data_rev', opp ? opp.filters.join(',') : '(ingen update)');
+    check('B: lagringen sender data_save_id', true, !!opp && opp.patchKeys.includes('data_save_id') && typeof r.data_save_id === 'string' && r.data_save_id.length >= 8, r.data_save_id);
+    check('B: innholdet ligger i skyen, med format', 'B1', r.data.project.name === 'B1' && r.data._format === DATA_FORMAT, r.data.project.name + ' / ' + r.data._format);
+    check('B: revisjonen økte med én, og klienten følger med', 4, r.data_rev === 4 && _dataRevBase === 4, r.data_rev + ' / ' + _dataRevBase);
+    check('B: hvem som lagret, er stemplet', 'Anne A', r.data_saved_by === 'u-a' && r.data_saved_by_name === 'Anne A', r.data_saved_by_name);
+    const sid1 = r.data_save_id;
+    S.project.name = 'B2'; await _saveToSupabase(); r = srv.row('p1');
+    check('B: neste lagring går mot den nye revisjonen, med ny lagre-id', 5, r.data_rev === 5 && r.data_save_id !== sid1 && r.data.project.name === 'B2', r.data_rev);
+    _supabaseProjectId = null; _dataRevBase = null; S.project.name = 'B-ny';
+    await _saveToSupabase();
+    const nyId = _supabaseProjectId;
+    check('B: nytt prosjekt (INSERT) starter på revisjon 0', 0, !!nyId && _dataRevBase === 0 && srv.row(nyId).data_rev === 0, _dataRevBase);
+    S.project.name = 'B-ny-2'; await _saveToSupabase();
+    check('B: første lagring etter INSERT er betinget og går', 1, srv.row(nyId).data_rev === 1 && srv.row(nyId).data.project.name === 'B-ny-2', srv.row(nyId).data_rev);
+
+    // ── C. TO FANER: den andre stoppes, og versjonen ligger i historikken ────────────────
+    srv = nyServer(); _db = srv.db; som(srv, 'u-a', 'Anne A');
+    rad(srv, 'p2');
+    await aapne('p2');                         // fane A åpner (revisjon 0)
+    const baseB = _dataRevBase;                // fane B åpner samtidig: samme revisjon
+    S.project.name = 'A-ENDRET-AV-VINDU-A';
+    await _saveToSupabase();                   // fane A lagrer → revisjon 1
+    som(srv, 'u-b', 'Berit B'); _dataRevBase = baseB; _dataRevSent = [];   // over til fane B
+    S.project.name = 'B-ENDRET-AV-VINDU-B';
+    clearTimeout(_autoSaveTimer); _autoSaveTimer = null;
+    const cKast = await prov(() => _saveToSupabase());
+    r = srv.row('p2');
+    let v = srv.versions();
+    check('C: fane B sin lagring KASTER (stoppet)', true, !!cKast && _dataRevIsStopError(cKast), cKast ? cKast.message : '(lagret!)');
+    check('C: skyen har fortsatt A sin versjon', 'A-ENDRET-AV-VINDU-A', r.data.project.name === 'A-ENDRET-AV-VINDU-A' && r.data_rev === 1, r.data.project.name + ' rev ' + r.data_rev);
+    check('C: B sin versjon ligger i historikken som type konflikt', 1,
+      v.length === 1 && v[0].version_type === 'konflikt' && v[0].project_id === 'p2' && v[0].data.project.name === 'B-ENDRET-AV-VINDU-B',
+      JSON.stringify(v.map(x => [x.version_type, x.data && x.data.project && x.data.project.name])));
+    check('C: etiketten sier hvem, hvorfor og når', 'Berit Bs versjon, ikke lagret fordi Anne A lagret HH:MM',
+      v.length === 1 && /^Berit Bs versjon, ikke lagret fordi Anne A lagret \d{2}[:.]\d{2}$/.test(v[0].label), v[0] && v[0].label);
+    check('C: vinduet er skrivebeskyttet med grunnen', 'konflikt', S.ui.readOnly === true && _roReason && _roReason.kind === 'konflikt' && _roReason.histOk === true, JSON.stringify(_roReason));
+    const ov = document.getElementById('lock-overlay');
+    const knapper = ov ? [...ov.querySelectorAll('.lock-btn')].map(b => b.textContent) : [];
+    check('C: meldingen har valget «Last inn den nyeste versjonen»', true,
+      !!ov && knapper[0] === 'Last inn den nyeste versjonen' && /Anne A har lagret prosjektet/.test(ov.querySelector('.lock-tittel').textContent)
+      && /ingenting er skrevet over/.test(ov.textContent) && /versjonshistorikken/.test(ov.textContent),
+      ov ? ov.textContent.slice(0, 200) : '(ingen melding)');
+    const ban2 = document.getElementById('ro-banner');
+    check('C: banneret sier det samme og har samme knapp', true,
+      !!ban2 && /Anne A/.test(ban2.textContent) && /Last inn den nyeste versjonen/.test(ban2.textContent) && /_dataRevLoadNewest\(\)/.test(ban2.innerHTML),
+      ban2 ? ban2.textContent : '(mangler)');
+    _scheduleAutoSave();
+    check('C: ingen ny autosave planlegges etter stoppen', null, _autoSaveTimer == null, String(_autoSaveTimer));
+    const cKast2 = await prov(() => _saveToSupabase());
+    check('C: et nytt lagreforsøk skriver heller ikke over (og lager ingen ny versjon)', true,
+      !!cKast2 && srv.row('p2').data_rev === 1 && srv.versions().length === 1, srv.row('p2').data_rev + ' / ' + srv.versions().length);
+    check('C: «Prøv igjen»-timeren laster ikke stille på nytt', false, (await _lockRetryNow(true)) === false && S.project.name === 'B-ENDRET-AV-VINDU-B', S.project.name);
+    _lockModalPick('nyeste');                  // trykk «Last inn den nyeste versjonen»
+    await vent(() => !S.ui.readOnly && S.project.name === 'A-ENDRET-AV-VINDU-A');
+    check('C: knappen laster A sin versjon og åpner for redigering', 'A-ENDRET-AV-VINDU-A',
+      S.project.name === 'A-ENDRET-AV-VINDU-A' && !S.ui.readOnly && _roReason === null && _dataRevBase === 1, S.project.name + ' / ro ' + S.ui.readOnly + ' / rev ' + _dataRevBase);
+    S.project.name = 'B-IGJEN'; await _saveToSupabase();
+    check('C: deretter lagrer B som vanlig', 2, srv.row('p2').data_rev === 2 && srv.row('p2').data.project.name === 'B-IGJEN', srv.row('p2').data_rev);
+
+    // Samme bruker i to vinduer (låsen slipper samme bruker gjennom — 060 regel 6).
+    rad(srv, 'p3'); await aapne('p3');
+    await srv.db.from('romtegner_projects').update({ data: { ...srv.row('p3').data, project: { name: 'ANNET VINDU' } }, data_save_id: 'annet-vindu' }).eq('id', 'p3');
+    S.project.name = 'DETTE VINDUET';
+    const c3 = await prov(() => _saveToSupabase());
+    check('C: samme bruker i et annet vindu stoppes også', true,
+      !!c3 && _dataRevIsStopError(c3) && srv.row('p3').data.project.name === 'ANNET VINDU' && /i et annet vindu/.test(_roReason ? _roReason.annen : ''),
+      _roReason ? _roReason.annen : '(ikke stoppet)');
+    _lockModalClose();
+
+    // Historikken tar ikke imot versjonen → den beholdes lokalt, med revisjonen den bygger på.
+    rad(srv, 'p3b'); await aapne('p3b');
+    await srv.db.from('romtegner_projects').update({ data: srv.row('p3b').data }).eq('id', 'p3b');
+    _versionSnapshotDisabled = true; S.project.name = 'BARE LOKALT';
+    const c4 = await prov(() => _saveToSupabase());
+    _versionSnapshotDisabled = false;
+    check('C: uten historikk beholdes versjonen lokalt (ikke tapt)', 'BARE LOKALT',
+      !!c4 && lok.has('p3b') && lok.get('p3b').data.project.name === 'BARE LOKALT' && lok.get('p3b').baseRev === 0 && _roReason && _roReason.histOk === false,
+      lok.has('p3b') ? lok.get('p3b').data.project.name : '(ingen lokal kopi)');
+    _lockModalClose(); lok.clear();
+
+    // Låsen (060) avgjør fortsatt først når den er våken hos en annen.
+    srv.hasLock = true;
+    rad(srv, 'p3c', { locked_by: 'u-x', locked_by_name: 'Xavier', lock_seen_at: new Date().toISOString(), lock_session: 'x' });
+    await aapne('p3c'); S.project.name = 'MOT VÅKEN LÅS';
+    const c5 = await prov(() => _saveToSupabase());
+    check('C: våken lås hos en annen gir fortsatt PROJECT_LOCKED (060 urørt)', true,
+      !!c5 && _lockIsLockedError(c5) && !_dataRevIsStopError(c5) && _roReason === null && srv.row('p3c').data_rev === 0, c5 ? c5.message : '(lagret!)');
+    srv.hasLock = false;
+
+    // ── D. TAPT SVAR: ingen dobbeltlagring ───────────────────────────────────────────────
+    srv = nyServer(); _db = srv.db; som(srv, 'u-a', 'Anne A');
+    rad(srv, 'p4'); await aapne('p4');
+    S.project.name = 'D1'; srv.dropReply = 1;
+    const d1 = await prov(() => _saveToSupabase());
+    check('D: lagringen kom fram, men svaret ble borte (klienten ser en feil)', true,
+      !!d1 && !_dataRevIsStopError(d1) && srv.row('p4').data_rev === 1 && srv.row('p4').data.project.name === 'D1' && _dataRevBase === 0, d1 ? d1.message : '(ingen feil)');
+    const d2 = await prov(() => _saveToSupabase());      // neste forsøk, ingenting endret
+    check('D: neste forsøk regnes som lagret', null, d2 === null && !S.ui.readOnly && _roReason === null, d2 ? d2.message : 'ok');
+    check('D: ingen dobbeltlagring (data skrevet én gang, revisjon 1)', '1 / 1', srv.skrevet() === 1 && srv.row('p4').data_rev === 1 && _dataRevBase === 1, srv.skrevet() + ' / ' + srv.row('p4').data_rev);
+    check('D: ingen konfliktversjon ble laget', 0, srv.versions().length === 0, srv.versions().length);
+    S.project.name = 'D2'; srv.dropReply = 1;
+    await prov(() => _saveToSupabase());                 // kom fram (rev 2), svaret borte
+    S.project.name = 'D3';                               // endret mer før neste forsøk
+    const d3 = await prov(() => _saveToSupabase());
+    check('D: endret etter et tapt svar → sendes på nytt uten konflikt', 'D3 rev 3',
+      d3 === null && srv.row('p4').data.project.name === 'D3' && srv.row('p4').data_rev === 3 && _dataRevBase === 3 && srv.versions().length === 0,
+      srv.row('p4').data.project.name + ' rev ' + srv.row('p4').data_rev);
+
+    // ── E. KOLONNEN MANGLER (SQL ikke kjørt): som før 263 ────────────────────────────────
+    srv = nyServer(); srv.hasRev = false; _db = srv.db; som(srv, 'u-a', 'Anne A');
+    srv.put({ id: 'p5', name: 'Test p5', data: JSON.parse(JSON.stringify(_buildSaveData())) });
+    advarsler.length = 0; _dataRevLogged = false; _dataRevDisabled = false;
+    const r5 = await aapne('p5');
+    check('E: raden har ingen data_rev → sjekken er av', true, !('data_rev' in r5) && _dataRevDisabled === true && _dataRevBase === null, JSON.stringify(Object.keys(r5)));
+    S.project.name = 'E1'; srv.log.length = 0;
+    const e1 = await prov(() => _saveToSupabase());
+    const oppE = srv.log.filter(l => l.op === 'update');
+    check('E: lagringen går som før (bare id, ingen nye kolonner)', 'E1',
+      e1 === null && srv.row('p5').data.project.name === 'E1' && oppE.length === 1 && oppE[0].filters.join(',') === 'id' && !oppE[0].patchKeys.includes('data_save_id'),
+      (e1 ? e1.message : srv.row('p5').data.project.name) + ' / ' + JSON.stringify(oppE.map(l => l.filters)));
+    S.project.name = 'E2'; await prov(() => _saveToSupabase());
+    check('E: det logges ÉN gang i konsollen', 1, advarsler.filter(a => /\[263\]/.test(a) && /data_rev/.test(a)).length === 1, advarsler.filter(a => /\[263\]/.test(a)).length);
+    // Kolonnen forsvinner mens vinduet står åpent: samme lagring faller tilbake og går.
+    _dataRevDisabled = false; _dataRevBase = 7; S.project.name = 'E3';
+    const e3 = await prov(() => _saveToSupabase());
+    check('E: kjent revisjon, men kolonnen er borte → faller tilbake i SAMME lagring', 'E3',
+      e3 === null && srv.row('p5').data.project.name === 'E3' && _dataRevDisabled === true, e3 ? e3.message : srv.row('p5').data.project.name);
+    check('E: ingen stopp og ingen versjon i historikken', true, !S.ui.readOnly && srv.versions().length === 0, '');
+    _dataRevDisabled = false;
+
+    // ── F. LAVERE FORMAT AVVISES ─────────────────────────────────────────────────────────
+    srv = nyServer(); _db = srv.db; som(srv, 'u-a', 'Anne A');
+    const nyere = { ...JSON.parse(JSON.stringify(_buildSaveData())), _format: DATA_FORMAT + 4, fraFremtiden: { viktig: true } };
+    srv.put({ id: 'p6', name: 'Test p6', data: nyere, data_rev: 2 });
+    _supabaseProjectId = 'p6'; _roReason = null; S.ui.readOnly = false; _dataRevBase = 2; _dataRevSent = [];   // et vindu som IKKE fikk med seg formatet
+    S.project.name = 'F-GAMMEL-KODE';
+    const f1 = await prov(() => _saveToSupabase());
+    r = srv.row('p6');
+    check('F: databasen avviser lavere _format (betinget lagring)', true,
+      !!f1 && _dataRevIsStopError(f1) && /nyere versjon av Varmeplan/.test(f1.message), f1 ? f1.message : '(lagret!)');
+    check('F: dataene fra nyere kode er urørt', true, r.data_rev === 2 && r.data._format === DATA_FORMAT + 4 && r.data.fraFremtiden && r.data.fraFremtiden.viktig === true, JSON.stringify([r.data_rev, r.data._format]));
+    check('F: vinduet blir skrivebeskyttet, og endringene tas vare på lokalt', 'F-GAMMEL-KODE',
+      S.ui.readOnly === true && _roReason && _roReason.kind === 'format' && lok.has('p6') && lok.get('p6').data.project.name === 'F-GAMMEL-KODE',
+      JSON.stringify(_roReason) + ' / ' + lok.has('p6'));
+    lok.clear();
+    _roReason = null; S.ui.readOnly = false; _lockApplyReadOnly(false); _dataRevBase = null; _dataRevSent = [];   // ukjent revisjon → ubetinget vei
+    const f2 = await prov(() => _saveToSupabase());
+    check('F: …og det samme på veien uten revisjon (triggeren er sikringen)', true,
+      !!f2 && _dataRevIsStopError(f2) && srv.row('p6').data_rev === 2 && srv.row('p6').data._format === DATA_FORMAT + 4, f2 ? f2.message : '(lagret!)');
+    _roReason = null; S.ui.readOnly = false; _lockApplyReadOnly(false); lok.clear();
+
+    // ── G. FUNN 1: sendes av seg selv etter et nettbrudd ─────────────────────────────────
+    srv = nyServer(); _db = srv.db; som(srv, 'u-a', 'Anne A');
+    rad(srv, 'p7'); await aapne('p7');
+    _isOffline = true; S.project.name = 'G-UTEN-NETT'; _projectDirty = true;
+    await _performAutoSave();
+    check('G: uten nett ligger endringen lokalt, ikke i skyen', true,
+      lok.has('p7') && lok.get('p7').data.project.name === 'G-UTEN-NETT' && lok.get('p7').baseRev === 0 && srv.row('p7').data_rev === 0, String(lok.has('p7')));
+    check('G: …og er merket som ikke sendt (_pendingCloudSync)', true, _pendingCloudSync === true && _projectDirty === false, _pendingCloudSync + ' / ' + _projectDirty);
+    window.dispatchEvent(new Event('online'));           // nettet er tilbake — ingen ny endring gjøres
+    const sendt = await vent(() => srv.row('p7').data_rev === 1);
+    check('G: endringen sendes av seg selv når nettet er tilbake', 'G-UTEN-NETT',
+      sendt && srv.row('p7').data.project.name === 'G-UTEN-NETT', srv.row('p7').data.project.name + ' rev ' + srv.row('p7').data_rev);
+    await vent(() => _pendingCloudSync === false && !lok.has('p7'), 1500);
+    check('G: etterpå venter ingenting, og kopien er ryddet', true, _pendingCloudSync === false && !lok.has('p7'), _pendingCloudSync + ' / ' + lok.has('p7'));
+    // Feiler sendingen (nettet falt igjen), står flagget, så minutt-timeren prøver på nytt.
+    _isOffline = true; S.project.name = 'G2'; _projectDirty = true; await _performAutoSave();
+    _isOffline = false; srv.nede = true; await _syncAfterReconnect(); srv.nede = false;
+    check('G: mislykket sending → fortsatt merket, kopien står', true, _pendingCloudSync === true && lok.has('p7') && srv.row('p7').data_rev === 1, _pendingCloudSync + ' / ' + lok.has('p7'));
+    check('G: minutt-timeren tar også ventende sendinger', true, /_pendingCloudSync/.test(_kildeUtenKommentarer(_startPeriodicSave)), '');
+    await _syncAfterReconnect();
+    check('G: neste forsøk sender den', 'G2', srv.row('p7').data.project.name === 'G2' && _pendingCloudSync === false, srv.row('p7').data.project.name);
+    lok.clear();
+
+    // ── H. FUNN 2: gjenopprettingskopien slettes ikke fordi updated_at er nyere ──────────
+    const E = (baseRev, savedAt) => ({ baseRev, savedAt: 1000, data: { project: { savedAt } } });
+    const dA = _recoveryDecide(E(3, 1000), { data_rev: 3, saved_at: 900 });
+    check('H: samme revisjon → behold og tilby (ingen har lagret siden)', 'offer/3/false', dA.action === 'offer' && dA.baseRev === 3 && dA.changedInCloud === false, JSON.stringify(dA));
+    const dB = _recoveryDecide(E(3, 1000), { data_rev: 5, saved_at: 2000 });
+    check('H: annen revisjon → BEHOLD og tilby, merket «også endret i skyen»', 'offer/3/true', dB.action === 'offer' && dB.baseRev === 3 && dB.changedInCloud === true, JSON.stringify(dB));
+    const dC = _recoveryDecide(E(3, 1000), { data_rev: 4, saved_at: 1000 });
+    check('H: skyen har nøyaktig samme innhold → eneste grunn til å slette', 'delete', dC.action === 'delete', JSON.stringify(dC));
+    const dD = _recoveryDecide(E(undefined, 1000), { saved_at: 5000 });
+    check('H: uten kolonnen, skyen «nyere» → tvil → behold', 'offer/null/true', dD.action === 'offer' && dD.baseRev === null && dD.changedInCloud === true, JSON.stringify(dD));
+    const dE = _recoveryDecide(E(undefined, 1000), { saved_at: 1000 });
+    check('H: uten kolonnen, samme innhold → slett', 'delete', dE.action === 'delete', JSON.stringify(dE));
+    const dF = _recoveryDecide(E(undefined, 1000), { data_rev: 9, saved_at: 5000 });
+    check('H: kopi fra før 263 og skyen endret → lagres mot −1 (stoppes, skriver ikke over)', -1, dF.action === 'offer' && dF.baseRev === -1, JSON.stringify(dF));
+    const dG = _recoveryDecide(E(undefined, 1000), { data_rev: 9, saved_at: 500 });
+    check('H: kopi fra før 263 og skyen eldre → lagres mot skyens revisjon', 9, dG.action === 'offer' && dG.baseRev === 9 && !dG.changedInCloud, JSON.stringify(dG));
+
+    // Hele veien: en kollega har byttet status (updated_at = nå), kopien min er en time gammel.
+    const kjorSjekk = async () => { _recoveryData = null; _recoveryKey = null; _recoveryPlan = null; document.getElementById('recovery-banner').style.display = 'none'; await _checkForRecovery(); };
+    const kopiAv = (navn, savedAt, baseRev) => {
+      const d = JSON.parse(JSON.stringify(_buildSaveData())); d.project.name = navn; d.project.savedAt = savedAt;
+      return { data: d, savedAt: Date.now() - 3600e3, supabaseProjectId: 'p8', projectName: 'Funn 2', baseRev };
+    };
+    srv = nyServer(); _db = srv.db; som(srv, 'u-a', 'Anne A');
+    const dSky = JSON.parse(JSON.stringify(_buildSaveData())); dSky.project.savedAt = 1700000000000;
+    srv.put({ id: 'p8', name: 'Funn 2', data: dSky, data_rev: 2 });
+    await srv.db.from('romtegner_projects').update({ sales_status: 'vunnet' }).eq('id', 'p8');   // flytter updated_at, ikke data
+    lok.set('p8', kopiAv('MINE ULAGREDE', 1700000005000, 2));
+    await kjorSjekk();
+    const recEl = document.getElementById('recovery-banner'), recMsg = document.getElementById('recovery-msg');
+    check('H: statusendring hos en kollega sletter IKKE kopien', true, lok.has('p8') && new Date(srv.row('p8').updated_at).getTime() > lok.get('p8').savedAt, String(lok.has('p8')));
+    check('H: banneret vises', 'flex', recEl.style.display === 'flex' && /Funn 2/.test(recMsg.textContent) && _recoveryPlan && _recoveryPlan.baseRev === 2, recEl.style.display + ' / ' + recMsg.textContent);
+    srv.hasRev = false; await kjorSjekk();
+    check('H: det samme uten kolonnen data_rev (sammenligner innholdet)', true, lok.has('p8') && recEl.style.display === 'flex', lok.has('p8') + ' / ' + recEl.style.display);
+    srv.hasRev = true; _dataRevDisabled = false;
+    lok.set('p8', kopiAv('SAMME SOM SKYEN', 1700000000000, 1));
+    await kjorSjekk();
+    check('H: kopi med samme innhold som skyen ryddes, uten banner', true, !lok.has('p8') && recEl.style.display === 'none', lok.has('p8') + ' / ' + recEl.style.display);
+    // En annen har lagret (revisjon 3): kopien beholdes, og «Gjenopprett» skriver IKKE over.
+    await srv.db.from('romtegner_projects').update({ data: { ...dSky, project: { ...dSky.project, name: 'KOLLEGAENS', savedAt: 1700000009000 } } }).eq('id', 'p8');
+    lok.set('p8', kopiAv('MINE ULAGREDE', 1700000005000, 2));
+    await kjorSjekk();
+    check('H: annen har lagret → kopien beholdes, teksten sier «også endret i skyen»', true,
+      lok.has('p8') && recEl.style.display === 'flex' && /også endret i skyen/.test(recMsg.textContent), recMsg.textContent);
+    await _recoverLocal();
+    check('H: «Gjenopprett» skriver ikke over kollegaens versjon', 'KOLLEGAENS', srv.row('p8').data.project.name === 'KOLLEGAENS' && srv.row('p8').data_rev === 3, srv.row('p8').data.project.name);
+    v = srv.versions();
+    check('H: …og min kopi ligger i historikken', 'MINE ULAGREDE', v.length === 1 && v[0].version_type === 'konflikt' && v[0].data.project.name === 'MINE ULAGREDE' && S.ui.readOnly === true,
+      JSON.stringify(v.map(x => x.data.project.name)));
+    _lockModalClose(); _roReason = null; S.ui.readOnly = false; _lockApplyReadOnly(false); lok.clear();
+    // Ingen har lagret: «Gjenopprett» sender kopien med en gang (før: «Lagret» uten å sende).
+    srv = nyServer(); _db = srv.db; som(srv, 'u-a', 'Anne A');
+    srv.put({ id: 'p8', name: 'Funn 2', data: dSky, data_rev: 2 });
+    lok.set('p8', kopiAv('MINE ULAGREDE', 1700000005000, 2));
+    await kjorSjekk(); await _recoverLocal();
+    check('H: «Gjenopprett» uten konflikt sender kopien til skyen', 'MINE ULAGREDE',
+      srv.row('p8').data.project.name === 'MINE ULAGREDE' && srv.row('p8').data_rev === 3 && !lok.has('p8') && !S.ui.readOnly, srv.row('p8').data.project.name + ' rev ' + srv.row('p8').data_rev);
+    check('H: _checkForRecovery leser ikke lenger updated_at', true, !/updated_at/.test(_kildeUtenKommentarer(_checkForRecovery) + _kildeUtenKommentarer(_recoveryCloudRow) + _kildeUtenKommentarer(_recoveryDecide)), '');
+
+    // ── I. REKKEFØLGEN MOT LÅSETRIGGEREN ─────────────────────────────────────────────────
+    // Postgres kjører «before»-triggere alfabetisk etter navn. Låsen (060) skal avgjøre først.
+    // (Selve SQL-fila serveres ikke av tjeneren; den sjekkes av docs/263/probe/sql-sjekk.mjs.)
+    check('I: 263-triggeren sorteres ETTER låsetriggeren', true, 'romtegner_projects_lock_guard_trg' < 'romtegner_projects_rev_guard_trg', '');
+  } catch (e) {
+    check('testen kjørte uten å kaste', true, false, (e && e.stack) ? String(e.stack).slice(0, 400) : String(e));
+  } finally {
+    _lockModalClose();
+    _idb.set = keep.idb.set; _idb.get = keep.idb.get; _idb.delete = keep.idb.delete; _idb.keys = keep.idb.keys;
+    window._showToast = keep.toast; console.warn = keep.warn;
+    clearTimeout(_autoSaveTimer);
+    try { _resetProjectState(); _restoreProject(keep.data); } catch (e) {}
+    S.ui.activePartId = keep.part; S.ui.activeFloorId = keep.floor;
+    _db = keep.db; _supabaseProjectId = keep.sb; _dataRevBase = keep.base; _dataRevDisabled = keep.av;
+    _dataRevLogged = keep.logget; _dataRevSent = keep.sendt; _pendingCloudSync = keep.vent; _roReason = keep.grunn;
+    S.ui.readOnly = keep.ro; _lockState = keep.laas; _lockDisabled = keep.laasAv; _isOffline = keep.offline;
+    _projectDirty = keep.dirty; _currentUser = keep.user; _currentProfile = keep.prof; _userOrg = keep.org;
+    _autoSaveTimer = keep.timer; _autoSaveCount = keep.teller; _recoveryData = keep.rec; _recoveryKey = keep.recKey;
+    _recoveryPlan = keep.recPlan; _versionSnapshotDisabled = keep.snapAv; _dbHasStatusCol = keep.statusCol;
+    _lastSaveTime = keep.sisteLagret;
+    _lockApplyReadOnly(keep.ro);
+    const pl = document.getElementById('project-list-screen'); if (pl) pl.style.display = keep.plVis;
+    const rb = document.getElementById('recovery-banner'); if (rb) rb.style.display = keep.recVis;
+  }
+  const allOk = results.every(x => x.ok);
+  console[allOk ? 'log' : 'error']('_dataRevRegressionTest263: ' + (allOk ? 'BESTÅTT' : 'FEILET'), results);
+  if (!allOk) console.table(results.filter(x => !x.ok));
+  return { ok: allOk, results };
+}
+
 // ═══ 066 · REGRESJONSTEST «NYTT PROSJEKT» ═════════════════════════════════════════════════
 // Kjør `_nyttProsjektRegressionTest()` i konsollen etter endringer i opprettelsen, dialogen
 // eller prosjekttypen.
@@ -94676,6 +95206,10 @@ function _buildSaveData() {
   for (const st of (S.stairs || [])) _stairPruneZoneSettings(st);
   return {
     _version : 2,
+    // 263: formatnummeret. Databasen avviser en lagring med lavere tall enn det som ligger der
+    // (supabase-migration-263-data-rev.sql), og koden åpner et prosjekt med høyere tall
+    // skrivebeskyttet. Øk DATA_FORMAT når denne lista får en nøkkel gammel kode ville mistet.
+    _format  : DATA_FORMAT,
     // 137 / E: matPathMarginV 2 = frihånds-banene er vurdert mot 135-vakten (migrert eller nye) —
     // _restoreProject kjører engangsmigreringen bare når stempelet mangler.
     project  : {...S.project, parts: S.project.parts.map(p=>({...p})), savedAt: Date.now(), _prog, matPathMarginV: S.project.matPathMarginV || 2,
@@ -94814,6 +95348,9 @@ async function saveProject() {
     // ikke en nettverksfeil. En alert() med rateksten «PROJECT_LOCKED» ville vaert verre
     // enn ingenting for den som leser den.
     if (_lockIsLockedError(err)) { await _lockLost(); return; }
+    // 263: lagringen ble STOPPET (en annen har lagret, eller formatet er for gammelt).
+    // _saveToSupabase har alt tatt vare på versjonen og vist meldingen — ingen alert i tillegg.
+    if (_dataRevIsStopError(err)) return;
     _updateSaveIndicator('error');
     console.warn('Sky-lagring feilet:', err.message);
     alert('Kunne ikke lagre til sky: ' + err.message);
@@ -115237,15 +115774,18 @@ async function _fetchProjectList() {
 // Endres IKKE — en omdøping er en migrasjon (tabell, RLS-policyer, triggeren
 // `romtegner_assign_project_no`, indekser og hver spørring MÅ endres samtidig), ingen
 // bruker ser tabellnavnet noensinne, og gevinsten er null mot risikoen for 271 prosjekter.
-async function _saveToSupabase() {
+async function _saveToSupabase(_ferdigBygget) {
   if (!_db) return;
   // 060 regel 4: KASTER, returnerer ikke stille. Et stille `return` her ville latt
   // `saveProject`/`_performAutoSave` sette lagre-indikatoren til gront «Lagret» for en
   // lagring som aldri skjedde — nettopp den tause losgnen 060 skal fjerne.
   if (S.ui && S.ui.readOnly) {
-    throw new Error('Skrivebeskyttet - ' + _lockOwnerName(_lockState.owner) + ' arbeider i prosjektet');
+    throw new Error(_roReason ? ('Skrivebeskyttet - ' + _roReasonText())
+      : ('Skrivebeskyttet - ' + _lockOwnerName(_lockState.owner) + ' arbeider i prosjektet'));
   }
-  const saveData = _buildSaveData();
+  // 263: autosaven sender med øyeblikksbildet den nettopp la i gjenopprettingskopien, så
+  // kopien og skyen har SAMME innhold (samme savedAt) — se _recoveryDecide.
+  const saveData = (_ferdigBygget && _ferdigBygget._version) ? _ferdigBygget : _buildSaveData();
   const row = {
     name: S.project.name || 'Uten navn',
     description: S.project.description || '',
@@ -115264,6 +115804,12 @@ async function _saveToSupabase() {
   const _isPermDenied = (err) => err && err.message && err.message.includes('permission denied');
   try {
     if (_supabaseProjectId) {
+      // 263: BETINGET lagring — bare når revisjonen fortsatt er den prosjektet ble åpnet med.
+      // 'legacy' = kolonnen data_rev finnes ikke (SQL ikke kjørt) eller revisjonen er ukjent:
+      // da lagres det som før 263 (fail-open), rett under.
+      const _vei = (!_dataRevDisabled && typeof _dataRevBase === 'number')
+        ? await _dataRevUpdate(row, _isColMissing) : 'legacy';
+      if (_vei === 'legacy') {
       let { error } = await _db.from('romtegner_projects').update(row).eq('id', _supabaseProjectId);
       // If new columns don't exist yet, or permission issue on user_id, retry without them
       if (_isColMissing(error)) {
@@ -115272,6 +115818,7 @@ async function _saveToSupabase() {
         const res2 = await _db.from('romtegner_projects').update(row).eq('id', _supabaseProjectId);
         if (res2.error) throw res2.error;
       } else if (error) throw error;
+      }
       // DEL B: prosjektnr endres ALDRI ved oppdatering (row inneholder den aldri) — dette henter
       // KUN et allerede-tildelt nummer inn i minnet for et prosjekt som ble åpnet FØR migrasjonen/
       // backfillen kjørte på serveren (sjeldent, engangs per gammelt prosjekt). Ingen ekstra
@@ -115304,18 +115851,338 @@ async function _saveToSupabase() {
       } else if (error) throw error;
       _supabaseProjectId = data.id;
       if (data && data.project_no != null) S.project.projectNo = data.project_no;
+      // 263: en ny rad starter på revisjon 0 (kolonnens default; triggeren gjelder bare UPDATE).
+      // Finnes ikke kolonnen, oppdager første betingede lagring det og faller tilbake.
+      _dataRevBase = 0; _dataRevSent = [];
     }
+    _pendingCloudSync = false;   // 263 funn 1: nå ligger alt i skyen
     // Clean up IndexedDB entry after successful cloud save
     if (_supabaseProjectId) {
       _idb.delete(_supabaseProjectId).catch(() => {});
       _idb.delete('__draft__').catch(() => {});
     }
   } catch(err) {
+    // 263: en annen har lagret siden prosjektet ble åpnet → STOPP. Min versjon tas vare på
+    // (historikken, ellers lokalt) FØR feilen går videre, så ingen kaller kan miste den.
+    if (err && err.dataRevConflict) {
+      await _dataRevStop(err.dataRevConflict, saveData);
+      err.message = _roReasonText();
+      err.dataRevStopped = true;
+      throw err;
+    }
+    // 263: databasen avviste fordi prosjektet er lagret med et nyere format enn denne koden.
+    if (_dataFormatIsRejected(err)) {
+      await _dataRevFormatStop(saveData);
+      const e2 = new Error(_roReasonText());
+      e2.dataRevStopped = true;
+      throw e2;
+    }
     console.error('_saveToSupabase error:', err.message, err.code, err.details, err.hint);
     throw err;
   }
 }
 let _dbHasStatusCol = true; // optimistic; set to false on first failure
+
+// ═══ 263 · LAGRING SOM IKKE KAN SKRIVE OVER ANDRES ARBEID ═════════════════════════════════
+// Plan: docs/262/PLAN.md (4.4, 4.5, 4.9). SQL: supabase-migration-263-data-rev.sql.
+//
+// ⚠ MÅLT (262): `_saveToSupabase` byttet hele `data` med `update(row).eq('id', …)`. Bare
+// prosjektlåsen (060) hindret at to skrev over hverandre, og den sover etter 3 minutter.
+// `updated_at` kan ikke brukes til å oppdage det: den flyttes av statusendringer og annet.
+//
+// Tre ting, og de henger sammen:
+//   1. REVISJONEN. Databasen øker `data_rev` hver gang `data` skrives (trigger). Lagringen er
+//      «sett data der id = X OG data_rev = den jeg åpnet med». Treffer den 0 rader, har en annen
+//      lagret → STOPP: min versjon legges i `project_versions` (type `konflikt`), og vinduet blir
+//      skrivebeskyttet med valget «Last inn den nyeste versjonen». Ingenting skrives over.
+//   2. LAGRE-ID. Hver sending har en tilfeldig `data_save_id`. Treffer lagringen 0 rader, men
+//      raden har MIN id, kom forrige forsøk fram og bare svaret gikk tapt → regnes som lagret.
+//   3. FORMATET. `data._format` stemples ved hver lagring. Høyere tall enn DATA_FORMAT ved
+//      åpning → skrivebeskyttet. Lavere tall ved lagring → databasen avviser (FORMAT_FOR_GAMMELT).
+//
+// FAIL-OPEN, som låsen: finnes ikke kolonnen `data_rev` (SQL-fila er ikke kjørt), lagrer appen
+// NØYAKTIG som før 263, og sier fra én gang i konsollen.
+//
+// ⚠ NY KODE SOM SKRIVER `data` PÅ DET ÅPNE PROSJEKTET må gå gjennom `_saveToSupabase`. En
+// skriving utenom øker revisjonen i databasen uten at `_dataRevBase` følger med, og da stopper
+// neste lagring som en konflikt med seg selv (se `_convertToProsjektering` for unntaket).
+
+// Øk tallet når `_buildSaveData` får en nøkkel som eldre kode ville MISTET ved lagring, og legg
+// den nye nøkkellista inn under det nye tallet. `_dataRevRegressionTest263` blir rød hvis
+// nøklene endres uten at tallet økes. Gamle lister endres aldri.
+const DATA_FORMAT = 1;
+const _DATA_FORMAT_KEYS = {
+  1: '_format,_version,aluboard,bgRefs,bgs,cables,counters,documentation,floatingDims,floors,foilFree,geo,groups,hindrings,matPaths,mats,planMeta,planWalls,plates,project,rooms,snap,stairs,strips,tak,ui,varmefolie,varmekabel,varmematte,view,zones',
+};
+const DATA_FORMAT_TEKST = 'Prosjektet er lagret med en nyere versjon av Varmeplan. Last inn siden på nytt.';
+
+let _dataRevBase     = null;    // revisjonen prosjektet ble åpnet med / sist lagret som. null = ukjent
+let _dataRevDisabled = false;   // kolonnen data_rev finnes ikke → lagre som før 263
+let _dataRevLogged   = false;   // «logg det én gang»
+let _dataRevSent     = [];      // [{ id, data }] sendt uten bekreftet svar (tapt svar-sjekken)
+let _pendingCloudSync = false;  // funn 1: lagret lokalt uten nett, IKKE sendt til skyen ennå
+// Hvorfor vinduet er skrivebeskyttet når det IKKE er en kollegas lås (060):
+//   { kind: 'konflikt', annen, tid, histOk }  eller  { kind: 'format' }.  null = låsen (eller ikke skrivebeskyttet).
+let _roReason = null;
+
+function _dataFormatOf(d) {
+  const f = d && d._format;
+  return (typeof f === 'number' && isFinite(f)) ? f : 0;
+}
+
+// Nøklene i lagringsformatet akkurat nå. `tak` skrives bare når et tak finnes, men hører til formatet.
+function _dataFormatKeysNow() {
+  const k = new Set(Object.keys(_buildSaveData()));
+  k.add('tak');
+  return [...k].sort().join(',');
+}
+
+function _dataRevErrText(err) {
+  return String((err && err.message) || '') + ' ' + String((err && err.details) || '') + ' ' + String((err && err.hint) || '');
+}
+
+// Kolonnene fra 263 finnes ikke. PostgREST: 42703 (ukjent kolonne i filter/select) eller
+// PGRST204 (ukjent kolonne i det som sendes).
+function _dataRevColMissing(err) {
+  if (!err) return false;
+  const m = _dataRevErrText(err);
+  if (!/data_rev|data_save_id|data_saved_/.test(m)) return false;
+  return err.code === '42703' || err.code === 'PGRST204' || /column|schema cache/i.test(m);
+}
+
+function _dataFormatIsRejected(err) {
+  return !!err && /FORMAT_FOR_GAMMELT/.test(_dataRevErrText(err));
+}
+
+function _dataRevIsStopError(err) {
+  return !!(err && err.dataRevStopped);
+}
+
+function _dataRevOff() {
+  _dataRevDisabled = true;
+  if (_dataRevLogged) return;
+  _dataRevLogged = true;
+  console.warn('[263] Kolonnen data_rev finnes ikke — kjør supabase-migration-263-data-rev.sql. '
+    + 'Lagrer som før (uten sjekk av om andre har lagret).');
+}
+
+function _dataRevNewId() {
+  try { if (crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+  return 'l-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+
+// Raden prosjektet ble lastet fra (select('*')): husk revisjonen. Mangler nøkkelen helt, finnes
+// ikke kolonnen. Sjekkes ved HVER åpning, så et vindu som sto åpent da SQL-fila ble kjørt,
+// får sjekken fra neste prosjekt det åpner.
+function _dataRevSetBaseFromRow(row) {
+  _dataRevSent = [];
+  if (row && typeof row.data_rev === 'number') { _dataRevBase = row.data_rev; _dataRevDisabled = false; return; }
+  _dataRevBase = null;
+  if (row && !('data_rev' in row)) _dataRevOff();
+}
+
+// Samme innhold? Tidsstemplene som settes ved hver bygging (savedAt, computed.stampedAt) teller ikke.
+function _dataRevSameContent(a, b) {
+  const f = (k, v) => (k === 'savedAt' || k === 'stampedAt') ? undefined : v;
+  try { return JSON.stringify(a, f) === JSON.stringify(b, f); } catch (e) { return false; }
+}
+
+// Den betingede lagringen. Returnerer 'ok' eller 'legacy' (kolonnen mangler → kalleren lagrer
+// som før). KASTER ved feil; ved konflikt bærer feilen `dataRevConflict` (raden slik den er nå).
+async function _dataRevUpdate(row, isColMissing) {
+  const id = _supabaseProjectId;
+  for (let forsok = 0; forsok < 4; forsok++) {
+    const saveId = _dataRevNewId();
+    _dataRevSent.push({ id: saveId, data: row.data });
+    if (_dataRevSent.length > 5) _dataRevSent.shift();
+    const { data, error } = await _db.from('romtegner_projects')
+      .update({ ...row, data_save_id: saveId })
+      .eq('id', id).eq('data_rev', _dataRevBase)
+      .select('id, data_rev');
+    if (error) {
+      if (_dataRevColMissing(error)) { _dataRevOff(); _dataRevSent = []; return 'legacy'; }
+      if (isColMissing(error) && !_dataFormatIsRejected(error) && !_lockIsLockedError(error)) {
+        // Samme tilbakefall som før 263 for status/last_autosave_at — men bare én gang.
+        if (_dbHasStatusCol) {
+          _dbHasStatusCol = false;
+          delete row.status; delete row.last_autosave_at;
+          _dataRevSent.pop();
+          continue;
+        }
+        // Fortsatt «kolonne mangler», i en form vi ikke kjenner igjen: fail-open. En manglende
+        // kolonne skal aldri stoppe en lagring som virket før 263.
+        _dataRevOff(); _dataRevSent = [];
+        return 'legacy';
+      }
+      throw error;
+    }
+    if (data && data.length) {
+      if (typeof data[0].data_rev === 'number') _dataRevBase = data[0].data_rev;
+      _dataRevSent = [];
+      return 'ok';
+    }
+    // 0 rader. Hvorfor? Les raden slik den er nå.
+    const { data: naa, error: e2 } = await _db.from('romtegner_projects')
+      .select('id, data_rev, data_save_id, data_saved_by, data_saved_by_name, data_saved_at')
+      .eq('id', id).maybeSingle();
+    if (e2) {
+      if (_dataRevColMissing(e2)) { _dataRevOff(); _dataRevSent = []; return 'legacy'; }
+      throw e2;
+    }
+    if (!naa) {
+      throw new Error('Prosjektet finnes ikke lenger, eller du har ikke tilgang til det. Endringene er ikke lagret i skyen.');
+    }
+    // TAPT SVAR: raden har en lagre-id JEG sendte. Forrige forsøk kom fram, bare svaret ble borte.
+    const min = naa.data_save_id ? _dataRevSent.find(s => s.id === naa.data_save_id && s.id !== saveId) : null;
+    if (min) {
+      if (typeof naa.data_rev === 'number') _dataRevBase = naa.data_rev;
+      const likt = _dataRevSameContent(min.data, row.data);
+      _dataRevSent = [];
+      if (likt) return 'ok';   // det som ligger i skyen ER dette → regnes som lagret, ingen ny sending
+      continue;                // jeg har endret mer siden → send på nytt, mot revisjonen forsøket ga
+    }
+    // Samme revisjon, men ingen rad oppdatert: da er det tilgangen (RLS), ikke en annens lagring.
+    if (naa.data_rev === _dataRevBase) {
+      throw new Error('Lagringen ble ikke tatt imot. Du har ikke tilgang til å endre prosjektet.');
+    }
+    const k = new Error('En annen har lagret prosjektet');
+    k.dataRevConflict = naa;
+    throw k;
+  }
+  throw new Error('Lagringen ble ikke bekreftet. Prøv igjen.');
+}
+
+// «Kenneths» / «Jonas'».
+function _dataRevGenitiv(navn) {
+  const n = String(navn || '').trim();
+  if (!n) return 'Din';
+  return /[sxz]$/i.test(n) ? n + "'" : n + 's';
+}
+
+function _roReasonText() {
+  const r = _roReason;
+  if (!r) return '';
+  if (r.kind === 'format') return DATA_FORMAT_TEKST;
+  return r.annen + ' har lagret prosjektet' + (r.tid ? ' ' + r.tid : '') + '. '
+    + (r.histOk ? 'Din versjon ligger i versjonshistorikken.' : 'Din versjon er tatt vare på på denne maskinen.');
+}
+
+// Felles for begge stopp-grunnene: ingen flere skrivinger herfra, og vi holder ikke på låsen.
+function _dataRevGoReadOnly() {
+  S.ui.readOnly = true;
+  clearTimeout(_autoSaveTimer);
+  _lockHeartbeatStop(); _lockRetryStop();
+  // Frigi låsen hvis den er vår (RPC-en rører den ikke ellers): et vindu som er stoppet skal
+  // ikke sperre den som faktisk arbeider.
+  const id = _lockState.projectId;
+  if (id && _lockState.held && !_lockDisabled && _db) {
+    try { Promise.resolve(_db.rpc('project_lock_release', { p_id: id, p_session: _lockSession })).catch(() => {}); } catch (e) {}
+  }
+  _lockState = { projectId: id, held: false, owner: _lockState.owner };
+  _lockApplyReadOnly(true);
+}
+
+// KONFLIKT: en annen har lagret siden prosjektet ble åpnet. Rekkefølgen er poenget:
+//   1. min versjon til project_versions (da ligger begge i skyen),
+//   2. lykkes ikke det: behold den lokalt (gjenopprettingskopien, med revisjonen den bygger på),
+//   3. FØRST DA skrivebeskyttet + melding.
+async function _dataRevStop(naa, saveData) {
+  const id = _supabaseProjectId;
+  const meg = _myDisplayName();
+  const samme = !!(naa && naa.data_saved_by && _currentUser && naa.data_saved_by === _currentUser.id);
+  let annen = ((naa && naa.data_saved_by_name) || '').trim();
+  if (samme) annen = (annen || meg || 'Du') + ' (i et annet vindu)';
+  if (!annen) annen = 'En kollega';
+  const tid = (naa && naa.data_saved_at) ? _lockTimeLabel(naa.data_saved_at) : '';
+  const label = _dataRevGenitiv(meg) + ' versjon, ikke lagret fordi ' + annen + ' lagret' + (tid ? ' ' + tid : '');
+  let histOk = false;
+  if (_db && id && !_versionSnapshotDisabled) {
+    try {
+      const { error } = await _db.from('project_versions').insert({
+        project_id: id, data: saveData, version_type: 'konflikt', label,
+      });
+      histOk = !error;
+      if (error) console.warn('[263] kunne ikke legge versjonen i historikken:', error.message);
+    } catch (e) { console.warn('[263] kunne ikke legge versjonen i historikken:', e.message); }
+  }
+  try {
+    if (histOk) await _idb.delete(id);   // kopien er nå overflødig — versjonen ligger i skyen
+    else await _idb.set(id, { data: saveData, savedAt: Date.now(), supabaseProjectId: id,
+      projectName: S.project.name || 'Uten navn', baseRev: _dataRevBase, konflikt: true });
+  } catch (e) { console.warn('[263] lokal kopi:', e && e.message); }
+  _roReason = { kind: 'konflikt', annen, tid, histOk, label };
+  _pendingCloudSync = false;
+  _dataRevGoReadOnly();
+  // Meldingen ventes IKKE på: lagringen som ble stoppet skal få feilen sin med en gang.
+  _lockModal({
+    tittel: annen + ' har lagret prosjektet',
+    linjer: [
+      'Lagringen din ble stoppet, så ingenting er skrevet over.',
+      histOk ? 'Din versjon ligger i versjonshistorikken.'
+             : 'Din versjon er tatt vare på på denne maskinen, og du kan lagre den som fil.',
+    ],
+    knapper: [
+      { id: 'nyeste', tekst: 'Last inn den nyeste versjonen', primar: true },
+      { id: 'bli',    tekst: 'Se på min versjon' },
+    ],
+  }).then(valg => { if (valg === 'nyeste') _dataRevLoadNewest(); });
+}
+
+// FORMAT: prosjektet er lagret med nyere kode enn denne. Ingenting herfra skal skrives.
+// `saveData` er med når det var en LAGRING som ble avvist — da tas endringene vare på lokalt.
+async function _dataRevFormatStop(saveData) {
+  const id = _supabaseProjectId;
+  if (saveData && id) {
+    try {
+      await _idb.set(id, { data: saveData, savedAt: Date.now(), supabaseProjectId: id,
+        projectName: S.project.name || 'Uten navn', baseRev: _dataRevBase });
+    } catch (e) { console.warn('[263] lokal kopi:', e && e.message); }
+  }
+  _roReason = { kind: 'format' };
+  _pendingCloudSync = false;
+  _dataRevGoReadOnly();
+  if (saveData) { try { _showToast(DATA_FORMAT_TEKST, 'warn'); } catch (e) {} }
+}
+
+// Kalles når et prosjekt er lastet fra skyen (åpning, «Prøv igjen», «Last inn den nyeste»):
+// husk revisjonen, og gå skrivebeskyttet hvis formatet er nyere enn koden.
+function _dataRevOpened(row) {
+  _dataRevSetBaseFromRow(row);
+  _pendingCloudSync = false;
+  if (row && _dataFormatOf(row.data) > DATA_FORMAT) { _dataRevFormatStop(null); return false; }
+  return true;
+}
+
+// «Last inn den nyeste versjonen». Samme rekkefølge som _lockRetryNow: lås først, så last.
+async function _dataRevLoadNewest() {
+  const id = _supabaseProjectId;
+  if (!id || !_db) return false;
+  _lockModalClose();
+  const l = await _lockAcquire(id);
+  const row = await _loadFromSupabase(id);
+  if (!row || !row.data) {
+    try { _showToast('Kunne ikke laste prosjektet. Prøv igjen.', 'warn'); } catch (e) {}
+    return false;
+  }
+  _roReason = null;
+  _restoreProject(row.data);
+  if (row.project_no != null) S.project.projectNo = row.project_no;
+  _projectDirty = false;
+  if (!_dataRevOpened(row)) return true;   // nyere format: står skrivebeskyttet med den teksten
+  if (l.ok) {
+    S.ui.readOnly = false;
+    _lockApplyReadOnly(false);
+    _lockHeartbeatStart();
+    if (row.updated_at) _updateSaveIndicator('saved', { at: new Date(row.updated_at) });
+    try { _showToast('Den nyeste versjonen er lastet inn.', 'success'); } catch (e) {}
+  } else {
+    S.ui.readOnly = true;
+    _lockApplyReadOnly(true);
+    _lockRetryStart();
+    try { _showToast(_lockOwnerName(l.owner) + ' arbeider i prosjektet', 'info'); } catch (e) {}
+  }
+  return true;
+}
 
 async function _loadFromSupabase(projectId) {
   if (!_db) return null;
@@ -115497,12 +116364,26 @@ const _idb = {
 
 // ─── OFFLINE DETECTION ───────────────────────────────────────
 let _isOffline = !navigator.onLine;
-window.addEventListener('online',  () => { _isOffline = false; _updateSaveIndicator('saved'); _syncAfterReconnect(); });
+// 263 funn 1: indikatoren sa «Lagret» med en gang nettet kom tilbake, også når endringene bare
+// lå lokalt. Nå sier den det først når sendingen faktisk har lykkes (_performAutoSave).
+window.addEventListener('online',  () => {
+  _isOffline = false;
+  if (_projectDirty || _pendingCloudSync) _syncAfterReconnect();
+  else _updateSaveIndicator('saved');
+});
 window.addEventListener('offline', () => { _isOffline = true;  _updateSaveIndicator('offline'); });
 
+// ⚠ 263 funn 1 (MÅLT i 262): autosaven uten nett satte `_projectDirty = false` («lagret lokalt»),
+// og denne funksjonen krevde `_projectDirty`. Den gjorde derfor ingenting når nettet kom
+// tilbake, og endringene ble liggende til neste endring eller neste oppstart.
+// `_pendingCloudSync` er sannheten om «ligger lokalt, ikke i skyen». Sendingen går gjennom
+// `_performAutoSave`, så utkast, lås-avvisning og konflikt behandles på det ene stedet.
 async function _syncAfterReconnect() {
-  if (!_supabaseProjectId || !_projectDirty) return;
-  try { await _saveToSupabase(); _projectDirty = false; _updateSaveIndicator('saved'); }
+  if (!_projectDirty && !_pendingCloudSync) return;
+  if (!_supabaseProjectId && !_hasDesignContent()) return;
+  if (S.ui && (S.ui.readOnly || S.ui.kundeMode)) return;
+  clearTimeout(_autoSaveTimer);
+  try { await _performAutoSave(); }
   catch(e) { console.warn('Sync after reconnect failed:', e); }
 }
 
@@ -115530,7 +116411,9 @@ function _updateSaveIndicator(state, opts) {
   if (S.ui && S.ui.readOnly && state !== 'readonly') state = 'readonly';
   if (state === 'readonly') {
     el.className = 'tb-save readonly';
-    el.title = 'Skrivebeskyttet - ' + _lockOwnerName(_lockState.owner) + ' arbeider i prosjektet';
+    // 263: skrivebeskyttet av en annen grunn enn en kollegas lås → si den grunnen.
+    el.title = _roReason ? ('Skrivebeskyttet - ' + _roReasonText())
+      : ('Skrivebeskyttet - ' + _lockOwnerName(_lockState.owner) + ' arbeider i prosjektet');
     el.innerHTML = '<span class="tb-save-dot"></span><span class="tb-save-time">Skrivebeskyttet</span>';
     return;
   }
@@ -115813,6 +116696,7 @@ async function _lockStashUnsaved(id) {
     await _idb.set(key, {
       data: _buildSaveData(), savedAt: Date.now(), supabaseProjectId: id,
       projectName: S.project.name || 'Uten navn', laast: true,
+      baseRev: _dataRevBase,   // 263: revisjonen kopien bygger på (se _recoveryDecide)
     });
     console.warn('[lås] ulagrede endringer lagt i IndexedDB under nøkkelen ' + key);
     return key;
@@ -115873,6 +116757,8 @@ function _lockToast() {
   _lockToastAt = na;
   // 100: i appen er skrivebeskyttelsen visningsmodus, ikke en kollegas lås.
   if (_isAppEmbed()) { try { _showToast('Visning – redigering kommer', 'info'); } catch (e) {} return; }
+  // 263: stoppet lagring eller nyere format — si den grunnen, ikke «en kollega arbeider».
+  if (_roReason) { try { _showToast('Skrivebeskyttet — ' + _roReasonText(), 'info'); } catch (e) {} return; }
   const navn = _lockOwnerName(_lockState.owner);
   try { _showToast('Skrivebeskyttet — ' + navn + ' arbeider i prosjektet', 'info'); } catch (e) {}
 }
@@ -115900,6 +116786,19 @@ function _lockBannerHide() {
 function _lockBannerPaint() {
   const el = document.getElementById('ro-banner');
   if (!el) return;
+  // 263: to andre grunner enn låsen, med hver sin knapp.
+  if (_roReason && _roReason.kind === 'format') {
+    el.innerHTML = '<span class="ro-banner-txt">🔒 Skrivebeskyttet — ' + _esc(DATA_FORMAT_TEKST) + '</span>'
+      + '<button class="ro-banner-btn" onclick="location.reload()">Last inn siden på nytt</button>';
+    return;
+  }
+  if (_roReason && _roReason.kind === 'konflikt') {
+    el.innerHTML = '<span class="ro-banner-txt">🔒 Skrivebeskyttet — <b>' + _esc(_roReason.annen) + '</b> har lagret prosjektet'
+      + (_roReason.tid ? ' ' + _esc(_roReason.tid) : '') + '. '
+      + (_roReason.histOk ? 'Din versjon ligger i versjonshistorikken.' : 'Din versjon er tatt vare på på denne maskinen.')
+      + '</span><button class="ro-banner-btn" onclick="_dataRevLoadNewest()">Last inn den nyeste versjonen</button>';
+    return;
+  }
   const o = _lockState.owner || {};
   const navn = _lockOwnerName(o);
   const sist = o.seen ? _lockTimeLabel(o.seen) : '';
@@ -115915,6 +116814,10 @@ function _lockBannerPaint() {
 async function _lockRetryNow(stille) {
   const id = _lockState.projectId || _supabaseProjectId;
   if (!id) return false;
+  // 263: stoppet lagring / nyere format er IKKE en lås som går over av seg selv. Å laste på
+  // nytt her ville byttet ut det brukeren ser på uten at han ba om det (synlighets-håndtereren
+  // og 60 s-timeren kaller denne stille). Veien ut er knappen i banneret.
+  if (_roReason) return false;
   const l = await _lockAcquire(id);
   if (!l.ok) {
     if (l.owner) { _lockState = { projectId: id, held: false, owner: l.owner }; _lockBannerPaint(); }
@@ -115934,6 +116837,8 @@ async function _lockRetryNow(stille) {
       if (row.project_no != null) S.project.projectNo = row.project_no;
       if (row.updated_at) _updateSaveIndicator('saved', { at: new Date(row.updated_at) });
       _projectDirty = false;
+      // 263: ny innlasting = ny revisjon å lagre mot. Nyere format → skrivebeskyttet igjen.
+      if (!_dataRevOpened(row)) return true;
     }
   } catch (e) { console.warn('[lås] ny innlasting feilet:', e.message); }
   _lockHeartbeatStart();
@@ -116163,14 +117068,18 @@ async function _performAutoSave() {
       data: saveData,
       savedAt: Date.now(),
       supabaseProjectId: _supabaseProjectId,
-      projectName: S.project.name || 'Utkast'
+      projectName: S.project.name || 'Utkast',
+      baseRev: _dataRevBase   // 263 funn 2: revisjonen kopien bygger på (se _recoveryDecide)
     });
 
     // 4. Write to Supabase (skip if offline)
     if (!_isOffline) {
       _updateSaveIndicator('saving');
       try {
-        await _saveToSupabase();
+        // 263: SAMME øyeblikksbilde som i kopien over — da kan gjenopprettingen se at kopien
+        // og skyen er like. Endringer gjort mens kopien ble skrevet, har selv satt en ny
+        // autosave-timer (_scheduleAutoSave) og kommer med i neste runde.
+        await _saveToSupabase(saveData);
         _projectDirty = false;
         _updateSaveIndicator('saved');
 
@@ -116189,6 +117098,10 @@ async function _performAutoSave() {
           await _lockLost();
           return;
         }
+        // 263: lagringen ble STOPPET (en annen har lagret, eller formatet er for gammelt).
+        // Heller ikke dette er en feil å prøve igjen: _saveToSupabase har tatt vare på
+        // versjonen, satt vinduet skrivebeskyttet og vist meldingen.
+        if (_dataRevIsStopError(e)) return;
         _updateSaveIndicator('error');
         console.warn('Cloud autosave failed:', e.message);
         // Still saved locally — not critical
@@ -116197,6 +117110,9 @@ async function _performAutoSave() {
     } else {
       _updateSaveIndicator('offline');
       _projectDirty = false; // locally saved
+      // 263 funn 1: …men IKKE i skyen. Dette flagget er det _syncAfterReconnect og
+      // minutt-timeren ser på, så endringene sendes av seg selv når nettet er tilbake.
+      _pendingCloudSync = true;
     }
   } catch(e) {
     console.warn('Autosave error:', e);
@@ -116210,7 +117126,8 @@ let _periodicSaveInterval = null;
 function _startPeriodicSave() {
   if (_periodicSaveInterval) clearInterval(_periodicSaveInterval);
   _periodicSaveInterval = setInterval(() => {
-    if (_projectDirty && (_supabaseProjectId || _hasDesignContent())) {
+    // 263 funn 1: også når endringene «bare» ligger lokalt og venter på nett.
+    if ((_projectDirty || (_pendingCloudSync && !_isOffline)) && (_supabaseProjectId || _hasDesignContent())) {
       _performAutoSave();
     }
   }, 60000);
@@ -116239,23 +117156,31 @@ async function _checkForRecovery() {
       }
 
       // Existing project — compare with cloud version
+      // ⚠ 263 funn 2 (MÅLT i 262): her ble maskinens klokke (savedAt) sammenlignet med
+      // serverens `updated_at`, og kopien SLETTET når serveren var «nyere». `updated_at`
+      // flyttes av statusendringer og annet (269 av 438 prosjekter), så en kollega som byttet
+      // status, slettet de ulagrede endringene mine. Nå avgjør revisjonen (data_rev) når den
+      // finnes, ellers innholdets eget stempel (data.project.savedAt). Se _recoveryDecide.
       if (entry.supabaseProjectId && _db) {
         try {
-          const { data: cloudRow } = await _db.from('romtegner_projects')
-            .select('updated_at').eq('id', entry.supabaseProjectId).single();
+          const cloudRow = await _recoveryCloudRow(entry.supabaseProjectId);
           if (cloudRow) {
-            const cloudTime = new Date(cloudRow.updated_at).getTime();
-            if (entry.savedAt > cloudTime + 5000) { // local is >5s newer
+            const d = _recoveryDecide(entry, cloudRow);
+            if (d.action === 'delete') {
+              // Skyen har NØYAKTIG dette innholdet — kopien er overflødig.
+              await _idb.delete(key);
+            } else {
               _recoveryData = entry;
+              _recoveryKey = key;
+              _recoveryPlan = d;
               const time = new Date(entry.savedAt).toLocaleTimeString('nb-NO', {hour:'2-digit',minute:'2-digit'});
               const name = entry.projectName || 'prosjekt';
               const msg = document.getElementById('recovery-msg');
-              msg.textContent = `Nyere lokal versjon av "${name}" fra ${time}. Gjenopprett?`;
+              msg.textContent = d.changedInCloud
+                ? `Lokal kopi av "${name}" fra ${time} er ikke lagret. Prosjektet er også endret i skyen. Gjenopprett?`
+                : `Nyere lokal versjon av "${name}" fra ${time}. Gjenopprett?`;
               document.getElementById('recovery-banner').style.display = 'flex';
               return;
-            } else {
-              // Cloud is up to date — clean up local
-              await _idb.delete(key);
             }
           }
         } catch(e) { /* skip this entry */ }
@@ -116264,9 +117189,55 @@ async function _checkForRecovery() {
   } catch(e) { console.warn('Recovery check error:', e); }
 }
 
+// 263 funn 2: det gjenopprettingen trenger fra skyen — revisjonen og innholdets eget stempel.
+// Mangler kolonnen data_rev (SQL ikke kjørt), hentes bare stempelet. null = raden finnes ikke
+// eller kan ikke leses → kopien står urørt (som før).
+async function _recoveryCloudRow(id) {
+  if (!_dataRevDisabled) {
+    const r = await _db.from('romtegner_projects')
+      .select('data_rev, saved_at:data->project->savedAt').eq('id', id).maybeSingle();
+    if (!r.error) return r.data || null;
+    if (!_dataRevColMissing(r.error)) return null;
+    _dataRevOff();
+  }
+  const r2 = await _db.from('romtegner_projects')
+    .select('saved_at:data->project->savedAt').eq('id', id).maybeSingle();
+  return r2.error ? null : (r2.data || null);
+}
+
+// Ren funksjon (testes direkte). Svarer { action, baseRev, changedInCloud }:
+//   action 'delete'  — skyen har NØYAKTIG dette innholdet (samme savedAt). Eneste grunn til å slette.
+//   action 'offer'   — vis banneret. Er det tvil, er det alltid dette.
+//   baseRev          — revisjonen en gjenoppretting skal lagre mot. −1 = «ukjent, og skyen er
+//                      endret»: lagringen stoppes da som en konflikt i stedet for å skrive over.
+//                      null = ingen revisjon i databasen (lagrer som før 263).
+//   changedInCloud   — skyen er endret etter at kopien ble laget (annen tekst i banneret).
+function _recoveryDecide(entry, cloud) {
+  const tall = v => (v == null || v === '' || isNaN(Number(v))) ? null : Number(v);
+  const lokalt = tall(entry && entry.data && entry.data.project && entry.data.project.savedAt);
+  const sky = tall(cloud && cloud.saved_at);
+  const harRev = !!cloud && typeof cloud.data_rev === 'number';
+  if (lokalt != null && sky != null && lokalt === sky) {
+    return { action: 'delete', baseRev: harRev ? cloud.data_rev : null, changedInCloud: false };
+  }
+  if (harRev && entry && typeof entry.baseRev === 'number') {
+    // Revisjonen avgjør: er den fortsatt den kopien bygger på, har ingen lagret i mellomtiden.
+    return { action: 'offer', baseRev: entry.baseRev, changedInCloud: cloud.data_rev !== entry.baseRev };
+  }
+  // Uten revisjon på en av sidene (kolonnen mangler, eller kopien er fra før 263): innholdets
+  // stempel. Det er klientenes klokker, så det brukes bare til TEKSTEN og til å velge den
+  // forsiktige veien — aldri til å slette.
+  const skyNyere = lokalt != null && sky != null && sky > lokalt;
+  return { action: 'offer', baseRev: harRev ? (skyNyere ? -1 : cloud.data_rev) : null, changedInCloud: skyNyere };
+}
+
+let _recoveryKey = null;    // nøkkelen kopien ligger under (kan være «<id>__laast__…»)
+let _recoveryPlan = null;   // svaret fra _recoveryDecide for kopien i banneret
+
 async function _recoverLocal() {
   if (!_recoveryData) return;
   const entry = _recoveryData;
+  const plan = _recoveryPlan;
   document.getElementById('recovery-banner').style.display = 'none';
 
   if (entry.supabaseProjectId) {
@@ -116279,18 +117250,49 @@ async function _recoverLocal() {
   if (!_supabaseProjectId) {
     await _ensureDraftProject();
     try { await _saveToSupabase(); } catch(e) { /* will retry via autosave */ }
+    _recoveryData = null; _recoveryKey = null; _recoveryPlan = null;
+    _updateSaveIndicator('saved');
+    return;
   }
 
-  _recoveryData = null;
-  _updateSaveIndicator('saved');
+  // 263: et eksisterende prosjekt. Før sto indikatoren på «Lagret» uten at noe var sendt —
+  // endringene gikk først opp ved neste endring. Nå sendes de med en gang, mot revisjonen
+  // kopien bygger på. Har en annen lagret i mellomtiden, stoppes lagringen (konflikt) og
+  // ingenting skrives over.
+  _roReason = null;
+  _dataRevSent = [];
+  _dataRevBase = (plan && typeof plan.baseRev === 'number') ? plan.baseRev : null;
+  // Uten revisjon i databasen finnes det ingen sjekk. Er skyen endret, legges skyens versjon i
+  // historikken FØR kopien skrives over den, så valget kan gjøres om.
+  if (plan && plan.changedInCloud && _dataRevBase == null && _db && !_versionSnapshotDisabled) {
+    try {
+      const row = await _loadFromSupabase(_supabaseProjectId);
+      if (row && row.data) {
+        await _db.from('project_versions').insert({
+          project_id: _supabaseProjectId, data: row.data, version_type: 'konflikt',
+          label: 'Versjonen i skyen før lokal kopi ble gjenopprettet',
+        });
+      }
+    } catch (e) { console.warn('[263] kunne ikke ta vare på skyens versjon:', e && e.message); }
+  }
+  // Kopien under en egen nøkkel (tap av lås) flyttes til prosjektets vanlige nøkkel av
+  // autosaven under; den gamle ryddes først når den nye er skrevet.
+  const gammelKey = (_recoveryKey && _recoveryKey !== _supabaseProjectId) ? _recoveryKey : null;
+  _recoveryData = null; _recoveryKey = null; _recoveryPlan = null;
+  _pendingCloudSync = true;
+  _updateSaveIndicator(_isOffline ? 'offline' : 'dirty', { silent: true });
+  await _performAutoSave();
+  if (gammelKey) { try { if (await _idb.get(_supabaseProjectId) || !_pendingCloudSync) await _idb.delete(gammelKey); } catch (e) {} }
 }
 
 function _dismissRecovery() {
   document.getElementById('recovery-banner').style.display = 'none';
   if (_recoveryData) {
-    const key = _recoveryData.supabaseProjectId || '__draft__';
+    // 263: slett kopien under DEN nøkkelen den ligger på (før: alltid prosjekt-id-en, så en
+    // kopi fra tap av lås ble aldri fjernet og banneret kom tilbake).
+    const key = _recoveryKey || _recoveryData.supabaseProjectId || '__draft__';
     _idb.delete(key);
-    _recoveryData = null;
+    _recoveryData = null; _recoveryKey = null; _recoveryPlan = null;
   }
 }
 
@@ -116351,7 +117353,9 @@ async function _showVersionHistory() {
       const t = new Date(v.created_at);
       const time = t.toLocaleTimeString('nb-NO', {hour:'2-digit',minute:'2-digit'});
       const date = t.toLocaleDateString('nb-NO');
-      const typeLabel = v.version_type === 'manual' ? 'Manuell' : v.version_type === 'restore' ? 'Gjenoppretting' : 'Autolagring';
+      // 263: en versjon som ble lagt hit fordi lagringen ble stoppet, skal ikke hete «Autolagring».
+      const typeLabel = v.version_type === 'manual' ? 'Manuell' : v.version_type === 'restore' ? 'Gjenoppretting'
+        : v.version_type === 'konflikt' ? 'Ikke lagret' : 'Autolagring';
       const typeCls = v.version_type === 'manual' ? ' manual' : v.version_type === 'restore' ? ' restore' : '';
       const label = v.label ? `<span class="vh-item-label">${esc(v.label)}</span>` : '';
       return `<div class="vh-item" title="${date} ${time}">
@@ -117659,12 +118663,14 @@ async function _convertToProsjektering(projectId) {
   row.data.project.type = 'indoor';
   // Persister type-byttet + sett leveranse eksplisitt (spec STEG 4) slik at broen
   // forsvinner fra lista selv om brukeren går tilbake uten en full auto-lagring.
+  let _broFeil = true;
   try {
-    await _db.from('romtegner_projects').update({
+    const res = await _db.from('romtegner_projects').update({
       data: row.data,
       delivery_status: 'klar_for_montering',
       status_changed_at: new Date().toISOString(),
     }).eq('id', projectId);
+    _broFeil = !!(res && res.error);
   } catch (e) { console.warn('Bro-lagring feilet:', e.message); }
   _invalidateProjectCache();
   // Åpne prosjektet og gå rett inn i tegneverktøyet på eksisterende romliste.
@@ -117672,6 +118678,12 @@ async function _convertToProsjektering(projectId) {
   _projectFileHandle = null;
   document.getElementById('project-list-screen').style.display = 'none';
   _restoreProject(row.data);
+  // 263: skrivingen over gikk utenom _saveToSupabase og økte revisjonen med én (triggeren).
+  // Uten dette ville første lagring stoppet som en konflikt med seg selv. Har en ANNEN lagret
+  // mellom lesingen og skrivingen, er revisjonen høyere enn +1, og da stopper lagringen — riktig.
+  _roReason = null;
+  _dataRevSetBaseFromRow(row);
+  if (typeof _dataRevBase === 'number' && !_broFeil) _dataRevBase += 1;
   if (typeof addPart === 'function') addPart('indoor');
 }
 
@@ -119670,12 +120682,20 @@ async function _openCloudProject(id) {
   const navn = (row.data.project && row.data.project.name) || row.name || 'prosjektet';
   // 100: innebygd i appen er visning. Ingen lås tas (en kollega i web skal ikke se montøren
   // som «arbeider i prosjektet»), og S.ui.readOnly gater all redigering som ved en lås.
+  // 263: et prosjekt lagret med NYERE format enn denne koden åpnes skrivebeskyttet, og tar
+  // ingen lås (vi kan ikke lagre uansett, og skal ikke sperre den som kan).
+  _roReason = null;
+  const _forNyttFormat = _dataFormatOf(row.data) > DATA_FORMAT;
   if (_isAppEmbed()) { S.ui.readOnly = true; }
+  else if (_forNyttFormat) { S.ui.readOnly = true; }
   else if (!(await _lockEnterProject(row.id, navn))) return;
   _supabaseProjectId = row.id;
   _projectFileHandle = null;
   document.getElementById('project-list-screen').style.display = 'none';
   _restoreProject(row.data);
+  // 263: husk revisjonen prosjektet ble åpnet med — det er den lagringen sjekkes mot.
+  // (I appens innebygde visning lagres ingenting; der settes bare revisjonen.)
+  if (_isAppEmbed()) _dataRevSetBaseFromRow(row); else _dataRevOpened(row);
   // spec-pdf-forside-prosjektnr-og-romoversikt-rekkefolge.md DEL B: den DEDIKERTE project_no-
   // kolonnen er alltid fasiten, JSON-blobbens egen kopi (data.project.projectNo, gjenopprettet av
   // _restoreProject rett over) er bare et speil av den — synk her selvhelbreder et prosjekt der
@@ -121949,7 +122969,10 @@ function showQuitDialog() {
   const titleEl = document.getElementById('quit-title');
   const subEl = document.getElementById('quit-sub');
   const actEl = document.getElementById('quit-actions');
-  if (_projectDirty) {
+  // 263 funn 1: endringer som bare ligger lokalt (lagret uten nett) ER ulagret mot skyen. Med
+  // nett igjen får brukeren samme spørsmål som for andre ulagrede endringer. Uten nett går han
+  // rett ut som før — kopien ligger lokalt og tilbys ved neste oppstart.
+  if (_projectDirty || (_pendingCloudSync && !_isOffline && !(S.ui && S.ui.readOnly))) {
     titleEl.innerHTML = IC('home',16) + ' Tilbake til dashboard';
     subEl.textContent = 'Du har gjort endringer som ikke er lagret. Ønsker du å lagre?';
     actEl.innerHTML = `
@@ -121970,6 +122993,9 @@ function hideQuitDialog() {
 async function quitSaveAndExit() {
   hideQuitDialog();
   await saveProject();
+  // 263: lagringen ble stoppet (en annen har lagret / nyere format). Bli stående, så brukeren
+  // ser meldingen og kan velge — ikke gå til lista som om alt ble lagret.
+  if (_roReason) return;
   _skipUnloadWarning = true;
   _projectDirty = false;
   _quitToProjectList();
@@ -121982,6 +123008,10 @@ function _resetToNpScreen() {
 }
 function _resetProjectState() {
   _projectDirty = false;
+  // 263: et nytt/annet prosjekt arver aldri forrige prosjekts revisjon, ventende sending eller
+  // grunn til skrivebeskyttelse. (Gjenopprettingskopien i IndexedDB står — den er prosjektets.)
+  if (_roReason) _lockModalClose();   // meldingen om stoppet lagring hører til prosjektet vi forlater
+  _dataRevBase = null; _dataRevSent = []; _pendingCloudSync = false; _roReason = null;
   _takStepOpen = {}; _takBrushClear(); _takCheckDims = {}; _tak3dClose();   // 214: visning, ikke prosjektdata
   _takAddrReset();   // 216: etasje-id-er går igjen mellom prosjekter, skrevet tekst skal ikke det
   // 052: bekreft-linja og rom-kortet er løse DOM-elementer utenfor #app. Uten dette blir de

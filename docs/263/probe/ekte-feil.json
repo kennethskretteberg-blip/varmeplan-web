@@ -1,0 +1,23 @@
+{
+ "select data_rev": {
+  "data": null,
+  "error": {
+   "code": "42703",
+   "message": "column romtegner_projects.data_rev does not exist"
+  },
+  "kjentIgjenSomManglendeKolonne": true
+ },
+ "gjenopprettingens spørring (med data_rev)": {
+  "data": null,
+  "error": {
+   "code": "42703",
+   "message": "column romtegner_projects.data_rev does not exist"
+  },
+  "kjentIgjenSomManglendeKolonne": true
+ },
+ "gjenopprettingens spørring (uten data_rev)": {
+  "data": null,
+  "error": null,
+  "kjentIgjenSomManglendeKolonne": false
+ }
+}

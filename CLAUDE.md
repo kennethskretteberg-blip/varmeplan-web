@@ -408,6 +408,35 @@ en nettverksblipp skal ikke bli en arbeidsstans.
 
 ---
 
+# Lagring med revisjon (263) — en lagring skriver aldri over andres arbeid
+
+`_saveToSupabase` lagrer **betinget**: «sett `data` der `id` = X **og** `data_rev` = revisjonen
+prosjektet ble åpnet med» (`_dataRevBase`). Triggeren `romtegner_projects_rev_guard_trg`
+(`supabase-migration-263-data-rev.sql`) øker `data_rev` ved hver `data`-skriving, også fra gammel
+kode og montørappen. Seksjonen «263 · LAGRING SOM IKKE KAN SKRIVE OVER ANDRES ARBEID» i `index.html`.
+
+- **0 rader oppdatert** → les raden: har den min `data_save_id`, kom forrige forsøk fram (tapt svar,
+  regnes som lagret). Ellers har en annen lagret → **stopp**: min versjon til `project_versions`
+  (type `konflikt`), vinduet skrivebeskyttet med `_roReason`, valget «Last inn den nyeste versjonen».
+- **`S.ui.readOnly` har nå tre grunner:** en kollegas lås (060, `_roReason === null`), stoppet
+  lagring (`kind: 'konflikt'`) og nyere format (`kind: 'format'`). Tekst som forklarer
+  skrivebeskyttelsen må lese `_roReason` først.
+- **Ny kode som skriver `data` på det ÅPNE prosjektet må gå gjennom `_saveToSupabase`.** En skriving
+  utenom øker revisjonen uten at `_dataRevBase` følger med, og neste lagring stopper som konflikt
+  med seg selv (unntaket `_convertToProsjektering` justerer `_dataRevBase` selv).
+- **`DATA_FORMAT`** stemples som `data._format`. Ny nøkkel i `_buildSaveData` som gammel kode ville
+  mistet → øk tallet og legg nøkkellista inn i `_DATA_FORMAT_KEYS` under det nye tallet
+  (`_dataRevRegressionTest263` blir rød ellers). Databasen avviser lavere format enn det som ligger
+  der (`FORMAT_FOR_GAMMELT`); koden åpner høyere format skrivebeskyttet.
+- **Fail-open:** finnes ikke kolonnen `data_rev`, lagres det som før 263 (`_dataRevDisabled`), med
+  én linje i konsollen.
+- **`_pendingCloudSync`** = «lagret lokalt uten nett, ikke sendt». Det er den, ikke `_projectDirty`,
+  som gjør at endringer sendes av seg selv når nettet er tilbake.
+- **Gjenopprettingskopien** (`varmeplan_recovery`) slettes bare når skyen har nøyaktig samme
+  innhold (`_recoveryDecide`). Aldri på grunn av `updated_at` eller klokker.
+
+---
+
 # Future (not yet implemented)
 
 The following features are planned but do not exist in the codebase yet.
