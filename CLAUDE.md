@@ -577,6 +577,35 @@ kommer i 267» og at 263 viser valget «Last inn den nyeste versjonen» — fra 
 
 ---
 
+# Nye prosjekter uten nett (268)
+
+Seksjonen «268 · NYE PROSJEKTER UTEN NETT» i `index.html`. Bygger på 265–267.
+
+- **Et nytt prosjekt uten nett er en kopi med `ny: true`** i `prosjekter`-lageret: id fra
+  `crypto.randomUUID()`, `usynket: true`, `baseRev: 0`, `rad.project_no: null`, eier = brukeren,
+  bedrift = bedriften som var aktiv da det ble laget. Lages av `_offNyttLokalt` (nytt prosjekt, første
+  lagring) og `_offDupliser`. Alle regler for usynkede kopier i 266 gjelder.
+- **Bare når** `_offKanLageNytt()` er sann (noe er tatt med, en kopi kan redigeres, 14-dagersgrensen ikke
+  passert) **og** nettet er borte (`_offNyVei`). Med nett opprettes prosjekter nøyaktig som før, uten
+  klient-id. På en maskin uten «Ta med offline» er alt som før.
+- **Synken sender et nytt prosjekt som INSERT med samme id** (`_offSynkNy`) — aldri update eller upsert.
+  «Finnes fra før» (23505) = et tidligere forsøk kom fram: raden leses, og har den min `data_save_id`,
+  er synken ferdig (ett prosjekt, ikke to). Nei fra serveren (42501/23503) → kopien merkes `avvist`, står
+  urørt på maskinen, og dialogen «Prosjektet er ikke lagret i skyen» tilbyr «Lagre som fil»
+  (`_offAvvistDialog`, `_offLagreSomFil`).
+- **Prosjektnummeret kommer fra databasen ved synk** (triggeren fra prosjektnr-migrasjonen). Til da:
+  lista viser «Nytt – ikke synket» (`_OFF_NY_NR_TEKST`), PDF-forsiden er uten nummerlinja, og
+  eksportdialogen sier «Prosjektnummer kommer når prosjektet er synket.». Lag aldri et nummer på klienten.
+- **Det som går rett mot serveren** (status, kunde, navn i lista, deling, papirkurv, Visma-nummer, «Ta med
+  offline») er sperret for et prosjekt som ikke er sendt: lista `_OFF_NY_SPERRET`. Ny slik funksjon som
+  tar en prosjekt-id → legg den i lista.
+- **`_KREV_NETT` med `nytt: true`** = funksjonen lager et nytt prosjekt, og krever bare nett når
+  `_offKanLageNytt()` er usann.
+- Regresjon: `_offlineNewProjectRegressionTest268`. Ende-til-ende:
+  `node docs/268/probe/e2e.mjs <ledig port>`.
+
+---
+
 # Future (not yet implemented)
 
 The following features are planned but do not exist in the codebase yet.

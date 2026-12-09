@@ -1,0 +1,926 @@
+{
+ "port": 4085,
+ "start": "2026-12-09T14:58:18.402Z",
+ "steg": {
+  "A": {
+   "listeFoer": 438,
+   "kanFoer": false,
+   "tok": true,
+   "baseRev": 3,
+   "flagg": "1",
+   "kanEtter": true,
+   "nyVei": false
+  },
+  "B_start": {
+   "utenNett": true,
+   "bruker": true,
+   "id": null,
+   "nr": null,
+   "liste": 1,
+   "tattMed": 1,
+   "skjerm": [
+    "project-list-screen"
+   ],
+   "rader": [
+    {
+     "under": "#0401",
+     "merker": "På denne maskinen"
+    }
+   ],
+   "linjer": [
+    "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+   ],
+   "indikator": {
+    "klasse": "tb-save saved",
+    "tittel": "Lagret"
+   },
+   "ro": false,
+   "utenNytt": false,
+   "opprett": {
+    "synlig": true,
+    "graa": false
+   },
+   "feil": []
+  },
+  "B_opprettet": {
+   "skjema": true,
+   "feil": "",
+   "uuid": true,
+   "kopi": {
+    "ny": true,
+    "usynket": true,
+    "baseRev": 0,
+    "nr": null,
+    "rom": 0,
+    "eier": true,
+    "bedrift": true,
+    "avvist": null,
+    "synketKl": false,
+    "dataNr": null
+   },
+   "tilstand": {
+    "utenNett": true,
+    "bruker": true,
+    "nr": null,
+    "liste": 2,
+    "tattMed": 2,
+    "skjerm": [],
+    "rader": [
+     {
+      "under": "Nytt – ikke synket",
+      "merker": "Ikke synket"
+     },
+     {
+      "under": "#0401",
+      "merker": "På denne maskinen"
+     }
+    ],
+    "linjer": [
+     "Uten nett. Endringene lagres på denne maskinen og sendes når nettet er tilbake."
+    ],
+    "indikator": {
+     "klasse": "tb-save lokalt",
+     "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+    },
+    "ro": false,
+    "utenNytt": false,
+    "opprett": {
+     "synlig": false,
+     "graa": false
+    }
+   }
+  },
+  "B_rom": {
+   "foer": 0,
+   "etter": 1,
+   "feil": null,
+   "dirty": true,
+   "ms": 1686,
+   "kopi": {
+    "ny": true,
+    "usynket": true,
+    "baseRev": 0,
+    "nr": null,
+    "rom": 1,
+    "eier": true,
+    "bedrift": true,
+    "avvist": null,
+    "synketKl": false,
+    "dataNr": null
+   },
+   "indikator": {
+    "klasse": "tb-save lokalt",
+    "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+   }
+  },
+  "B_pdf": {
+   "feil": null,
+   "sider": 4,
+   "bytes": 64837,
+   "harProsjektnr": false,
+   "nr": null,
+   "harKunde": true,
+   "harGenerert": true
+  },
+  "B_liste": [
+   {
+    "under": "Nytt – ikke synket",
+    "merker": "Ikke synket"
+   },
+   {
+    "under": "#0401",
+    "merker": "På denne maskinen"
+   }
+  ],
+  "B_etterLukk": {
+   "rader": [
+    {
+     "under": "Nytt – ikke synket",
+     "merker": "Ikke synket"
+    },
+    {
+     "under": "Nytt – ikke synket",
+     "merker": "Ikke synket"
+    },
+    {
+     "under": "#0401",
+     "merker": "På denne maskinen"
+    }
+   ],
+   "kopi": {
+    "ny": true,
+    "usynket": true,
+    "baseRev": 0,
+    "nr": null,
+    "rom": 1,
+    "eier": true,
+    "bedrift": true,
+    "avvist": null,
+    "synketKl": false,
+    "dataNr": null
+   },
+   "feil": []
+  },
+  "C": {
+   "ms": 2119,
+   "foer": {
+    "finnes": false,
+    "satt": 0,
+    "skrevet": 0,
+    "antall": 1
+   },
+   "rad": {
+    "nr": 402,
+    "rev": 0,
+    "rom": 1,
+    "lagreId": true,
+    "eier": true,
+    "bedrift": true,
+    "status": "planned",
+    "laastAvMeg": true,
+    "satt": 2,
+    "skrevet": 0,
+    "antall": 3,
+    "medNavn": 1
+   },
+   "kopi": {
+    "usynket": false,
+    "baseRev": 0,
+    "nr": 402,
+    "rom": 1,
+    "eier": true,
+    "bedrift": true,
+    "avvist": null,
+    "synketKl": true,
+    "dataNr": null
+   },
+   "dup": {
+    "nr": 403,
+    "rev": 0,
+    "rom": 1,
+    "lagreId": true,
+    "eier": true,
+    "bedrift": true,
+    "status": "planned",
+    "laastAvMeg": false,
+    "satt": 2,
+    "skrevet": 0,
+    "antall": 3,
+    "medNavn": 1
+   },
+   "linjer": [
+    "Nettet er tilbake. Endringene er sendt. Last inn på nytt for å arbeide som vanlig."
+   ],
+   "indikator": {
+    "klasse": "tb-save saved",
+    "tittel": "Synket TT:MM"
+   }
+  },
+  "D": {
+   "ms": 2450,
+   "andre": {
+    "sendt": 1
+   },
+   "rad": {
+    "nr": 404,
+    "rev": 0,
+    "rom": 0,
+    "lagreId": true,
+    "eier": true,
+    "bedrift": true,
+    "status": "planned",
+    "laastAvMeg": false,
+    "satt": 3,
+    "skrevet": 0,
+    "antall": 4,
+    "medNavn": 1
+   },
+   "kopi": {
+    "usynket": false,
+    "baseRev": 0,
+    "nr": 404,
+    "rom": 0,
+    "eier": true,
+    "bedrift": true,
+    "avvist": null,
+    "synketKl": true,
+    "dataNr": null
+   }
+  },
+  "E": {
+   "ms": 2493,
+   "dialog": {
+    "tittel": "Prosjektet er ikke lagret i skyen",
+    "tekst": "«E2E 268 avvist»Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.Ingenting er slettet. Lagre prosjektet som fil, så har du en kopi utenfor nettleseren. Fila kan åpnes igjen med «Importer fra fil».",
+    "knapper": [
+     "Lukk",
+     "Prøv igjen",
+     "Lagre som fil"
+    ]
+   },
+   "kopi": {
+    "ny": true,
+    "usynket": true,
+    "baseRev": 0,
+    "nr": null,
+    "rom": 0,
+    "eier": true,
+    "bedrift": true,
+    "avvist": "Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.",
+    "synketKl": false,
+    "dataNr": null
+   }
+  },
+  "E_fil": {
+   "fil": "E2E 268 avvist.json",
+   "navn": "E2E 268 avvist",
+   "format": 1
+  },
+  "F": {
+   "utenNett": false,
+   "liste": 439,
+   "rader": [
+    {
+     "under": "Nytt – ikke synket",
+     "merker": "Ikke synket"
+    }
+   ],
+   "kopi": {
+    "ny": true,
+    "usynket": true,
+    "baseRev": 0,
+    "nr": null,
+    "rom": 0,
+    "eier": true,
+    "bedrift": true,
+    "avvist": "Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.",
+    "synketKl": false,
+    "dataNr": null
+   },
+   "feil": [],
+   "ekteSkriv": []
+  }
+ },
+ "sjekker": [
+  {
+   "navn": "A1 før noe er tatt med kan ikke nye prosjekter lages uten nett; etterpå kan de",
+   "ok": true,
+   "fikk": {
+    "listeFoer": 438,
+    "kanFoer": false,
+    "tok": true,
+    "baseRev": 3,
+    "flagg": "1",
+    "kanEtter": true,
+    "nyVei": false
+   }
+  },
+  {
+   "navn": "A2 med nett er veien for nye prosjekter den vanlige (ikke til maskinen)",
+   "ok": true,
+   "fikk": false
+  },
+  {
+   "navn": "B1 appen starter uten nett, og «Opprett prosjekt» er ikke grå",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "id": null,
+    "nr": null,
+    "liste": 1,
+    "tattMed": 1,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": [
+     {
+      "under": "#0401",
+      "merker": "På denne maskinen"
+     }
+    ],
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "indikator": {
+     "klasse": "tb-save saved",
+     "tittel": "Lagret"
+    },
+    "ro": false,
+    "utenNytt": false,
+    "opprett": {
+     "synlig": true,
+     "graa": false
+    }
+   }
+  },
+  {
+   "navn": "B2 skjemaet åpnes, og prosjektet opprettes uten feilmelding",
+   "ok": true,
+   "fikk": {
+    "skjema": true,
+    "feil": "",
+    "uuid": true,
+    "kopi": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 0,
+     "eier": true,
+     "bedrift": true,
+     "avvist": null,
+     "synketKl": false,
+     "dataNr": null
+    },
+    "tilstand": {
+     "utenNett": true,
+     "bruker": true,
+     "nr": null,
+     "liste": 2,
+     "tattMed": 2,
+     "skjerm": [],
+     "rader": [
+      {
+       "under": "Nytt – ikke synket",
+       "merker": "Ikke synket"
+      },
+      {
+       "under": "#0401",
+       "merker": "På denne maskinen"
+      }
+     ],
+     "linjer": [
+      "Uten nett. Endringene lagres på denne maskinen og sendes når nettet er tilbake."
+     ],
+     "indikator": {
+      "klasse": "tb-save lokalt",
+      "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+     },
+     "ro": false,
+     "utenNytt": false,
+     "opprett": {
+      "synlig": false,
+      "graa": false
+     }
+    }
+   }
+  },
+  {
+   "navn": "B3 kopien på maskinen: ny, usendt, uten nummer, min og bedriftens",
+   "ok": true,
+   "fikk": {
+    "ny": true,
+    "usynket": true,
+    "baseRev": 0,
+    "nr": null,
+    "rom": 0,
+    "eier": true,
+    "bedrift": true,
+    "avvist": null,
+    "synketKl": false,
+    "dataNr": null
+   }
+  },
+  {
+   "navn": "B4 prosjektet er åpent (lista er lagt bort) og kan endres",
+   "ok": true,
+   "fikk": {
+    "utenNett": true,
+    "bruker": true,
+    "id": "81e1860b-3b83-4b29-9bad-57cf3f98d88c",
+    "nr": null,
+    "liste": 2,
+    "tattMed": 2,
+    "skjerm": [],
+    "rader": [
+     {
+      "under": "Nytt – ikke synket",
+      "merker": "Ikke synket"
+     },
+     {
+      "under": "#0401",
+      "merker": "På denne maskinen"
+     }
+    ],
+    "linjer": [
+     "Uten nett. Endringene lagres på denne maskinen og sendes når nettet er tilbake."
+    ],
+    "indikator": {
+     "klasse": "tb-save lokalt",
+     "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+    },
+    "ro": false,
+    "utenNytt": false,
+    "opprett": {
+     "synlig": false,
+     "graa": false
+    }
+   }
+  },
+  {
+   "navn": "B5 et rom tegnes, og autosaven skriver det til kopien av seg selv (1686 ms)",
+   "ok": true,
+   "fikk": {
+    "foer": 0,
+    "etter": 1,
+    "feil": null,
+    "dirty": true,
+    "ms": 1686,
+    "kopi": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 1,
+     "eier": true,
+     "bedrift": true,
+     "avvist": null,
+     "synketKl": false,
+     "dataNr": null
+    },
+    "indikator": {
+     "klasse": "tb-save lokalt",
+     "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+    }
+   }
+  },
+  {
+   "navn": "B6 lagre-indikatoren: «Lagret på denne maskinen … – ikke synket»",
+   "ok": true,
+   "fikk": {
+    "klasse": "tb-save lokalt",
+    "tittel": "Lagret på denne maskinen TT:MM – ikke synket"
+   }
+  },
+  {
+   "navn": "B7 eksportdialogen: «Prosjektnummer kommer når prosjektet er synket.»",
+   "ok": true,
+   "fikk": {
+    "tekst": "Prosjektnummer kommer når prosjektet er synket.",
+    "synlig": true
+   }
+  },
+  {
+   "navn": "B8 PDF lages uten nett (4 sider), og forsiden er uten prosjektnummer",
+   "ok": true,
+   "fikk": {
+    "feil": null,
+    "sider": 4,
+    "bytes": 64837,
+    "harProsjektnr": false,
+    "nr": null,
+    "harKunde": true,
+    "harGenerert": true
+   }
+  },
+  {
+   "navn": "B9 lista: «Nytt – ikke synket» der nummeret skal stå, og merket «Ikke synket»",
+   "ok": true,
+   "fikk": [
+    {
+     "under": "Nytt – ikke synket",
+     "merker": "Ikke synket"
+    },
+    {
+     "under": "#0401",
+     "merker": "På denne maskinen"
+    }
+   ]
+  },
+  {
+   "navn": "B10 «Dupliser» uten nett gir en ny kopi med egen id",
+   "ok": true,
+   "fikk": {
+    "navn": "E2E 268 nytt (kopi)",
+    "ny": true,
+    "rom": 1,
+    "nr": null
+   }
+  },
+  {
+   "navn": "B11 etter at appen er lukket og startet uten nett: begge de nye ligger der, usendt",
+   "ok": true,
+   "fikk": {
+    "rader": [
+     {
+      "under": "Nytt – ikke synket",
+      "merker": "Ikke synket"
+     },
+     {
+      "under": "Nytt – ikke synket",
+      "merker": "Ikke synket"
+     },
+     {
+      "under": "#0401",
+      "merker": "På denne maskinen"
+     }
+    ],
+    "kopi": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 1,
+     "eier": true,
+     "bedrift": true,
+     "avvist": null,
+     "synketKl": false,
+     "dataNr": null
+    },
+    "feil": []
+   }
+  },
+  {
+   "navn": "B12 prosjektet åpnes igjen med rommet, og kan endres",
+   "ok": true,
+   "fikk": {
+    "id": true,
+    "rom": 1,
+    "ro": false,
+    "nr": null
+   }
+  },
+  {
+   "navn": "C1 innen et minutt uten at noen trykker: begge er sendt (2119 ms)",
+   "ok": true,
+   "fikk": {
+    "cMs": 2119,
+    "c0": {
+     "finnes": false,
+     "satt": 0,
+     "skrevet": 0,
+     "antall": 1
+    }
+   }
+  },
+  {
+   "navn": "C2 SAMME id i skyen som på maskinen og i vinduet",
+   "ok": true,
+   "fikk": {
+    "sky": true,
+    "vindu": true
+   }
+  },
+  {
+   "navn": "C3 prosjektet har fått nummer fra databasen — i skyen, i kopien og i vinduet",
+   "ok": true,
+   "fikk": {
+    "sky": 402,
+    "kopi": 402,
+    "vindu": 402,
+    "dup": 403
+   }
+  },
+  {
+   "navn": "C4 eier og bedrift er meg og bedriften som var aktiv; rommet er med",
+   "ok": true,
+   "fikk": {
+    "id": "81e1860b-3b83-4b29-9bad-57cf3f98d88c",
+    "nr": 402,
+    "rev": 0,
+    "rom": 1,
+    "lagreId": true,
+    "eier": true,
+    "bedrift": true,
+    "status": "planned",
+    "laastAvMeg": true,
+    "satt": 2,
+    "skrevet": 0,
+    "antall": 3,
+    "medNavn": 1
+   }
+  },
+  {
+   "navn": "C5 sendt som to INSERT, ingen oppdatering",
+   "ok": true,
+   "fikk": {
+    "satt": 2,
+    "skrevet": 0
+   }
+  },
+  {
+   "navn": "C6 kopien er ikke lenger ny, og låsen er tatt (prosjektet er åpent)",
+   "ok": true,
+   "fikk": {
+    "c1k": {
+     "usynket": false,
+     "baseRev": 0,
+     "nr": 402,
+     "rom": 1,
+     "eier": true,
+     "bedrift": true,
+     "avvist": null,
+     "synketKl": true,
+     "dataNr": null
+    },
+    "laas": true
+   }
+  },
+  {
+   "navn": "C7 etter synk: linja i eksportdialogen er borte, og PDF-forsiden har nummeret",
+   "ok": true,
+   "fikk": {
+    "c2": {
+     "linje": false
+    },
+    "c3": {
+     "feil": null,
+     "sider": 4,
+     "bytes": 65069,
+     "harProsjektnr": true,
+     "nr": "0402",
+     "harKunde": true,
+     "harGenerert": true
+    }
+   }
+  },
+  {
+   "navn": "C8 lista viser nummeret der det sto «Nytt – ikke synket»",
+   "ok": true,
+   "fikk": [
+    {
+     "under": "#0403",
+     "merker": "Synket kl. TT:MM"
+    },
+    {
+     "under": "#0402",
+     "merker": "Synket kl. TT:MM"
+    },
+    {
+     "under": "#0401",
+     "merker": "På denne maskinen"
+    }
+   ]
+  },
+  {
+   "navn": "D1 INSERT kom fram, svaret gikk tapt: raden finnes, men kopien står som ny og usendt (2450 ms)",
+   "ok": true,
+   "fikk": {
+    "d1k": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 0,
+     "eier": true,
+     "bedrift": true,
+     "avvist": null,
+     "synketKl": false,
+     "dataNr": null
+    }
+   }
+  },
+  {
+   "navn": "D2 neste forsøk får «finnes fra før» og er ferdig: ETT prosjekt, én INSERT skrevet",
+   "ok": true,
+   "fikk": {
+    "ms": 2450,
+    "andre": {
+     "sendt": 1
+    },
+    "rad": {
+     "nr": 404,
+     "rev": 0,
+     "rom": 0,
+     "lagreId": true,
+     "eier": true,
+     "bedrift": true,
+     "status": "planned",
+     "laastAvMeg": false,
+     "satt": 3,
+     "skrevet": 0,
+     "antall": 4,
+     "medNavn": 1
+    },
+    "kopi": {
+     "usynket": false,
+     "baseRev": 0,
+     "nr": 404,
+     "rom": 0,
+     "eier": true,
+     "bedrift": true,
+     "avvist": null,
+     "synketKl": true,
+     "dataNr": null
+    }
+   }
+  },
+  {
+   "navn": "E1 serveren sier nei: tilbudet kommer av seg selv (2493 ms), prosjektet står urørt på maskinen",
+   "ok": true,
+   "fikk": {
+    "e1": {
+     "tittel": "Prosjektet er ikke lagret i skyen",
+     "tekst": "«E2E 268 avvist»Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.Ingenting er slettet. Lagre prosjektet som fil, så har du en kopi utenfor nettleseren. Fila kan åpnes igjen med «Importer fra fil».",
+     "knapper": [
+      "Lukk",
+      "Prøv igjen",
+      "Lagre som fil"
+     ]
+    },
+    "e1k": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 0,
+     "eier": true,
+     "bedrift": true,
+     "avvist": "Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.",
+     "synketKl": false,
+     "dataNr": null
+    }
+   }
+  },
+  {
+   "navn": "E2 dialogen: tittel, «Ingenting er slettet», og knappene",
+   "ok": true,
+   "fikk": {
+    "tittel": "Prosjektet er ikke lagret i skyen",
+    "tekst": "«E2E 268 avvist»Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.Ingenting er slettet. Lagre prosjektet som fil, så har du en kopi utenfor nettleseren. Fila kan åpnes igjen med «Importer fra fil».",
+    "knapper": [
+     "Lukk",
+     "Prøv igjen",
+     "Lagre som fil"
+    ]
+   }
+  },
+  {
+   "navn": "E3 «Lagre som fil» (ekte klikk) gir en prosjektfil på disken med prosjektet i",
+   "ok": true,
+   "fikk": {
+    "fil": "E2E 268 avvist.json",
+    "navn": "E2E 268 avvist",
+    "format": 1
+   }
+  },
+  {
+   "navn": "E4 … og prosjektet ligger fortsatt på maskinen, merket «Ikke synket»",
+   "ok": true,
+   "fikk": {
+    "e2k": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 0,
+     "eier": true,
+     "bedrift": true,
+     "avvist": "Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.",
+     "synketKl": false,
+     "dataNr": null
+    },
+    "rader": [
+     {
+      "under": "Nytt – ikke synket",
+      "merker": "Ikke synket"
+     },
+     {
+      "under": "#0404",
+      "merker": "Synket kl. TT:MM"
+     },
+     {
+      "under": "#0403",
+      "merker": "Synket kl. TT:MM"
+     },
+     {
+      "under": "#0402",
+      "merker": "Synket kl. TT:MM"
+     },
+     {
+      "under": "#0401",
+      "merker": "På denne maskinen"
+     }
+    ]
+   }
+  },
+  {
+   "navn": "E5 merket i lista åpner samme tilbud",
+   "ok": true,
+   "fikk": {
+    "merke": true,
+    "dialog": true
+   }
+  },
+  {
+   "navn": "E6 fila har formatet appen selv lagrer",
+   "ok": true,
+   "fikk": {
+    "fil": "E2E 268 avvist.json",
+    "navn": "E2E 268 avvist",
+    "format": 1
+   }
+  },
+  {
+   "navn": "F1 vanlig oppstart med nett: hele lista pluss det ene som bare ligger her, ingen JS-feil",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "liste": 439,
+    "rader": [
+     {
+      "under": "Nytt – ikke synket",
+      "merker": "Ikke synket"
+     }
+    ],
+    "kopi": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 0,
+     "eier": true,
+     "bedrift": true,
+     "avvist": "Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.",
+     "synketKl": false,
+     "dataNr": null
+    },
+    "feil": [],
+    "ekteSkriv": []
+   }
+  },
+  {
+   "navn": "F2 det avviste prosjektet står i lista som «Nytt – ikke synket», og kopien er urørt",
+   "ok": true,
+   "fikk": {
+    "utenNett": false,
+    "liste": 439,
+    "rader": [
+     {
+      "under": "Nytt – ikke synket",
+      "merker": "Ikke synket"
+     }
+    ],
+    "kopi": {
+     "ny": true,
+     "usynket": true,
+     "baseRev": 0,
+     "nr": null,
+     "rom": 0,
+     "eier": true,
+     "bedrift": true,
+     "avvist": "Serveren tok ikke imot prosjektet. Du er kanskje ikke lenger medlem av bedriften. Prosjektet ligger på denne maskinen. Lagre det som fil.",
+     "synketKl": false,
+     "dataNr": null
+    },
+    "feil": [],
+    "ekteSkriv": []
+   }
+  },
+  {
+   "navn": "F3 status kan ikke endres på et prosjekt som ikke er sendt",
+   "ok": true,
+   "fikk": [
+    "Prosjektet er ikke sendt ennå. Dette kan gjøres når det er synket."
+   ]
+  },
+  {
+   "navn": "F4 INGEN skriving gikk til den ekte prosjekttabellen under hele kjøringen",
+   "ok": true,
+   "fikk": []
+  }
+ ],
+ "ok": 34,
+ "av": 34
+}
