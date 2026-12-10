@@ -1,0 +1,75 @@
+@@@ FINN
+/if \(_offFlagg\(\)\) _offEtterOppstart\(\);/.test(_initAfterAuth.toString()) && /if \(_offFlagg\(\)\) _offEtterOppstart\(\);/.test(_switchActiveOrg.toString()));
+@@@ SETT
+/if \(_offFlagg\(\) \|\| _offValgPaa\(\)\) _offEtterOppstart\(\);/.test(_initAfterAuth.toString()) && /if \(_offFlagg\(\) \|\| _offValgPaa\(\)\) _offEtterOppstart\(\);/.test(_switchActiveOrg.toString()));   // 275: … eller valget «alle (aktive)»
+@@@ SLUTT
+@@@ FINN
+    // B — 14 dager (beslutning 3)
+    const D = 86400000, g = d => _offGrense(1000, 1000 + d * D + 5000);
+    check('B1: dag 0 og 9: ingen varsel', !g(0).varsel && !g(9).varsel && _offGrenseTekst(g(9)) === '', g(9));
+    check('B2: dag 10: varsel, 4 dager igjen', g(10).varsel && !g(10).utlopt && g(10).igjen === 4 && /uten nett i 10 dager\. Koble den til nettet innen 4 dager\./.test(_offGrenseTekst(g(10))), _offGrenseTekst(g(10)));
+    check('B3: dag 13: «innen 1 dag.»', /innen 1 dag\.$/.test(_offGrenseTekst(g(13))), _offGrenseTekst(g(13)));
+    check('B4: dag 14 og 15: utløpt', g(14).utlopt && g(15).utlopt && /mer enn 14 dager/.test(_offGrenseTekst(g(15))), g(14));
+@@@ SETT
+    // B — 30 dager (beslutning 3; 14 dager fram til 275, testen er endret med vilje)
+    const D = 86400000, g = d => _offGrense(1000, 1000 + d * D + 5000);
+    check('B1: dag 0 og 24: ingen varsel', !g(0).varsel && !g(24).varsel && _offGrenseTekst(g(24)) === '', g(24));
+    check('B2: dag 25: varsel, 5 dager igjen', g(25).varsel && !g(25).utlopt && g(25).igjen === 5 && /uten nett i 25 dager\. Koble den til nettet innen 5 dager\./.test(_offGrenseTekst(g(25))), _offGrenseTekst(g(25)));
+    check('B3: dag 29: «innen 1 dag.»', /innen 1 dag\.$/.test(_offGrenseTekst(g(29))), _offGrenseTekst(g(29)));
+    check('B4: dag 30 og 31: utløpt', g(30).utlopt && g(31).utlopt && /mer enn 30 dager/.test(_offGrenseTekst(g(31))), g(30));
+@@@ SLUTT
+@@@ FINN
+    _offIdent = { sisteKontakt: Date.now() - 11 * D - 9000 }; _vpLinjerPaint();
+    check('I3: fra dag 10 står varselet i samme linje', /tatt med på denne maskinen\. Maskinen har vært uten nett i 11 dager\. Koble den til nettet innen 3 dager\./.test(linjer().join('|')), linjer());
+@@@ SETT
+    _offIdent = { sisteKontakt: Date.now() - 26 * D - 9000 }; _vpLinjerPaint();
+    check('I3: fra dag 25 står varselet i samme linje', /tatt med på denne maskinen\. Maskinen har vært uten nett i 26 dager\. Koble den til nettet innen 4 dager\./.test(linjer().join('|')), linjer());
+@@@ SLUTT
+@@@ FINN
+    // 14 dager (beslutning 3): skrivebeskyttet til maskinen har vært på nett
+    _offUtenNett = true; nettOk = false; _isOffline = true; _offIdent = { sisteKontakt: Date.now() - 15 * 86400000 };
+    await _openCloudProject('p1');
+    check('K6: etter 14 dager uten nett åpnes prosjektet skrivebeskyttet, med egen tekst', S.ui.readOnly === true && _roReason && _roReason.utlopt === true && /mer enn 14 dager/.test(_roReasonText()), _roReasonText());
+@@@ SETT
+    // 30 dager (beslutning 3; 275): skrivebeskyttet til maskinen har vært på nett
+    _offUtenNett = true; nettOk = false; _isOffline = true; _offIdent = { sisteKontakt: Date.now() - 31 * 86400000 };
+    await _openCloudProject('p1');
+    check('K6: etter 30 dager uten nett åpnes prosjektet skrivebeskyttet, med egen tekst', S.ui.readOnly === true && _roReason && _roReason.utlopt === true && /mer enn 30 dager/.test(_roReasonText()), _roReasonText());
+@@@ SLUTT
+@@@ FINN
+    _offIdent = { sisteKontakt: Date.now() - 15 * 86400000 };
+    const a6 = _offKanLageNytt();
+@@@ SETT
+    _offIdent = { sisteKontakt: Date.now() - 31 * 86400000 };
+    const a6 = _offKanLageNytt();
+@@@ SLUTT
+@@@ FINN
+    check('A6: ikke etter 14 dager uten nett, og ikke for en kundebedrift'
+@@@ SETT
+    check('A6: ikke etter 30 dager uten nett, og ikke for en kundebedrift'
+@@@ SLUTT
+@@@ FINN
+    _offIdent = { sisteKontakt: Date.now() - 15 * 86400000 }; _offNyttKlasse(); const a7b
+@@@ SETT
+    _offIdent = { sisteKontakt: Date.now() - 31 * 86400000 }; _offNyttKlasse(); const a7b
+@@@ SLUTT
+@@@ FINN
+    _offIdent.sisteKontakt = Date.now() - 15 * D; _offNyttKlasse();
+@@@ SETT
+    _offIdent.sisteKontakt = Date.now() - 31 * D; _offNyttKlasse();
+@@@ SLUTT
+@@@ FINN
+(268), men blir det etter 14 dager', 
+@@@ SETT
+(268), men blir det etter 30 dager', 
+@@@ SLUTT
+@@@ FINN
+_OFF_GRENSE_DAGER === 14 && _OFF_VARSEL_DAGER === 10);
+@@@ SETT
+_OFF_GRENSE_DAGER === 30 && _OFF_VARSEL_DAGER === 25);
+@@@ SLUTT
+@@@ FINN
+/if \(!_offTattMed\.size\) \{[^}]*return; \}\s*_offVarigLagring\(\);/.test(eo)
+@@@ SETT
+/if \(!_offTattMed\.size && !_offValgPaa\(\)\) \{[^}]*return; \}\s*_offVarigLagring\(\);/.test(eo)
+@@@ SLUTT

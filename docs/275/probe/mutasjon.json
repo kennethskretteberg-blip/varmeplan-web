@@ -1,0 +1,231 @@
+{
+ "ingen (kontroll)": {
+  "gode": 62,
+  "av": 62,
+  "rode": []
+ },
+ "arkiverte tas med ved «alle aktive»": {
+  "gode": 44,
+  "av": 62,
+  "rode": [
+   "A4: «Alle aktive prosjekter»: anslaget vises FØR n",
+   "B2: alle de aktive prosjektene i bedriften hentes ",
+   "B3: ett prosjekt om gangen, med fremdrift («Henter",
+   "B4: panelet etterpå: alle ligger her, og de listes",
+   "B7: forsvinner nettet midt i hentingen, stopper de",
+   "B8: … og neste runde fortsetter der den slapp (bar",
+   "B9: avbrytes hentingen (appen lukkes), er det som ",
+   "C5: et prosjekt som arkiveres, fjernes fra maskine",
+   "C6: … men ALDRI når det har endringer som ikke er ",
+   "C8: er prosjektet slettet (eller tilgangen borte) ",
+   "C9: uten gyldig økt, eller med en tom liste fra se",
+   "C18: bytte fra «alle» til «alle aktive» fjerner de",
+   "D1: blir det lite plass, stopper hentingen med en ",
+   "D3: når det er plass igjen, fortsetter den",
+   "F1: bekreftelsen sier hva som fjernes og hva som b",
+   "G1: uten nett står alle prosjektene i lista, og et",
+   "H2: når brukeren logger inn igjen, slås offline på",
+   "I3: dag 31: skrivebeskyttet med «mer enn 30 dager»"
+  ]
+ },
+ "papirkurven tas med": {
+  "gode": 43,
+  "av": 62,
+  "rode": [
+   "A4: «Alle aktive prosjekter»: anslaget vises FØR n",
+   "A7: «Alle prosjekter»: også de arkiverte, ikke pap",
+   "B2: alle de aktive prosjektene i bedriften hentes ",
+   "B3: ett prosjekt om gangen, med fremdrift («Henter",
+   "B4: panelet etterpå: alle ligger her, og de listes",
+   "B7: forsvinner nettet midt i hentingen, stopper de",
+   "B8: … og neste runde fortsetter der den slapp (bar",
+   "B9: avbrytes hentingen (appen lukkes), er det som ",
+   "C5: et prosjekt som arkiveres, fjernes fra maskine",
+   "C7: slettet for godt, eller lagt i papirkurven → f",
+   "C9: uten gyldig økt, eller med en tom liste fra se",
+   "C16: «Alle prosjekter» tar også med de arkiverte —",
+   "C18: bytte fra «alle» til «alle aktive» fjerner de",
+   "D1: blir det lite plass, stopper hentingen med en ",
+   "D3: når det er plass igjen, fortsetter den",
+   "F1: bekreftelsen sier hva som fjernes og hva som b",
+   "G1: uten nett står alle prosjektene i lista, og et",
+   "H2: når brukeren logger inn igjen, slås offline på",
+   "I3: dag 31: skrivebeskyttet med «mer enn 30 dager»"
+  ]
+ },
+ "revisjonen sammenlignes ikke (endrede hentes ikke)": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "C2: bare det som er endret (data_rev), hentes på n"
+  ]
+ },
+ "alt hentes på nytt hver runde": {
+  "gode": 54,
+  "av": 62,
+  "rode": [
+   "B8: … og neste runde fortsetter der den slapp (bar",
+   "B9: avbrytes hentingen (appen lukkes), er det som ",
+   "C1: er ingenting endret, hentes ingenting — én spø",
+   "C2: bare det som er endret (data_rev), hentes på n",
+   "C3: et nytt prosjekt fra en kollega kommer med",
+   "C4: er bare navn eller status endret, oppdateres r",
+   "D3: når det er plass igjen, fortsetter den",
+   "G3: … og hentingen rører ikke kopien som venter på"
+  ]
+ },
+ "hentingen sjekker ikke ledig plass": {
+  "gode": 59,
+  "av": 62,
+  "rode": [
+   "D1: blir det lite plass, stopper hentingen med en ",
+   "D2: … meldingen står i panelet, sammen med brukt p",
+   "D3: når det er plass igjen, fortsetter den"
+  ]
+ },
+ "en tom liste fra serveren fjerner kopiene": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "C9: uten gyldig økt, eller med en tom liste fra se"
+  ]
+ },
+ "økta sjekkes ikke før lista hentes": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "C9: uten gyldig økt, eller med en tom liste fra se"
+  ]
+ },
+ "en usendt kopi kan skrives over av hentingen": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "J4: formatet og lagrene er uendret, og hentingen s"
+  ]
+ },
+ "hentede kopier merkes ikke auto": {
+  "gode": 14,
+  "av": 25,
+  "rode": [
+   "B2: alle de aktive prosjektene i bedriften hentes ",
+   "B4: panelet etterpå: alle ligger her, og de listes",
+   "B5: INGEN merker «Tatt med offline av …» for det s",
+   "B6: lista har ikke merket «På denne maskinen» på h",
+   "C2: bare det som er endret (data_rev), hentes på n",
+   "C3: et nytt prosjekt fra en kollega kommer med",
+   "C4: er bare navn eller status endret, oppdateres r",
+   "C5: et prosjekt som arkiveres, fjernes fra maskine",
+   "C6: … men ALDRI når det har endringer som ikke er ",
+   "C7: slettet for godt, eller lagt i papirkurven → f",
+   "UVENTET FEIL"
+  ]
+ },
+ "«Bare valgte» rydder ikke": {
+  "gode": 58,
+  "av": 62,
+  "rode": [
+   "F2: «Bytt»: kopiene som ikke er valgt ut, fjernes.",
+   "F3: … og brukeren får beskjed",
+   "F4: når endringene er sendt, ryddes også den kopie",
+   "F5: fjernes det siste valgte prosjektet, slås offl"
+  ]
+ },
+ "merker settes for alt som ligger på maskinen": {
+  "gode": 59,
+  "av": 62,
+  "rode": [
+   "B5: INGEN merker «Tatt med offline av …» for det s",
+   "C11: avstemmingen ved oppstart setter merker bare ",
+   "C13: «Fjern fra denne maskinen» mens alle aktive t"
+  ]
+ },
+ "auto følger ikke kopien ved oppfrisking": {
+  "gode": 58,
+  "av": 62,
+  "rode": [
+   "C2: bare det som er endret (data_rev), hentes på n",
+   "C11: avstemmingen ved oppstart setter merker bare ",
+   "C13: «Fjern fra denne maskinen» mens alle aktive t",
+   "C14: oppfriskingen fra 265 spør bare etter de valg"
+  ]
+ },
+ "«Ta med offline» lar kopien stå som auto": {
+  "gode": 55,
+  "av": 62,
+  "rode": [
+   "C10: «Ta med offline» på et slikt prosjekt gjør de",
+   "C11: avstemmingen ved oppstart setter merker bare ",
+   "C12: et prosjekt brukeren har valgt ut selv, fjern",
+   "C13: «Fjern fra denne maskinen» mens alle aktive t",
+   "F1: bekreftelsen sier hva som fjernes og hva som b",
+   "F2: «Bytt»: kopiene som ikke er valgt ut, fjernes.",
+   "F4: når endringene er sendt, ryddes også den kopie"
+  ]
+ },
+ "«Fjern» sletter kopien selv om alle aktive tas med": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "C13: «Fjern fra denne maskinen» mens alle aktive t"
+  ]
+ },
+ "merket «På denne maskinen» på hver rad": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "B6: lista har ikke merket «På denne maskinen» på h"
+  ]
+ },
+ "oppfriskingen fra 265 spør etter alle id-ene": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "C14: oppfriskingen fra 265 spør bare etter de valg"
+  ]
+ },
+ "utlogging slår ikke av offline når valget står": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "H1: utlogging fjerner de synkede kopiene og slår o"
+  ]
+ },
+ "ny innlogging slår ikke på igjen": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "H2: når brukeren logger inn igjen, slås offline på"
+  ]
+ },
+ "valget lagres felles for alle brukere": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "A2: valget lagres per bruker på denne maskinen"
+  ]
+ },
+ "anslaget sier ikke fra om lite plass": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "A8: er det for lite plass, sier anslaget det, og v"
+  ]
+ },
+ "hentingen går for kundebrukere": {
+  "gode": 61,
+  "av": 62,
+  "rode": [
+   "E3: en kundebruker kan ikke slå det på, og ingenti"
+  ]
+ },
+ "grensen er 14 dager igjen": {
+  "gode": 59,
+  "av": 62,
+  "rode": [
+   "I1: dag 24: ingen varsel, prosjektet kan endres",
+   "I2: dag 26: varsel «innen 4 dager», og prosjektet ",
+   "I4: grensen er 30 dager med varsel fra dag 25, og "
+  ]
+ }
+}

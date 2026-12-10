@@ -1,0 +1,87 @@
+@@@ FINN
+  else if (u) { slag = 'usynket'; status = k.ny === true ? _OFF_NY_NR_TEKST : 'Ikke synket'; }
+@@@ SETT
+  else if (u) {
+    slag = 'usynket'; status = k.ny === true ? _OFF_NY_NR_TEKST : 'Ikke synket';
+    // 275: hentet fordi alle (aktive) tas med, men hører ikke med lenger. Usendt → blir liggende.
+    const g = k.utenfor && k.utenfor.grunn;
+    if (g) status += ' – ' + ({ arkivert: 'prosjektet er arkivert', papirkurv: 'prosjektet ligger i papirkurven', valg: 'ikke valgt ut' }[g] || 'prosjektet er slettet eller ikke lenger tilgjengelig') + '. Blir liggende til endringene er sendt';
+  }
+@@@ SLUTT
+@@@ FINN
+    bytes, usynket: u, ny: k.ny === true, slag, status, varighet, gammel: u && varighet > _OFF_DOGN_MS };
+@@@ SETT
+    bytes, usynket: u, ny: k.ny === true, slag, status, varighet, gammel: u && varighet > _OFF_DOGN_MS,
+    auto: k.auto === true, utenfor: (k.utenfor && k.utenfor.grunn) || null };   // 275
+@@@ SLUTT
+@@@ FINN
+  if (!_offFlagg() || !_currentUser) return d;
+  const uid = _currentUser.id, naa = _offNaa();
+  let alle; try { alle = await _offDb.all('prosjekter'); } catch (e) { return null; }
+@@@ SETT
+  // 275: valget og hentingen. Leses uten å åpne lageret (panelet kan åpnes før noe er tatt med).
+  d.valg = _offValg(); d.alle = Object.assign({}, _offAlle); d.spurt = _offValgSpurt;
+  d.kanVelge = !_offUtenNett && _offStotte() && _offBrukerKan();
+  if (!_offFlagg() || !_currentUser) return d;
+  const uid = _currentUser.id, naa = _offNaa();
+  let alle; try { alle = await _offDb.all('prosjekter'); } catch (e) { return null; }
+@@@ SLUTT
+@@@ FINN
+  const b = [];
+  if (!d.rader.length) {
+    b.push('<p data-op="tom"
+@@@ SETT
+  const b = [_offValgHtml(d)];   // 275: valget står øverst
+  if (!d.rader.length && d.valg && d.valg !== 'valgte') {
+    b.push('<p data-op="tom" style="margin:0 0 10px;color:var(--text,#e2e8f0)">Ingen prosjekter er hentet til denne maskinen ennå.</p>');
+  } else if (!d.rader.length) {
+    b.push('<p data-op="tom"
+@@@ SLUTT
+@@@ FINN
+  for (const r of d.rader) {
+    const id = _esc(r.id);
+    const status = r.status
+@@@ SETT
+  // 275: prosjektene som bare er hentet fordi alle (aktive) tas med, og er synket, listes ikke ett og ett.
+  const skjult = d.rader.filter(r => r.auto && !r.usynket);
+  const utenfor = d.rader.filter(r => r.auto && r.usynket && r.utenfor).length;
+  if (utenfor) b.push(gul('utenfor', (utenfor === 1 ? '1 prosjekt' : utenfor + ' prosjekter') + ' med endringer som ikke er sendt, hører ikke lenger med (arkivert, slettet eller ikke valgt). '
+    + (utenfor === 1 ? 'Det' : 'De') + ' blir liggende på maskinen til endringene er sendt.'));
+  for (const r of d.rader) {
+    if (r.auto && !r.usynket) continue;
+    const id = _esc(r.id);
+    const status = r.status
+@@@ SLUTT
+@@@ FINN
+  const fot = [];
+  if (d.utenNett && d.sisteKontakt) fot.push(
+@@@ SETT
+  if (skjult.length) b.push('<div data-op="auto-sum" style="padding:10px 0;border-top:1px solid var(--border,#2b3647)">' + (skjult.length === d.rader.length ? '' : '+ ')
+    + (skjult.length === 1 ? '1 prosjekt' : skjult.length + ' prosjekter') + ' hentet fordi ' + _offValgNavn(d.valg === 'alle' ? 'alle' : 'aktive').toLowerCase() + ' tas med · '
+    + _offStorrelse(skjult.reduce((s, r) => s + r.bytes, 0)) + '</div>');
+  const fot = [];
+  if (d.utenNett && d.sisteKontakt) fot.push(
+@@@ SLUTT
+@@@ FINN
+  { fn: '_omAapneForRedigering' }, { fn: '_lockRetryNow', naar: a => !a[0] },
+];
+@@@ SETT
+  { fn: '_omAapneForRedigering' }, { fn: '_lockRetryNow', naar: a => !a[0] },
+  // 275: valget «alle (aktive) prosjekter» leser prosjektlista og henter fra serveren.
+  { fn: '_offValgSpor' }, { fn: '_offValgBekreft' },
+];
+@@@ SLUTT
+@@@ FINN
+  { rad: 'Prosjektlåsen (spør serveren)', graa: ['_omAapneForRedigering', '_lockRetryNow'], virker: [] },
+];
+@@@ SETT
+  { rad: 'Prosjektlåsen (spør serveren)', graa: ['_omAapneForRedigering', '_lockRetryNow'], virker: [] },
+  { rad: 'Velge hva som ligger på maskinen (275: alle aktive / alle prosjekter)', graa: ['_offValgSpor', '_offValgBekreft'], virker: ['_offPanelAapne', '_offValgAvbryt'] },
+];
+@@@ SLUTT
+@@@ FINN
+grense: _offGrense(naa - 11 * 86400000, naa), sisteKontakt: naa - 11 * 86400000, utenNett: true }); },
+@@@ SETT
+grense: _offGrense(naa - 26 * 86400000, naa), sisteKontakt: naa - 26 * 86400000, utenNett: true,
+        valg: 'aktive', kanVelge: true, alle: { gaar: true, ferdig: 120, totalt: 504 }, spurt: { valg: 'alle', antall: 520, hentes: 16, fjernes: 0, staar: 0, valgte: 3, bytes: 13e7, nyeBytes: 4e6, ledig: 9e9, lite: false } }); },
+@@@ SLUTT

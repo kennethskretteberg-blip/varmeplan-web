@@ -1,0 +1,35 @@
+@@@ FINN
+//       vente 30 timer og 15 dager).
+@@@ SETT
+//       vente 30 timer og 31 dager). 275: grensen er 30 dager (før 14), så dagene er 26 og 31 (før 11 og 15).
+@@@ SLUTT
+@@@ FINN
+  // ── C · tidsgrensen: dag 11 og dag 15 ───
+@@@ SETT
+  // ── C · tidsgrensen: dag 26 og dag 31 (275: 30 dager) ───
+@@@ SLUTT
+@@@ FINN
+  await kontakt(11);
+@@@ SETT
+  await kontakt(26);
+@@@ SLUTT
+@@@ FINN
+  sjekk('C1 dag 11 uten nett: varselet i linja («innen 3 dager»), og prosjektet kan fortsatt endres', d11.linjer.some(l => /uten nett i 11 dager\. Koble den til nettet innen 3 dager\./.test(l.tekst))
+@@@ SETT
+  sjekk('C1 dag 26 uten nett: varselet i linja («innen 4 dager»), og prosjektet kan fortsatt endres', d11.linjer.some(l => /uten nett i 26 dager\. Koble den til nettet innen 4 dager\./.test(l.tekst))
+@@@ SLUTT
+@@@ FINN
+  await kontakt(15);
+@@@ SETT
+  await kontakt(31);
+@@@ SLUTT
+@@@ FINN
+  sjekk('C2 dag 15 uten nett: prosjektet åpnes skrivebeskyttet, og nye prosjekter kan ikke lages', d15p.ro === true && d15p.grunn === 'utenNett:utlopt' && d15p.kanNytt === false && d15.linjer.some(l => /mer enn 14 dager/.test(l.tekst)) && /mer enn 14 dager/.test(d15b),
+@@@ SETT
+  sjekk('C2 dag 31 uten nett: prosjektet åpnes skrivebeskyttet, og nye prosjekter kan ikke lages', d15p.ro === true && d15p.grunn === 'utenNett:utlopt' && d15p.kanNytt === false && d15.linjer.some(l => /mer enn 30 dager/.test(l.tekst)) && /mer enn 30 dager/.test(d15b),
+@@@ SLUTT
+@@@ FINN
+ ms), også etter 15 dager',
+@@@ SETT
+ ms), også etter 31 dager',
+@@@ SLUTT

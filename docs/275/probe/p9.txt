@@ -1,0 +1,65 @@
+@@@ FINN
+  nyere (`_offKanRedigere`), og 14-dagersgrensen ikke er passert.
+@@@ SETT
+  nyere (`_offKanRedigere`), og 30-dagersgrensen (275; før 14) ikke er passert.
+@@@ SLUTT
+@@@ FINN
+en kopi kan redigeres, 14-dagersgrensen ikke
+@@@ SETT
+en kopi kan redigeres, 30-dagersgrensen ikke
+@@@ SLUTT
+@@@ FINN
+Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 14 DAGER, UTLOGGING OG BRUKERBYTTE» i `index.html`.
+@@@ SETT
+Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 30 DAGER, UTLOGGING OG BRUKERBYTTE» i `index.html`.
+@@@ SLUTT
+@@@ FINN
+- **Panelet «På denne maskinen»** (`_offPanelAapne`, fra brukermenyen og linja øverst; bare når bryteren
+  står på):
+@@@ SETT
+- **Panelet «På denne maskinen»** (`_offPanelAapne`, fra brukermenyen og linja øverst; fra 275 vises
+  menyvalget for alle som kan bruke offline — `_offMenyVises` — men lageret åpnes ikke uten bryteren):
+@@@ SLUTT
+@@@ FINN
+- **14-dagersgrensen** (`_offGrense`): varsel fra dag 10, skrivebeskyttet etter dag 14
+@@@ SETT
+- **30-dagersgrensen** (`_offGrense`; 14 dager fram til 275): varsel fra dag 25, skrivebeskyttet etter dag 30
+@@@ SLUTT
+@@@ FINN
+# Logo og ikoner (271) — Standard 01
+@@@ SETT
+# Ta med alle (aktive) prosjekter, og 30 dager (275)
+
+Seksjonen «275 · TA MED ALLE (AKTIVE) PROSJEKTER, OG 30 DAGER» i `index.html`. Bygger på 265–269. Ingen SQL.
+
+- **Valget** står øverst i panelet «På denne maskinen»: «Bare valgte prosjekter» (standard), «Alle aktive
+  prosjekter» (aktiv bedrift, ikke arkivert, ikke papirkurven) eller «Alle prosjekter» (også arkiverte).
+  Lagres per bruker på maskinen i `localStorage['vp_offline_valg']` (`_offValg()`); ingen ny standard for noen.
+  To trinn: `_offValgSpor` (anslaget vises) → `_offValgBekreft` → `_offValgSett`.
+- **Kopier hentet på grunn av valget er merket `auto: true`.** De får **aldri** rad i `project_offline_marks`
+  — merket er bare for prosjekter brukeren har valgt ut selv (`_offTaMed` fjerner `auto` og setter merket;
+  `_omAvstem` regner bare med de valgte). **Ny kode som setter merker eller teller «tatt med», må skille på
+  `m.auto`.** Ellers er en `auto`-kopi en vanlig kopi: alle reglene i 266/267 gjelder (usendt røres aldri).
+- **Hentingen** (`_offAlleRunde` → `_offAlleInni`): én spørring gir radene i bedriften uten `data`
+  (`_offAlleRader`), `_offAllePlan` sammenligner `data_rev` med speilet `_offTattMed` (leser ikke `data`),
+  og bare nye og endrede hentes — ett om gangen. Ved oppstart med nett (`_offEtterOppstart` → `_offAlleStart`),
+  hvert 15. minutt og når valget endres. Én fane om gangen (Web Locks `varmeplan-offline-alle`). Avbrutt
+  henting fortsetter av seg selv: neste runde regner ut hva som mangler.
+- **Ut av omfanget** (slettet, papirkurv, arkivert ved «alle aktive», tilgangen borte, valget byttet tilbake):
+  kopien fjernes med `_offSlettHvisSynket` — **aldri en usendt**; den merkes `utenfor` og står i panelet.
+  En tom liste fra serveren, eller ingen gyldig økt, fjerner ingenting.
+- **Plass:** under `_OFF_ALLE_MIN_LEDIG` (200 MB) ledig stopper hentingen med melding i panelet (`_offPlass`).
+  Anslaget før bekreftelsen bruker kjent størrelse for det som ligger her, og et snitt for resten
+  (størrelsen på `data` kan ikke leses fra serveren uten SQL).
+- **`_offOppfrisk` (265) gjelder bare de valgte kopiene**; `auto`-kopiene holdes ved like av hentingen.
+- «Fjern fra denne maskinen» mens «alle (aktive)» står på, gjør kopien til `auto` (merket fjernes) i stedet
+  for å slette den. `_offSlaaAvHvisTomt` slår ikke av offline så lenge valget står på (unntatt ved utlogging).
+- Valget står etter utlogging; `_offEtterOppstart` slår bryteren på igjen og henter på nytt ved neste innlogging.
+- **Tidsgrensen er 30 dager, varsel fra dag 25** (`_OFF_GRENSE_DAGER`, `_OFF_VARSEL_DAGER`).
+- Regresjon: `_offlineAllRegressionTest275`. Ende-til-ende mot den ekte databasen (bare lesing; måler også
+  tid og plass): `node docs/275/probe/e2e.mjs <ledig port>`. Biter testen: `docs/275/probe/mutasjon.mjs`.
+
+---
+
+# Logo og ikoner (271) — Standard 01
+@@@ SLUTT

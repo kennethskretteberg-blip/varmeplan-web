@@ -1,0 +1,80 @@
+@@@ FINN
+const _OFF_GRENSE_DAGER = 14;
+const _OFF_VARSEL_DAGER = 10;
+@@@ SETT
+const _OFF_GRENSE_DAGER = 30;   // 275: 30 dager (før 14)
+const _OFF_VARSEL_DAGER = 25;   // 275: varsel fra dag 25 (før dag 10)
+@@@ SLUTT
+@@@ FINN
+//   · 14 DAGER (`_offGrense`): varsel fra dag 10. I 265
+@@@ SETT
+//   · 30 DAGER (`_offGrense`; 14 fram til 275): varsel fra dag 25. I 265
+@@@ SLUTT
+@@@ FINN
+// 269: klokka 14-dagersgrensen og
+@@@ SETT
+// 269: klokka 30-dagersgrensen og
+@@@ SLUTT
+@@@ FINN
+// Ren: 14-dagersgrensen (beslutning 3).
+@@@ SETT
+// Ren: 30-dagersgrensen (beslutning 3; 14 dager fram til 275).
+@@@ SLUTT
+@@@ FINN
+har vært på nett — 14-dagersgrensen regnes herfra
+@@@ SETT
+har vært på nett — 30-dagersgrensen regnes herfra
+@@@ SLUTT
+@@@ FINN
+`_offKanRedigere` sier ja og 14-dagersgrensen ikke er passert
+@@@ SETT
+`_offKanRedigere` sier ja og 30-dagersgrensen ikke er passert
+@@@ SLUTT
+@@@ FINN
+(SQL fra 263 er kjørt), og 14-dagersgrensen er ikke passert.
+@@@ SETT
+(SQL fra 263 er kjørt), og 30-dagersgrensen er ikke passert.
+@@@ SLUTT
+@@@ FINN
+//   · 14 DAGER: grensen regnes fra `sisteKontakt`
+@@@ SETT
+//   · 30 DAGER (275; før 14): grensen regnes fra `sisteKontakt`
+@@@ SLUTT
+@@@ FINN
+// ── 14 dager: «… til maskinen har vært på nett»
+@@@ SETT
+// ── 30 dager: «… til maskinen har vært på nett»
+@@@ SLUTT
+@@@ FINN
+   // 265 · 266: 14 dager
+@@@ SETT
+   // 265 · 266 · 275: 30 dager
+@@@ SLUTT
+@@@ FINN
+    lagreId: row.data_save_id || null,
+    bytes,
+  };
+}
+@@@ SETT
+    lagreId: row.data_save_id || null,
+    bytes,
+    // 275: hentet fordi «alle (aktive) prosjekter» tas med — ikke valgt ut av brukeren. Følger kopien
+    // gjennom oppfriskinger; bare «Ta med offline» (`_offTaMed`) fjerner det.
+    ...((forrige && forrige.auto === true) ? { auto: true } : {}),
+  };
+}
+@@@ SLUTT
+@@@ FINN
+    avvist: k.avvist || null,                       // serveren tok ikke imot (tilgang, format)
+  });
+@@@ SETT
+    avvist: k.avvist || null,                       // serveren tok ikke imot (tilgang, format)
+    // 275: det hentingen av «alle (aktive)» trenger for å vite hva som er endret, uten å lese `data`.
+    auto: k.auto === true,
+    utenfor: k.utenfor || null,
+    baseRev: (typeof k.baseRev === "number") ? k.baseRev : null,
+    orgId: k.orgId || null,
+    sav: (k.data && k.data.project && k.data.project.savedAt) || null,
+    oppdatert: (k.rad && k.rad.updated_at) || null,
+  });
+@@@ SLUTT

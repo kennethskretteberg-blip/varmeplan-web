@@ -1,0 +1,95 @@
+@@@ FINN
+  if (_offUtenNett || !_offFlagg() || !_offStotte() || !_currentUser) return;
+  try {
+    // 269: brukerbytte
+@@@ SETT
+  if (_offUtenNett || !_offStotte() || !_currentUser) return;
+  // 275: brukeren har valgt «alle (aktive) prosjekter» på denne maskinen, men bryteren er av (logget ut
+  // og inn igjen): slå den på igjen. Uten valget og uten bryteren: ingenting, som før.
+  if (!_offFlagg()) { if (!_offValgPaa() || !(await _offAlleMaskinPaa())) return; }
+  try {
+    // 269: brukerbytte
+@@@ SLUTT
+@@@ FINN
+    if (!_offTattMed.size) { await _offSlaaAvHvisTomt(); return; }
+    _offVarigLagring();   // 270: ventes ikke på
+@@@ SETT
+    if (!_offTattMed.size && !_offValgPaa()) { await _offSlaaAvHvisTomt(); return; }
+    _offVarigLagring();   // 270: ventes ikke på
+@@@ SLUTT
+@@@ FINN
+_renderProjectList(); } catch (e) {} }
+  } catch (e) { console.warn('[265] etter oppstart:', e && e.message); }
+@@@ SETT
+_renderProjectList(); } catch (e) {} }
+    // 275: «alle (aktive) prosjekter» hentes og holdes oppdatert i bakgrunnen. Ventes ikke på.
+    _offAlleStart();
+  } catch (e) { console.warn('[265] etter oppstart:', e && e.message); }
+@@@ SLUTT
+@@@ FINN
+  if (!_offFlagg() || !_currentUser) return;
+  const uid = _currentUser.id;
+  const fjernet = [];
+@@@ SETT
+  if (!_offFlagg() || !_currentUser) return;
+  const uid = _currentUser.id;
+  _offAlleStopp();   // 275: hentingen i bakgrunnen stopper før kopiene ryddes
+  const fjernet = [];
+@@@ SLUTT
+@@@ FINN
+{ if (await _offSlettHvisSynket(k.id)) fjernet.push(k.id); }
+@@@ SETT
+{ if (await _offSlettHvisSynket(k.id) && k.auto !== true) fjernet.push(k.id); }
+@@@ SLUTT
+@@@ FINN
+  _offTattMed = new Map();
+  try { await _offSlaaAvHvisTomt(); } catch (e) {}
+}
+@@@ SETT
+  _offTattMed = new Map();
+  try { await _offSlaaAvHvisTomt(true); } catch (e) {}
+}
+@@@ SLUTT
+@@@ FINN
+  const mk = _omMaskin(_offTattMed.size > 0);
+@@@ SETT
+  // 275: merket gjelder bare prosjektene brukeren har valgt ut selv — aldri dem som er hentet fordi
+  // «alle (aktive) prosjekter» tas med (ellers sto navnet på hvert eneste prosjekt hos kollegene).
+  const valgt = id => { const m = _offTattMed.get(id); return !!m && !m.auto; };
+  const valgte = [..._offTattMed.keys()].filter(valgt);
+  const mk = _omMaskin(valgte.length > 0);
+@@@ SLUTT
+@@@ FINN
+    const bort = [...paaServer].filter(id => !_offTattMed.has(id));
+    const mangler = [..._offTattMed.keys()].filter(id => !paaServer.has(id) && !_offErNytt(id));
+@@@ SETT
+    const bort = [...paaServer].filter(id => !valgt(id));
+    const mangler = valgte.filter(id => !paaServer.has(id) && !_offErNytt(id));
+@@@ SLUTT
+@@@ FINN
+    const staar = [...paaServer].filter(id => _offTattMed.has(id));
+@@@ SETT
+    const staar = [...paaServer].filter(valgt);
+@@@ SLUTT
+@@@ FINN
+${_offFlagg() ? `<div class="uam-item" data-uam="offline"
+@@@ SETT
+${_offMenyVises() ? `<div class="uam-item" data-uam="offline"
+@@@ SLUTT
+@@@ FINN
+  if (_offFlagg()) _offEtterOppstart();   // 265: identitet og katalog følger aktiv bedrift
+@@@ SETT
+  if (_offFlagg() || _offValgPaa()) _offEtterOppstart();   // 265: identitet og katalog følger aktiv bedrift · 275: valget
+@@@ SLUTT
+@@@ FINN
+  if (_offFlagg()) _offEtterOppstart();
+}
+@@@ SETT
+  if (_offFlagg() || _offValgPaa()) _offEtterOppstart();   // 275: også når «alle (aktive)» er valgt og bryteren er av etter utlogging
+}
+@@@ SLUTT
+@@@ FINN
+      order() { return api; }, limit() { return api; },
+@@@ SETT
+      order() { return api; }, limit() { return api; }, range() { return api; },   // 275: _selectAll (under 1000 rader = én side)
+@@@ SLUTT

@@ -1,0 +1,11 @@
+@@@ FINN
+## 271 — Ny logo (Standard 01) (09.12.2026
+@@@ SETT
+## 275 — Ta med alle (aktive) prosjekter, og 30 dager (10.12.2026, `main`, commit `HASH`, ikke pushet, ingen SQL)
+
+Beslutning fra Kenneth 10.12.2026. **Før:** bare prosjekter brukeren hadde trykket «Ta med offline» på, lå på maskinen, og grensen for å arbeide uten å ha vært på nett var 14 dager. **Nå:** øverst i panelet «På denne maskinen» står tre valg – «Bare valgte prosjekter» (standard, som før), «Alle aktive prosjekter» og «Alle prosjekter» (også arkiverte, aldri papirkurven). Anslaget («247 prosjekter, ca. 84 MB») vises før noe hentes. Valget lagres per bruker på maskinen (`vp_offline_valg`); ingen får det slått på av seg selv. Hentingen går i bakgrunnen, ett prosjekt om gangen, med «Henter 120 av 247 …» i panelet, og fortsetter der den slapp etter avbrudd. Ved oppstart med nett og hvert 15. minutt hentes bare prosjekter med ny `data_rev`. Prosjekter som er slettet, arkivert (ved «alle aktive») eller ikke tilgjengelige lenger, fjernes fra maskinen – **aldri de med usendte endringer**; de står igjen med forklaring i panelet. Kopier hentet på grunn av valget er merket `auto: true` og får **ikke** rad i `project_offline_marks`. Bare egen bedrift, ikke kundebrukere. Under 200 MB ledig stopper hentingen med melding. Tilbake til «Bare valgte» fjerner det som ikke er valgt ut. **Tidsgrensen er 30 dager, varsel fra dag 25.** Menyvalget «På denne maskinen» vises nå for alle som kan bruke offline. Konfliktregelen, låsen og synken er urørt. **Målt mot den ekte databasen (bare lesing):** 247 aktive prosjekter hentet på 59 s, 91 MB i nettleseren, tregeste svar i appen imens 70 ms, ny runde uten endringer 0,5 s; uten nett åpnet et prosjekt som ikke var valgt ut, og kunne endres (ende-til-ende 19/19). **Tester:** ny `_offlineAllRegressionTest275` 62/62 (mutasjonsprøven fanger 22 av 22); testene for 14 dager i 265, 266, 268, 269 og 270 er endret med vilje (lista står i `docs/275/RAPPORT.md`); hele suiten uten innlogging: 124 tester, 8 røde – de samme 8 som før (prosjektlås E, kundeforslag L/138, fem kart-tester som kaster uten karttjenesten, tak 216 D/I). Ingen nye. Valgene jeg tok, står i `docs/275/SPØRSMÅL.md`. **Ikke prøvd i installert app eller på Windows.**
+
+---
+
+## 271 — Ny logo (Standard 01) (09.12.2026
+@@@ SLUTT

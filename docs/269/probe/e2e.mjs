@@ -10,7 +10,7 @@
 //       utlogging ville logget ut alle økter for prøvebrukeren. INGENTING skrives til den ekte
 //       databasen: skriptet ser på alle forespørsler og blir rødt hvis én skriving går dit.
 // TILPASSET: «usendt siden» og «siste kontakt» settes tilbake i tid i lageret (ellers måtte prøven
-//       vente 30 timer og 15 dager).
+//       vente 30 timer og 31 dager). 275: grensen er 30 dager (før 14), så dagene er 26 og 31 (før 11 og 15).
 import { openPage, sov } from '../../198/probe/cdp.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -115,7 +115,8 @@ try {
       css: !!document.getElementById('krev-nett-css'), maskin: localStorage.getItem('vp_offline_maskin') }; })()`);
   const a0k = await knapper();
   ut.steg.A_foer = { ...a0, graa: a0k.graa };
-  sjekk('A1 uten «Ta med offline»: ikke noe lager, ikke noe menyvalg, ingen funksjon pakket inn, ingen grå knapper', a0.flagg === null && a0.lager === false && a0.meny === false && a0.pakket === 0 && a0.css === false && a0k.graa === 0, ut.steg.A_foer);
+  // 275 (endret med vilje): menyvalget «På denne maskinen» vises nå for alle som kan bruke offline (veien til valget «alle aktive»).
+  sjekk('A1 uten «Ta med offline»: ikke noe lager, ingen funksjon pakket inn, ingen grå knapper (menyvalget finnes fra 275)', a0.flagg === null && a0.lager === false && a0.meny === true && a0.pakket === 0 && a0.css === false && a0k.graa === 0, ut.steg.A_foer);
   const a = await p.eval(`(async () => { ${liksom};
     const ids = [];
     for (const navn of ['E2E 269 Fjellveien 12', 'E2E 269 Storgata 4', 'E2E 269 Hytta']) { const id = crypto.randomUUID(); ids.push(id);
@@ -208,16 +209,16 @@ try {
   const c1 = await tilstand();
   sjekk('B15 × avbryter: fortsatt inne, og begge kopiene ligger der', c1.bruker === true && c1.tattMed === 2, { bruker: c1.bruker, tattMed: c1.tattMed });
 
-  // ── C · tidsgrensen: dag 11 og dag 15 ───────────────────────────────────────────────────────────
+  // ── C · tidsgrensen: dag 26 og dag 31 (275: 30 dager) ───────────────────────────────────────────────────────────
   console.log('C · tidsgrensen');
-  await kontakt(11);
+  await kontakt(26);
   await gaa(BASE + '/', 5000);
   const d11 = await tilstand();
   await p.eval(`_openCloudProject(${J(P1)})`); await sov(1500);
   const d11p = await tilstand();
   ut.steg.C_dag11 = { linjer: d11.linjer, ro: d11p.ro, kanNytt: d11p.kanNytt };
-  sjekk('C1 dag 11 uten nett: varselet i linja («innen 3 dager»), og prosjektet kan fortsatt endres', d11.linjer.some(l => /uten nett i 11 dager\. Koble den til nettet innen 3 dager\./.test(l.tekst)) && d11p.ro === false && d11p.kanNytt === true, ut.steg.C_dag11);
-  await kontakt(15);
+  sjekk('C1 dag 26 uten nett: varselet i linja («innen 4 dager»), og prosjektet kan fortsatt endres', d11.linjer.some(l => /uten nett i 26 dager\. Koble den til nettet innen 4 dager\./.test(l.tekst)) && d11p.ro === false && d11p.kanNytt === true, ut.steg.C_dag11);
+  await kontakt(31);
   await gaa(BASE + '/', 5000);
   const d15 = await tilstand();
   await skjerm('uten-nett-dag-15-lista.png');
@@ -225,7 +226,7 @@ try {
   const d15p = await tilstand(), d15k = await kopi(P1), d15k2 = await kopi(P2);
   const d15b = await p.eval(`(() => { const b = document.getElementById('lock-banner'); return b && b.offsetHeight > 0 ? b.textContent.replace(/\\s+/g, ' ').trim() : _roReasonText(); })()`);
   ut.steg.C_dag15 = { linjer: d15.linjer, ro: d15p.ro, grunn: d15p.grunn, kanNytt: d15p.kanNytt, banner: d15b, p1: d15k, p2: d15k2 };
-  sjekk('C2 dag 15 uten nett: prosjektet åpnes skrivebeskyttet, og nye prosjekter kan ikke lages', d15p.ro === true && d15p.grunn === 'utenNett:utlopt' && d15p.kanNytt === false && d15.linjer.some(l => /mer enn 14 dager/.test(l.tekst)) && /mer enn 14 dager/.test(d15b), ut.steg.C_dag15);
+  sjekk('C2 dag 31 uten nett: prosjektet åpnes skrivebeskyttet, og nye prosjekter kan ikke lages', d15p.ro === true && d15p.grunn === 'utenNett:utlopt' && d15p.kanNytt === false && d15.linjer.some(l => /mer enn 30 dager/.test(l.tekst)) && /mer enn 30 dager/.test(d15b), ut.steg.C_dag15);
   sjekk('C3 … og det usendte arbeidet ligger urørt (begge kopiene, med rommene)', d15k && d15k.usynket === true && d15k.rom === 1 && d15k2 && d15k2.usynket === true && d15k2.rom === 1, { d15k, d15k2 });
   await skjerm('uten-nett-dag-15-prosjekt.png');
   await p.eval(`_quitToProjectList()`); await sov(600);
@@ -240,7 +241,7 @@ try {
   const e1 = await rad(P1), e2 = await rad(P2);
   const e3 = await p.eval(`(async () => { const i = await _offDb.get('identitet', _currentUser.id); return { dager: Math.round((Date.now() - i.sisteKontakt) / 86400000), grense: _offGrense(i.sisteKontakt) }; })()`);
   ut.steg.D = { ms: dMs, foer: e0, p1: e1, p2: e2, kontakt: e3 };
-  sjekk('D1 nettet tilbake: begge endringene sendes av seg selv (' + dMs + ' ms), også etter 15 dager', dMs >= 0 && e0.rom === 0 && e1.rom === 1 && e1.rev === 4 && e2.rom === 1 && e2.rev === 4, ut.steg.D);
+  sjekk('D1 nettet tilbake: begge endringene sendes av seg selv (' + dMs + ' ms), også etter 31 dager', dMs >= 0 && e0.rom === 0 && e1.rom === 1 && e1.rev === 4 && e2.rom === 1 && e2.rev === 4, ut.steg.D);
   sjekk('D2 … og maskinen har «vært på nett»: grensen regnes fra nå', e3.dager === 0 && e3.grense.utlopt === false && e3.grense.varsel === false, e3);
   // vanlig oppstart med nett
   await gaa(BASE + '/', 8000);

@@ -1,0 +1,69 @@
+@@@ FINN
+async function _offSlaaAvHvisTomt() {
+  let alle = [];
+@@@ SETT
+async function _offSlaaAvHvisTomt(tving) {
+  // 275: har brukeren valgt «alle (aktive) prosjekter», står offline på selv om ingenting er hentet ennå.
+  // `tving` = utlogging (da er det ingen bruker igjen på maskinen som har valgt noe).
+  if (!tving && _offValg() !== 'valgte') return false;
+  let alle = [];
+@@@ SLUTT
+@@@ FINN
+    kopi = await _offDb.endre('prosjekter', id, forrige => (forrige && forrige.usynket === true) ? undefined : _offKopiFraRad(row, forrige));
+@@@ SETT
+    // 275: lå prosjektet her fordi «alle (aktive)» tas med, blir det nå et prosjekt brukeren har valgt ut.
+    kopi = await _offDb.endre('prosjekter', id, forrige => {
+      if (forrige && forrige.usynket === true) return undefined;
+      const auto = !!(forrige && forrige.auto === true);
+      const ny = _offKopiFraRad(row, auto ? Object.assign({}, forrige, { tattMed: null, tattMedAv: null }) : forrige);
+      delete ny.auto;
+      return ny;
+    });
+@@@ SLUTT
+@@@ FINN
+  const navn = (kopi && kopi.rad && kopi.rad.name) || 'prosjektet';
+  if (!utenSporsmaal) {
+@@@ SETT
+  const navn = (kopi && kopi.rad && kopi.rad.name) || 'prosjektet';
+  // 275: tas «alle (aktive) prosjekter» med, slettes ikke kopien — den er bare ikke valgt ut lenger
+  // (merket «Tatt med offline av …» fjernes). Hentingen rydder den bort hvis den ikke hører med.
+  if (kopi && kopi.auto !== true && _offValg() !== 'valgte') {
+    let ny = null; try { ny = await _offDb.endre('prosjekter', id, k => (!k || k.usynket === true) ? undefined : Object.assign(k, { auto: true })); } catch (e) {}
+    if (!ny) { _showToast('Prosjektet har endringer som ikke er sendt. Det kan ikke fjernes ennå.', 'warn'); return false; }
+    _offMerk(ny); _omFjern(id);
+    _showToast('«' + navn + '» er ikke valgt ut lenger. Det ligger fortsatt på maskinen så lenge ' + _offValgNavn(_offValg()).toLowerCase() + ' tas med.', 'info');
+    try { _renderProjectList(); } catch (e) {}
+    _offAlleSnart(2000);
+    return true;
+  }
+  if (!utenSporsmaal) {
+@@@ SLUTT
+@@@ FINN
+  const m = p && _offTattMed.get(p.id);
+  if (!m) return '';
+  const d = ms =>
+@@@ SETT
+  const m = p && _offTattMed.get(p.id);
+  if (!m) return '';
+  // 275: hentet fordi alle (aktive) tas med, og ingenting å melde → ikke noe merke på hver eneste rad.
+  if (m.auto && !m.usynket && !m.konflikt && !(m.synketKl && Date.now() - m.synketKl < 86400000)) return '';
+  const d = ms =>
+@@@ SLUTT
+@@@ FINN
+  const har = p && _offTattMed.has(p.id);
+  if (!har && (_offUtenNett
+@@@ SETT
+  const m0 = p && _offTattMed.get(p.id);
+  const har = !!m0 && !m0.auto;   // 275: en kopi som bare er hentet automatisk, kan fortsatt velges ut
+  if (!har && (_offUtenNett
+@@@ SLUTT
+@@@ FINN
+  if (!_db || !_currentUser || _offUtenNett || !_offTattMed.size) return { hentet: 0, fjernet: 0 };
+  const ids = [..._offTattMed.keys()];
+@@@ SETT
+  if (!_db || !_currentUser || _offUtenNett || !_offTattMed.size) return { hentet: 0, fjernet: 0 };
+  // 275: bare prosjektene brukeren har valgt ut. De som er hentet fordi alle (aktive) tas med, holdes
+  // ved like av `_offAlleRunde` (én spørring for hele bedriften, ikke en id-liste med flere hundre id-er).
+  const ids = [..._offTattMed.entries()].filter(([, m]) => !m.auto).map(([id]) => id);
+  if (!ids.length) return { hentet: 0, fjernet: 0 };
+@@@ SLUTT

@@ -1,0 +1,268 @@
+{
+ "port": 4276,
+ "start": "2026-12-10T12:03:04.433Z",
+ "steg": {
+  "A": {
+   "bruker": true,
+   "kan": true,
+   "flagg": null,
+   "valg": "valgte",
+   "lager": false,
+   "cacher": 0,
+   "meny": true,
+   "timer": false
+  },
+  "B_anslag": {
+   "ms": 806,
+   "tekst": "Alle aktive prosjekter i bedriften lagres på denne maskinen og holdes oppdatert når du har nett. 247 prosjekter, ca. 60,3 MB.Slå påAvbryt",
+   "anslag": {
+    "valg": "aktive",
+    "antall": 247,
+    "hentes": 247,
+    "fjernes": 0,
+    "staar": 0,
+    "valgte": 0,
+    "bytes": 63232000,
+    "nyeBytes": 63232000,
+    "ledig": 10737418240,
+    "lite": false
+   }
+  },
+  "B_midt": {
+   "tekst": "Henter 12 av 247 …",
+   "a": {
+    "gaar": true,
+    "ferdig": 12,
+    "totalt": 247,
+    "stoppet": null,
+    "sist": null,
+    "ledig": null,
+    "valg": "aktive"
+   },
+   "ms": 7600
+  },
+  "B_slutt": {
+   "a": {
+    "gaar": false,
+    "ferdig": 247,
+    "totalt": 247,
+    "stoppet": null,
+    "sist": 1796904265263,
+    "ledig": null,
+    "valg": "aktive"
+   },
+   "valg": "aktive",
+   "tekst": "Henter 247 av 247 …"
+  },
+  "B_hentet": {
+   "ms": 59358,
+   "n": 247,
+   "auto": 247,
+   "usynket": 0,
+   "bytes": 91909935,
+   "median": 9254,
+   "storst": 6879555,
+   "lesMs": 85,
+   "medRev": 247,
+   "arkivert": 0,
+   "slettet": 0,
+   "andreOrg": 0,
+   "maskin": null,
+   "flagg": "1",
+   "valg": "aktive",
+   "alle": {
+    "gaar": false,
+    "ferdig": 247,
+    "totalt": 247,
+    "stoppet": null,
+    "sist": 1796904265263,
+    "ledig": null,
+    "valg": "aktive"
+   },
+   "plassFoer": {
+    "bruk": 18067,
+    "kvote": 10737436307,
+    "varig": false
+   },
+   "plassEtter": {
+    "bruk": 90952723,
+    "kvote": 10828370963,
+    "varig": false
+   },
+   "maksVentMs": 70,
+   "prover": [
+    "Henter 1 av 247 …",
+    "Henter 2 av 247 …",
+    "Henter 3 av 247 …",
+    "Henter 4 av 247 …",
+    "Henter 5 av 247 …",
+    "Henter 9 av 247 …"
+   ],
+   "lest": 514
+  },
+  "B_nyRunde": {
+   "r": {
+    "hentet": 0,
+    "fjernet": 0,
+    "staar": 0,
+    "feilet": 0,
+    "totalt": 247
+   },
+   "ms": 466,
+   "foresporsler": 2
+  },
+  "C": {
+   "ms": 147,
+   "alle": {
+    "gaar": false,
+    "ferdig": 247,
+    "totalt": 247,
+    "stoppet": null,
+    "sist": 1796904267829,
+    "ledig": null,
+    "valg": "aktive"
+   },
+   "tattMed": 247,
+   "merker": 0,
+   "rader": 212,
+   "foresporsler": 6
+  },
+  "D_start": {
+   "ms": 2210,
+   "ventet": 1,
+   "tilstand": {
+    "utenNett": true,
+    "bruker": true,
+    "id": null,
+    "tattMed": 247,
+    "auto": 247,
+    "flagg": "1",
+    "valg": "aktive",
+    "maskin": null,
+    "skjerm": [
+     "project-list-screen"
+    ],
+    "rader": 212,
+    "merker": 0,
+    "linjer": [
+     "Uten nett. Du ser prosjektene som er tatt med på denne maskinen."
+    ],
+    "ro": false,
+    "grunn": null,
+    "alle": {
+     "gaar": false,
+     "ferdig": 0,
+     "totalt": 0,
+     "stoppet": null,
+     "sist": null,
+     "ledig": null,
+     "valg": null
+    }
+   },
+   "feil": []
+  },
+  "D_aapnet": {
+   "id": "002f805f-7fa4-464a-a29c-8230b62dc443",
+   "auto": true,
+   "rom": 12,
+   "romKopi": 12,
+   "navn": true,
+   "ro": false,
+   "grunn": null,
+   "medRev": true,
+   "app": true
+  },
+  "E": {
+   "spor": "247 prosjekter fjernes fra denne maskinen. De du har valgt ut med «Ta med offline», blir liggende.ByttAvbryt",
+   "ms": 2409,
+   "ventet": 400,
+   "e1": {
+    "valg": "valgte",
+    "flagg": null,
+    "n": 0,
+    "cacher": 0,
+    "lsValg": null
+   }
+  }
+ },
+ "sjekker": [
+  {
+   "navn": "A1 før valget: «Bare valgte», ikke noe lager, ingen cache, ingen henting i gang — menyvalget finnes",
+   "ok": true
+  },
+  {
+   "navn": "A2 panelet åpnes med de tre valgene, «Bare valgte» er valgt, og lageret er fortsatt ikke opprettet",
+   "ok": true
+  },
+  {
+   "navn": "B1 anslaget vises før noe hentes",
+   "ok": true
+  },
+  {
+   "navn": "B2 hentingen blir ferdig: alle prosjektene ligger på maskinen",
+   "ok": true
+  },
+  {
+   "navn": "B3 alle er hentet automatisk: ingen arkiverte, ingen fra papirkurven, ingen fra andre bedrifter",
+   "ok": true
+  },
+  {
+   "navn": "B4 ingen merker settes: ingen maskin-id, og ingen skriving til serveren",
+   "ok": true
+  },
+  {
+   "navn": "B5 fremdriften vises i panelet («Henter N av M …»), og appen svarer underveis",
+   "ok": true
+  },
+  {
+   "navn": "B6 panelet etterpå: prosjektene ligger på denne maskinen, og brukt plass vises",
+   "ok": true
+  },
+  {
+   "navn": "B7 en ny runde uten endringer henter ingen prosjekter (bare radlista)",
+   "ok": true
+  },
+  {
+   "navn": "C1 ved ny oppstart med nett sjekkes det på nytt uten at prosjektene hentes om igjen",
+   "ok": true
+  },
+  {
+   "navn": "C2 prosjektlista har ikke merket «På denne maskinen» på hver rad",
+   "ok": true
+  },
+  {
+   "navn": "D1 appen starter uten nett, og alle prosjektene som ble hentet, er der",
+   "ok": true
+  },
+  {
+   "navn": "D2 et prosjekt som IKKE var valgt ut, åpnes uten nett med innholdet fra kopien",
+   "ok": true
+  },
+  {
+   "navn": "D3 uten nett viser panelet valget, men det kan ikke endres («Krever internett …»)",
+   "ok": true
+  },
+  {
+   "navn": "D4 ingenting er endret uten nett (prøven skal aldri ha noe å sende til den ekte databasen)",
+   "ok": true
+  },
+  {
+   "navn": "E1 bekreftelsen sier hvor mange som fjernes",
+   "ok": true
+  },
+  {
+   "navn": "E2 «Bytt»: kopiene fjernes, og uten noe valgt ut slås offline av igjen",
+   "ok": true
+  },
+  {
+   "navn": "F1 ingen skriving til prosjekttabellene i hele prøven",
+   "ok": true
+  },
+  {
+   "navn": "F2 ingen JS-feil",
+   "ok": true
+  }
+ ],
+ "ok": true,
+ "slutt": "2026-12-10T12:04:53.644Z"
+}

@@ -1,0 +1,40 @@
+@@@ FINN
+  if (!d.rader.length && d.valg && d.valg !== 'valgte') {
+    b.push('<p data-op="tom" style="margin:0 0 10px;color:var(--text,#e2e8f0)">Ingen prosjekter er hentet til denne maskinen ennå.</p>');
+  } else if
+@@@ SETT
+  if (!d.rader.length && d.valg && d.valg !== 'valgte') {
+    // Mens hentingen går, sier linja «Henter N av M …» det som er å si.
+    if (!(d.alle && d.alle.gaar)) b.push('<p data-op="tom" style="margin:0 0 10px;color:var(--text,#e2e8f0)">Ingen prosjekter er hentet til denne maskinen ennå.</p>');
+  } else if
+@@@ SLUTT
+@@@ FINN
+const _OFF_ALLE_SNITT = 250 * 1024;          // anslag per prosjekt som ikke er hentet (målt i 262: 107 MB / 438)
+@@@ SETT
+const _OFF_ALLE_SNITT = 350 * 1024;          // anslag per prosjekt som ikke er hentet (målt i 275: 91,9 MB / 247 aktive = 372 kB; i 262: 244 kB)
+@@@ SLUTT
+@@@ FINN
+// ═══ 269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 14 DAGER, UTLOGGING OG BRUKERBYTTE ═══
+@@@ SETT
+// ═══ 269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 30 DAGER, UTLOGGING OG BRUKERBYTTE ═══
+@@@ SLUTT
+@@@ FINN
+tabellen i PLAN 4.8 med nettet av, 14-dagersgrensen med
+@@@ SETT
+tabellen i PLAN 4.8 med nettet av, 30-dagersgrensen med
+@@@ SLUTT
+@@@ FINN
+    check('A4: «Alle aktive prosjekter»: anslaget vises FØR noe hentes (6 prosjekter, ca. 1,5 MB)',
+@@@ SETT
+    check('A4: «Alle aktive prosjekter»: anslaget vises FØR noe hentes (6 prosjekter, ca. 2,1 MB)',
+@@@ SLUTT
+@@@ FINN
+holdes oppdatert når du har nett\. 6 prosjekter, ca\. 1,5 MB\./.test(ren(a4h))
+@@@ SETT
+holdes oppdatert når du har nett\. 6 prosjekter, ca\. 2,1 MB\./.test(ren(a4h))
+@@@ SLUTT
+@@@ FINN
+Papirkurven tas ikke med\. 8 prosjekter, ca\. 2,0 MB\./.test(_offValgSporTekst(a7))
+@@@ SETT
+Papirkurven tas ikke med\. 8 prosjekter, ca\. 2,7 MB\./.test(_offValgSporTekst(a7))
+@@@ SLUTT

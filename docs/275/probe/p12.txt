@@ -1,0 +1,11 @@
+@@@ FINN
+s => s.replace('const likt = kjent ?', 'const likt = false && kjent ?')],
+@@@ SETT
+s => s.replace('if (!likt) { p.hent.push(r.id); continue; }', 'p.hent.push(r.id); continue;')],
+@@@ SLUTT
+@@@ FINN
+  ['kundebrukere kan slå det på', '_offValgSett', s => s.replace('if (_offUtenNett || !_offStotte() || !_offBrukerKan()) return false;', '')],
+@@@ SETT
+  // Kundebrukere er sperret tre steder (_offValgSett, _offAlleMaskinPaa, _offAlleInni); å ta bort bare den første merkes ikke.
+  ['hentingen går for kundebrukere', '_offAlleInni', s => s.replace('if (!_offBrukerKan()) return { hoppet: true };', '')],
+@@@ SLUTT

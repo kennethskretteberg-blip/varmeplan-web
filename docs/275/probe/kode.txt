@@ -1,0 +1,408 @@
+
+// ═══ 275 · TA MED ALLE (AKTIVE) PROSJEKTER, OG 30 DAGER ═══════════════════════════════════
+// Rapport: docs/275/RAPPORT.md. Ingen SQL. Bygger på 265–269; konfliktregelen, låsen og synken er urørt.
+//
+//   · VALGET (panelet «På denne maskinen»): «Bare valgte prosjekter» (standard, som før), «Alle aktive
+//     prosjekter» (egen bedrift, ikke arkivert, ikke papirkurven) eller «Alle prosjekter» (også
+//     arkiverte, ikke papirkurven). Lagres per bruker på denne maskinen: `localStorage[_OFF_VALG_NOKKEL]`
+//     = { <bruker-id>: 'aktive' | 'alle' }. Ingen ny standard for noen — hver bruker slår det på selv.
+//   · KOPIENE som hentes på grunn av valget, er merket `auto: true`. De får ALDRI raden i
+//     `project_offline_marks` («Tatt med offline av …»); den er bare for prosjekter brukeren har valgt
+//     ut selv (`_omAvstem`, `_offTaMed`). Alt annet er likt: en usendt kopi røres aldri.
+//   · HENTINGEN (`_offAlleRunde`): én spørring gir radene i bedriften (uten `data`), og `data_rev`
+//     sier hva som er nytt eller endret. Ett prosjekt hentes om gangen. Avbrytes den (lukket app, nett
+//     borte), regner neste runde ut hva som mangler og fortsetter. Kjøres ved oppstart med nett, hvert
+//     15. minutt, og når valget endres. Én fane om gangen (Web Locks `varmeplan-offline-alle`).
+//   · UT AV OMFANGET (slettet, papirkurv, arkivert ved «alle aktive», ikke lenger tilgjengelig, eller
+//     valget er byttet tilbake): kopien fjernes — men ALDRI en usendt. Den blir liggende, merket
+//     `utenfor`, og panelet sier fra. En tom liste fra serveren fjerner ingenting.
+//   · PLASS: er det mindre enn `_OFF_ALLE_MIN_LEDIG` ledig, stopper hentingen med melding i panelet.
+//   · Bare egen bedrift (den aktive), aldri delte prosjekter, aldri kundebedrifter — samme regel som
+//     «Ta med offline» (`_offKanTaMed`), og RLS er som før eneste grense.
+//
+// ⚠ Uten valget gjør ingenting her noe: `_offValg()` leser én nøkkel i localStorage, og timeren
+// startes bare fra `_offEtterOppstart` (som bare kjører med bryteren eller valget på).
+const _OFF_VALG_NOKKEL = 'vp_offline_valg';
+const _OFF_VALG = ['valgte', 'aktive', 'alle'];
+const _OFF_ALLE_HVERT_MS = 15 * 60000;
+const _OFF_ALLE_MIN_LEDIG = 200 * 1048576;   // hentingen stopper når mindre enn dette er ledig
+const _OFF_ALLE_SNITT = 250 * 1024;          // anslag per prosjekt som ikke er hentet (målt i 262: 107 MB / 438)
+const _offAlleNy = () => ({ gaar: false, ferdig: 0, totalt: 0, stoppet: null, sist: null, ledig: null, valg: null });
+let _offAlle = _offAlleNy();   // det panelet viser om hentingen
+let _offAlleP = null, _offAlleIgjen = false, _offAlleTimer = null, _offAlleSnartT = null, _offAlleGen = 0;
+let _offValgSpurt = null;      // valget som venter på «Slå på» / «Bytt» i panelet (anslaget)
+
+function _offValgLes() { try { const j = JSON.parse(localStorage.getItem(_OFF_VALG_NOKKEL) || 'null'); return (j && typeof j === 'object') ? j : {}; } catch (e) { return {}; } }
+function _offValg() {
+  const uid = _currentUser && _currentUser.id;
+  if (!uid) return 'valgte';
+  const v = _offValgLes()[uid];
+  return (v === 'aktive' || v === 'alle') ? v : 'valgte';
+}
+function _offValgPaa() { return _offValg() !== 'valgte'; }
+function _offValgLagre(valg) {
+  const uid = _currentUser && _currentUser.id;
+  if (!uid) return false;
+  try {
+    const j = _offValgLes();
+    if (valg === 'aktive' || valg === 'alle') j[uid] = valg; else delete j[uid];
+    if (Object.keys(j).length) localStorage.setItem(_OFF_VALG_NOKKEL, JSON.stringify(j)); else localStorage.removeItem(_OFF_VALG_NOKKEL);
+    return true;
+  } catch (e) { return false; }
+}
+function _offValgNavn(v) { return v === 'aktive' ? 'Alle aktive prosjekter' : v === 'alle' ? 'Alle prosjekter' : 'Bare valgte prosjekter'; }
+// Menyvalget «På denne maskinen»: som før når bryteren står på — og fra 275 også for alle som KAN bruke
+// offline, ellers kommer ingen til valget uten først å ta med ett prosjekt. Panelet åpner ikke lageret uten bryteren.
+function _offMenyVises() { return _offFlagg() || (!_offUtenNett && _offStotte() && _offBrukerKan()); }
+
+// Ledig plass i nettleseren. null = nettleseren kan ikke svare (da stoppes ingenting på forhånd).
+async function _offPlass() {
+  try {
+    if (!navigator.storage || !navigator.storage.estimate) return null;
+    const e = await navigator.storage.estimate();
+    if (!e || !e.quota) return null;
+    return { bruk: e.usage || 0, kvote: e.quota, ledig: Math.max(0, e.quota - (e.usage || 0)) };
+  } catch (e) { return null; }
+}
+
+// ── Omfanget ──────────────────────────────────────────────────────────────────────────────
+function _offAlleStatus(r) { return (r && (r.status || r.pst || (r.data && r.data.project && r.data.project.status))) || ''; }
+// Ren: hører raden med under dette valget? Egen (aktiv) bedrift, ikke delt, ikke papirkurven,
+// og ved «alle aktive» ikke arkivert.
+function _offAlleIOmfang(r, valg) {
+  if (!r || (valg !== 'aktive' && valg !== 'alle') || !_userOrg || !_userOrg.id) return false;
+  if (r.org_id !== _userOrg.id || !_offKanTaMed(r)) return false;
+  if (r.deleted_at) return false;
+  if (valg === 'aktive' && _offAlleStatus(r) === 'archived') return false;
+  return true;
+}
+// Radene i bedriften, uten `data`. null = kunne ikke hentes (da konkluderes ingenting).
+async function _offAlleRader() {
+  const org = _userOrg && _userOrg.id;
+  if (!_db || !org) return null;
+  const felles = 'id, name, description, updated_at, status, deleted_at, sales_status, delivery_status, project_no, org_id, user_id';
+  const hale = ', pst:data->project->status, sav:data->project->savedAt';
+  for (const kol of [felles + ', data_rev' + hale, felles + hale]) {
+    try { return await _selectAll(() => _db.from('romtegner_projects').select(kol).eq('org_id', org).order('updated_at', { ascending: false }).order('id')); }
+    catch (e) { if (!_offKolonneMangler(e)) return null; }
+  }
+  return null;
+}
+// Svarer nettet, og er økta mi? (Uten økt svarer serveren med en TOM liste, ikke med en feil.)
+async function _offAlleOktOk() {
+  if (!_db || !_currentUser || !(await _offHarNett())) return false;
+  try { const s = (await _db.auth.getSession()).data.session; return !!(s && s.user && s.user.id === _currentUser.id); } catch (e) { return false; }
+}
+// Ren: hva må gjøres? Leser bare speilet `_offTattMed` (ikke `data`). `hent` = nye og endrede,
+// `felt` = bare radens felt er endret, `fjern` = synkede kopier som ikke hører med lenger,
+// `staar` = usendte kopier som ikke hører med (de røres ikke).
+function _offAllePlan(rader, valg) {
+  const org = _userOrg && _userOrg.id;
+  const paa = new Map(rader.map(r => [r.id, r]));
+  const inne = rader.filter(r => _offAlleIOmfang(r, valg));
+  const iOmfang = new Set(inne.map(r => r.id));
+  const p = { totalt: inne.length, ferdig: 0, hent: [], felt: [], fjern: [], staar: [] };
+  for (const r of inne) {
+    const m = _offTattMed.get(r.id);
+    if (!m) { p.hent.push(r.id); continue; }
+    if (m.usynket || m.ny) { p.ferdig++; continue; }          // usendt: synken eier den
+    const kjent = typeof r.data_rev === 'number' && typeof m.baseRev === 'number';
+    const likt = kjent ? r.data_rev === m.baseRev : (r.sav != null ? r.sav === m.sav : r.updated_at === m.oppdatert);
+    if (!likt) { p.hent.push(r.id); continue; }
+    p.ferdig++;
+    if (r.updated_at && r.updated_at !== m.oppdatert) p.felt.push(r);
+  }
+  for (const [id, m] of _offTattMed) {
+    if (!m.auto || m.ny || iOmfang.has(id)) continue;
+    if (valg !== 'valgte' && m.orgId && m.orgId !== org) continue;   // en annen av mine bedrifter: røres ikke herfra
+    const r = paa.get(id);
+    const grunn = valg === 'valgte' ? 'valg' : !r ? 'borte' : r.deleted_at ? 'papirkurv' : _offAlleStatus(r) === 'archived' ? 'arkivert' : 'borte';
+    (m.usynket ? p.staar : p.fjern).push({ id, grunn });
+  }
+  return p;
+}
+async function _offAlleMerkUtenfor(id, grunn) {
+  const m = _offTattMed.get(id);
+  if (!m || ((m.utenfor && m.utenfor.grunn) || null) === (grunn || null)) return;
+  try {
+    const ny = await _offDb.endre('prosjekter', id, k => { if (!k) return undefined; if (grunn) k.utenfor = { grunn, tid: _offNaa() }; else delete k.utenfor; return k; });
+    if (ny) _offMerk(ny);
+  } catch (e) {}
+}
+
+// ── Hentingen ─────────────────────────────────────────────────────────────────────────────
+// Én runde om gangen i dette vinduet, og én fane om gangen på maskinen.
+async function _offAlleRunde() {
+  if (_offAlleP) { _offAlleIgjen = true; return _offAlleP; }
+  _offAlleP = (async () => {
+    try {
+      let laas = null; try { laas = navigator.locks && navigator.locks.request ? navigator.locks : null; } catch (e) {}
+      if (!laas) return await _offAlleInni();
+      return await laas.request('varmeplan-offline-alle', { ifAvailable: true }, l => l ? _offAlleInni() : { opptattAvVindu: true });
+    } catch (e) { console.warn('[275] henting av prosjekter til maskinen:', e && e.message); return { feil: true }; }
+  })();
+  try { return await _offAlleP; }
+  finally {
+    _offAlleP = null; _offAlle.gaar = false;
+    try { if (_offPanelAapen()) _offPanelTegn(); } catch (e) {}
+    if (_offAlleIgjen) { _offAlleIgjen = false; _offAlleSnart(1500); }
+  }
+}
+async function _offAlleInni() {
+  if (!_db || !_currentUser || _offUtenNett || !_offFlagg() || !_offStotte()) return { hoppet: true };
+  const uid = _currentUser.id, valg = _offValg(), gen = ++_offAlleGen;
+  const avbrutt = () => gen !== _offAlleGen || !_currentUser || _currentUser.id !== uid || _offValg() !== valg;
+  let rader = [];
+  if (valg === 'valgte') {
+    let harAuto = false; for (const m of _offTattMed.values()) if (m.auto) { harAuto = true; break; }
+    if (!harAuto) return { hoppet: true };
+  } else {
+    if (!_offBrukerKan()) return { hoppet: true };
+    if (!(await _offAlleOktOk())) { _offAlle.stoppet = 'nett'; return { utenNett: true }; }
+    rader = await _offAlleRader();
+    if (!rader) { _offAlle.stoppet = 'nett'; return { feil: true }; }
+    if (avbrutt()) return { avbrutt: true };
+  }
+  const plan = _offAllePlan(rader, valg);
+  const ut = { hentet: 0, fjernet: 0, staar: 0, feilet: 0, totalt: plan.totalt };
+  Object.assign(_offAlle, { gaar: true, totalt: plan.totalt, ferdig: plan.ferdig, stoppet: null, ledig: null, valg });
+  _offAlleMal();
+  // 1. Det som ikke hører med lenger. En tom liste fra serveren fjerner ingenting.
+  const staar = plan.staar.slice();
+  if (valg === 'valgte' || rader.length) {
+    for (const f of plan.fjern) {
+      try { if (await _offSlettHvisSynket(f.id)) { _offTattMed.delete(f.id); ut.fjernet++; } else staar.push(f); } catch (e) {}
+    }
+    for (const f of staar) await _offAlleMerkUtenfor(f.id, f.grunn);
+    for (const [id, m] of [..._offTattMed]) if (m.utenfor && !staar.some(f => f.id === id)) await _offAlleMerkUtenfor(id, null);
+  }
+  ut.staar = staar.length;
+  // 2. Bare radens felt er endret (navn, status): ingen henting av `data`.
+  for (const r of plan.felt) {
+    const felt = Object.assign({}, r); delete felt.sav; delete felt.pst;
+    try {
+      const ny = await _offDb.endre('prosjekter', r.id, k => (!k || k.usynket === true || k.userId !== uid) ? undefined : Object.assign(k, { rad: Object.assign({}, k.rad, felt), sistSynket: Date.now() }));
+      if (ny) _offMerk(ny);
+    } catch (e) {}
+  }
+  // 3. Nye og endrede prosjekter, ett om gangen.
+  let hele = true;
+  for (const id of plan.hent) {
+    if (avbrutt()) { ut.avbrutt = true; hele = false; break; }
+    const pl = await _offPlass();
+    if (pl && pl.ledig < _OFF_ALLE_MIN_LEDIG) { _offAlle.stoppet = 'plass'; _offAlle.ledig = pl.ledig; ut.plass = true; hele = false; break; }
+    const full = await _loadFromSupabase(id);
+    if (avbrutt()) { ut.avbrutt = true; hele = false; break; }
+    if (!full || !full.data) {
+      if (!(await _offHarNett())) { _offAlle.stoppet = 'nett'; ut.utenNett = true; hele = false; break; }
+      ut.feilet++; continue;
+    }
+    if (!_offAlleIOmfang(full, valg)) continue;
+    let ny;
+    try {
+      // Sjekken og skrivingen i samme transaksjon: en usendt kopi (eller en annen brukers) skrives aldri over.
+      ny = await _offDb.endre('prosjekter', id, k => {
+        if (k && (k.usynket === true || k.userId !== uid)) return undefined;
+        const n = _offKopiFraRad(full, k);
+        if (!k) n.auto = true;
+        if (k && k.synketKl) n.synketKl = k.synketKl;
+        return n;
+      });
+    } catch (e) {
+      console.warn('[275] kopien ble ikke skrevet:', e && e.message);
+      _offAlle.stoppet = 'plass'; ut.plass = true; hele = false; break;
+    }
+    if (ny) { _offMerk(ny); ut.hentet++; _offAlle.ferdig++; _offAlleMal(); }
+  }
+  if (hele) _offAlle.sist = Date.now();
+  if (ut.fjernet && valg === 'valgte') { try { await _offSlaaAvHvisTomt(); } catch (e) {} }
+  if (ut.hentet || ut.fjernet) { try { _invalidateProjectCache(); if (document.getElementById('project-list-screen').style.display !== 'none') _renderProjectList(); } catch (e) {} }
+  return ut;
+}
+function _offAlleSnart(ms) {
+  clearTimeout(_offAlleSnartT);
+  _offAlleSnartT = setTimeout(() => { _offAlleRunde(); }, ms == null ? 3000 : ms);
+}
+// Kalles fra `_offEtterOppstart` (oppstart med nett, bytte av bedrift) og når valget slås på.
+function _offAlleStart() {
+  if (!_offAlleTimer) _offAlleTimer = setInterval(() => { try { if (!_offUtenNett && _currentUser && _offFlagg()) _offAlleRunde(); } catch (e) {} }, _OFF_ALLE_HVERT_MS);
+  return _offAlleRunde();
+}
+function _offAlleStopp() {
+  _offAlleGen++;                       // en runde som går, avbryter før neste prosjekt
+  clearTimeout(_offAlleSnartT);
+  if (_offAlleTimer) { clearInterval(_offAlleTimer); _offAlleTimer = null; }
+  _offAlle = _offAlleNy(); _offValgSpurt = null;
+}
+window.addEventListener('online', () => { try { if (_offAlleTimer && _offValgPaa()) _offAlleSnart(5000); } catch (e) {} });
+
+// Maskinen gjøres klar for offline (som første «Ta med offline»): bryteren, identitet og katalog, og
+// programmet. `spor` = brukeren trykket selv, så nettleseren kan spørres om varig lagring.
+async function _offAlleMaskinPaa(spor) {
+  if (_offUtenNett || !_currentUser || !_offStotte() || !_offBrukerKan()) return false;
+  const forste = !_offFlagg();
+  if (spor) { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} }
+  try {
+    _offSettFlagg(true);
+    await _offLagreIdentitetOgKatalog();
+    const sw = await _offSwSend({ type: 'vp-offline', on: true }, 90000);
+    if (!sw || !sw.ok) throw new Error('programmet ble ikke lagret');
+  } catch (e) {
+    console.warn('[275] offline kunne ikke slås på:', e && e.message);
+    if (forste) { try { await _offSlaaAvHvisTomt(true); } catch (e2) {} }
+    return false;
+  }
+  await _offLesTattMed();
+  return true;
+}
+
+// Anslaget brukeren ser før valget bekreftes. Regnet fra radene: det som alt ligger her, har kjent
+// størrelse; resten anslås med snittet av kopiene på maskinen (minst 10), ellers `_OFF_ALLE_SNITT`.
+// (Størrelsen på `data` kan ikke leses fra serveren uten å hente den, og uten SQL.)
+async function _offAlleAnslag(valg) {
+  let rader = [];
+  if (valg !== 'valgte') {
+    if (!(await _offAlleOktOk())) return null;
+    rader = await _offAlleRader();
+    if (!rader) return null;
+  }
+  const plan = _offAllePlan(rader, valg);
+  let kjent = 0, n = 0, valgte = 0;
+  for (const m of _offTattMed.values()) { if (m.bytes) { kjent += m.bytes; n++; } if (!m.auto) valgte++; }
+  const snitt = n >= 10 ? kjent / n : _OFF_ALLE_SNITT;
+  const skalHentes = new Set(plan.hent);
+  let har = 0;
+  for (const r of rader) if (_offAlleIOmfang(r, valg) && !skalHentes.has(r.id)) har += (_offTattMed.get(r.id) || {}).bytes || 0;
+  const nyeBytes = Math.round(plan.hent.length * snitt);
+  const pl = await _offPlass();
+  return { valg, antall: plan.totalt, hentes: plan.hent.length, fjernes: plan.fjern.length, staar: plan.staar.length, valgte,
+    bytes: har + nyeBytes, nyeBytes, ledig: pl ? pl.ledig : null, lite: !!(pl && valg !== 'valgte' && pl.ledig - nyeBytes < _OFF_ALLE_MIN_LEDIG) };
+}
+
+// ── Valget i panelet ──────────────────────────────────────────────────────────────────────
+// Trinn 1: brukeren velger et alternativ → anslaget vises med «Slå på» / «Bytt» og «Avbryt».
+async function _offValgSpor(valg) {
+  if (!_krevNett()) { try { await _offPanelTegn(); } catch (e) {} return false; }
+  if (!_OFF_VALG.includes(valg) || !_currentUser) return false;
+  _offValgSpurt = null;
+  if (valg !== _offValg()) {
+    if (valg !== 'valgte' && (!_offStotte() || !_offBrukerKan())) { _showToast('Prosjektene kan ikke tas med på denne maskinen.', 'warn'); await _offPanelTegn(); return false; }
+    const a = await _offAlleAnslag(valg);
+    if (!a) { _showToast('Kunne ikke hente prosjektlista. Prøv igjen.', 'warn'); await _offPanelTegn(); return false; }
+    _offValgSpurt = a;
+  }
+  await _offPanelTegn();
+  return _offValgSpurt || true;
+}
+function _offValgAvbryt() { _offValgSpurt = null; return _offPanelTegn(); }
+// Trinn 2: bekreftet.
+async function _offValgBekreft() {
+  const a = _offValgSpurt;
+  if (!a || !_krevNett()) return false;
+  if (a.lite) return false;
+  _offValgSpurt = null;
+  const ok = await _offValgSett(a.valg);
+  await _offPanelTegn();
+  return ok;
+}
+async function _offValgSett(valg) {
+  if (!_currentUser || !_OFF_VALG.includes(valg)) return false;
+  const foer = _offValg();
+  if (valg === foer) return true;
+  if (valg !== 'valgte') {
+    if (_offUtenNett || !_offStotte() || !_offBrukerKan()) return false;
+    _offValgLagre(valg);
+    if (!(await _offAlleMaskinPaa(true))) {
+      _offValgLagre(foer);
+      if (foer === 'valgte') { try { await _offSlaaAvHvisTomt(); } catch (e) {} }
+      _showToast('Kunne ikke lagre Varmeplan på denne maskinen. Last siden på nytt og prøv igjen.', 'warn');
+      return false;
+    }
+    _offAlleGen++;                     // en runde med det gamle valget avbryter
+    _offAlle = _offAlleNy();
+    _offAlleStart();                   // ventes ikke på: appen brukes som vanlig imens
+    _showToast(_offValgNavn(valg) + ' lagres på denne maskinen. Du kan arbeide som vanlig imens.', 'info');
+    try { _renderProjectList(); } catch (e) {}
+    return true;
+  }
+  // Tilbake til «Bare valgte»: kopiene som ikke er valgt ut, fjernes — aldri de usendte.
+  _offValgLagre('valgte');
+  _offAlleGen++;
+  if (_offAlleP) { try { await _offAlleP; } catch (e) {} }
+  _offAlleIgjen = false;
+  const r = await _offAlleRunde();
+  _offAlle = _offAlleNy();
+  try { await _offSlaaAvHvisTomt(); } catch (e) {}
+  const staar = (r && r.staar) || 0;
+  _showToast('Bare valgte prosjekter ligger nå på denne maskinen.' + (staar ? ' ' + (staar === 1 ? '1 prosjekt' : staar + ' prosjekter') + ' med endringer som ikke er sendt, blir liggende til de er synket.' : ''), 'info');
+  try { _invalidateProjectCache(); _renderProjectList(); } catch (e) {}
+  return true;
+}
+
+// Ren: linja om hentingen («Henter 120 av 504 …»).
+function _offAlleStatusTekst(a, valg, utenNett) {
+  if (valg !== 'aktive' && valg !== 'alle') return '';
+  a = a || {};
+  const av = (a.ferdig || 0) + ' av ' + (a.totalt || 0);
+  if (utenNett) return 'Prosjektene hentes og holdes oppdatert når maskinen har nett.';
+  if (a.gaar && a.totalt) return 'Henter ' + av + ' …';
+  if (a.stoppet === 'plass') return 'Hentingen er stoppet fordi det er lite ledig plass på denne maskinen' + (a.ledig != null ? ' (' + _offStorrelse(a.ledig) + ' ledig)' : '')
+    + '. ' + av + ' prosjekter er hentet. Frigjør plass, eller bytt til «Bare valgte prosjekter».';
+  if (a.stoppet === 'nett') return (a.totalt ? av + ' prosjekter er hentet. ' : '') + 'Hentingen fortsetter når nettet er tilbake.';
+  if (a.sist) {
+    if (!a.totalt) return 'Bedriften har ingen prosjekter som hører med. Sist sjekket ' + _kfTid(a.sist) + '.';
+    return ((a.ferdig || 0) >= a.totalt ? (a.totalt === 1 ? 'Prosjektet ligger' : 'Alle ' + a.totalt + ' prosjektene ligger') : av + ' prosjekter ligger')
+      + ' på denne maskinen. Sist sjekket ' + _kfTid(a.sist) + '.';
+  }
+  return 'Prosjektene hentes i bakgrunnen og holdes oppdatert når maskinen har nett.';
+}
+// Fremdriften mens hentingen går: bare linja byttes (panelet leses ikke på nytt for hvert prosjekt).
+function _offAlleMal() {
+  try {
+    const el = document.querySelector('#off-panel-ov [data-op="alle-status"]');
+    if (el) el.textContent = _offAlleStatusTekst(_offAlle, _offValg(), false);
+  } catch (e) {}
+}
+// Ren: teksten i bekreftelsen.
+function _offValgSporTekst(a) {
+  const pr = n => n === 1 ? '1 prosjekt' : n + ' prosjekter';
+  if (a.valg === 'valgte') {
+    return (a.fjernes ? pr(a.fjernes) + ' fjernes fra denne maskinen.' : 'Ingen prosjekter fjernes nå.')
+      + ' De du har valgt ut med «Ta med offline»' + (a.valgte ? ' (' + a.valgte + ')' : '') + ', blir liggende.'
+      + (a.staar ? ' ' + pr(a.staar) + ' med endringer som ikke er sendt, blir også liggende til de er synket.' : '');
+  }
+  return (a.valg === 'aktive'
+      ? 'Alle aktive prosjekter i bedriften lagres på denne maskinen og holdes oppdatert når du har nett.'
+      : 'Alle prosjekter i bedriften, også de arkiverte, lagres på denne maskinen og holdes oppdatert når du har nett. Papirkurven tas ikke med.')
+    + ' ' + pr(a.antall) + ', ca. ' + _offStorrelse(a.bytes) + '.'
+    + ((a.hentes < a.antall) ? ' ' + (a.antall - a.hentes) + ' ligger her fra før.' : '')
+    + (a.lite ? ' Det er for lite ledig plass på denne maskinen' + (a.ledig != null ? ' (' + _offStorrelse(a.ledig) + ' ledig)' : '') + '.' : '');
+}
+// Ren: valget øverst i panelet. `d.valg` mangler (gamle kall) → ingenting.
+function _offValgHtml(d) {
+  if (!d || !d.valg) return '';
+  const spurt = d.spurt || null, valgt = spurt ? spurt.valg : d.valg, kan = d.kanVelge !== false;
+  const hjelp = { valgte: 'De du selv tar med med «Ta med offline» i prosjektlista.',
+    aktive: 'Alt i bedriften som ikke er arkivert eller i papirkurven.',
+    alle: 'Også arkiverte prosjekter. Ikke papirkurven.' };
+  const b = ['<div data-op="valg" data-valg="' + d.valg + '" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--border,#2b3647);border-radius:8px">'
+    + '<div style="font-weight:600;color:var(--text,#e2e8f0);margin-bottom:4px">Hva skal ligge på denne maskinen?</div>'];
+  for (const v of _OFF_VALG) {
+    b.push('<label data-valg-rad="' + v + '" style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:' + (kan ? 'pointer' : 'default') + '">'
+      + '<input type="radio" name="off-valg" value="' + v + '"' + (v === valgt ? ' checked' : '') + (kan ? '' : ' disabled') + ' onchange="_offValgSpor(\'' + v + '\')" style="margin-top:3px">'
+      + '<span><span style="color:var(--text,#e2e8f0);font-weight:600">' + _offValgNavn(v) + '</span><br><span style="font-size:12px">' + hjelp[v] + '</span></span></label>');
+  }
+  if (!kan && d.utenNett) b.push('<p data-op="valg-nett" style="margin:6px 0 0;font-size:12px">' + _KREV_NETT_TEKST + ' for å endre valget.</p>');
+  if (spurt) {
+    const k = 'padding:6px 13px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;';
+    b.push('<div data-op="valg-spor" style="margin:8px 0 0;padding:9px 11px;border-radius:7px;background:var(--surface2,#1f2937);color:var(--text,#e2e8f0)">'
+      + '<p style="margin:0 0 8px">' + _esc(_offValgSporTekst(spurt)) + '</p><div style="display:flex;flex-wrap:wrap;gap:8px">'
+      + (spurt.lite ? '' : '<button data-op="valg-ja" onclick="_offValgBekreft()" style="' + k + 'background:#2563eb;border:1px solid #2563eb;color:#fff">' + (spurt.valg === 'valgte' ? 'Bytt' : 'Slå på') + '</button>')
+      + '<button data-op="valg-nei" onclick="_offValgAvbryt()" style="' + k + 'background:none;border:1px solid var(--border-strong,#33415a);color:var(--muted,#94a3b8)">Avbryt</button></div></div>');
+  } else {
+    const st = _offAlleStatusTekst(d.alle, d.valg, d.utenNett);
+    if (st) b.push('<p data-op="alle-status" style="margin:8px 0 0;color:var(--text,#e2e8f0)">' + _esc(st) + '</p>');
+  }
+  b.push('</div>');
+  return b.join('');
+}

@@ -519,7 +519,7 @@ Seksjonen «266 · ARBEIDE UTEN NETT OG SYNKE» i `index.html`. Bygger på 263 (
 Avsnittet over (265) sier «skrivebeskyttet» og «ingen setter `usynket` før 267» — fra 266 gjelder dette:
 
 - **Kan endres uten nett** bare når kopien har `baseRev` som tall (serveren har `data_rev`) og formatet ikke er
-  nyere (`_offKanRedigere`), og 14-dagersgrensen ikke er passert. Ellers skrivebeskyttet som i 265 (fail-open).
+  nyere (`_offKanRedigere`), og 30-dagersgrensen (275; før 14) ikke er passert. Ellers skrivebeskyttet som i 265 (fail-open).
 - **Lagring uten nett** går til kopien (`_offLagreLokalt`, valgt av `_offVelgLokalVei` øverst i
   `_saveToSupabase`): `usynket: true`, ny `lagreId`, uendret `baseRev`. Én ventende lagring per prosjekt.
   Feiler skrivingen → feilmelding, aldri grønn «Lagret».
@@ -591,7 +591,7 @@ Seksjonen «268 · NYE PROSJEKTER UTEN NETT» i `index.html`. Bygger på 265–2
   `crypto.randomUUID()`, `usynket: true`, `baseRev: 0`, `rad.project_no: null`, eier = brukeren,
   bedrift = bedriften som var aktiv da det ble laget. Lages av `_offNyttLokalt` (nytt prosjekt, første
   lagring) og `_offDupliser`. Alle regler for usynkede kopier i 266 gjelder.
-- **Bare når** `_offKanLageNytt()` er sann (noe er tatt med, en kopi kan redigeres, 14-dagersgrensen ikke
+- **Bare når** `_offKanLageNytt()` er sann (noe er tatt med, en kopi kan redigeres, 30-dagersgrensen ikke
   passert) **og** nettet er borte (`_offNyVei`). Med nett opprettes prosjekter nøyaktig som før, uten
   klient-id. På en maskin uten «Ta med offline» er alt som før.
 - **Synken sender et nytt prosjekt som INSERT med samme id** (`_offSynkNy`) — aldri update eller upsert.
@@ -614,7 +614,7 @@ Seksjonen «268 · NYE PROSJEKTER UTEN NETT» i `index.html`. Bygger på 265–2
 
 # Grå knapper, panelet, tidsgrensen og utlogging (269)
 
-Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 14 DAGER, UTLOGGING OG BRUKERBYTTE» i `index.html`. Bygger på 265–268.
+Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 30 DAGER, UTLOGGING OG BRUKERBYTTE» i `index.html`. Bygger på 265–268.
 
 - **Tabellen i PLAN 4.8 er to lister som må stemme:** `_KREV_NETT` (hva som pakkes inn og blir grått) og
   `_KREV_NETT_48` (rad for rad fra planen: `graa`, `virker`, `nytt`). **Ny funksjon som trenger nett → rad i
@@ -624,11 +624,11 @@ Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 14 DAGER, UTLOGG
 - **Klokka:** alt som regner dager og timer for offline, bruker `_offNaa()` (ikke `Date.now()`), så testen kan
   sette `_offKlokke`. «Usendt siden» står på kopien som `usynketSiden` (første usendte lagring i kjeden;
   begynner på nytt etter en synk).
-- **Panelet «På denne maskinen»** (`_offPanelAapne`, fra brukermenyen og linja øverst; bare når bryteren
-  står på): `_offPanelData` → `_offPanelHtml` → `_offPanelVis`. Viser BARE brukerens egne kopier.
+- **Panelet «På denne maskinen»** (`_offPanelAapne`, fra brukermenyen og linja øverst; fra 275 vises
+  menyvalget for alle som kan bruke offline — `_offMenyVises` — men lageret åpnes ikke uten bryteren): `_offPanelData` → `_offPanelHtml` → `_offPanelVis`. Viser BARE brukerens egne kopier.
   **«Fjern fra denne maskinen» er sperret for en kopi som ikke er sendt** — også i panelet (regel 1 i 266).
   Varsel når noe har ligget usendt i mer enn ett døgn (`_offGamleUsynkede`, også i linja øverst og i merket).
-- **14-dagersgrensen** (`_offGrense`): varsel fra dag 10, skrivebeskyttet etter dag 14
+- **30-dagersgrensen** (`_offGrense`; 14 dager fram til 275): varsel fra dag 25, skrivebeskyttet etter dag 30
   (`_roReason = { kind: 'utenNett', utlopt: true }`), og nye prosjekter kan ikke lages. Grensen gjelder når
   et prosjekt ÅPNES; den sletter aldri noe, og synken sender som vanlig når nettet er tilbake.
   «Vært på nett» = `_offKontaktNaa()` (nettet svarer OG økta er brukerens): ved oppstart med nett, når nettet
@@ -648,6 +648,39 @@ Seksjonen «269 · ORDEN RUNDT: PANELET «PÅ DENNE MASKINEN», 14 DAGER, UTLOGG
 - `?kunde=`, `?present=`, `?forslag=`, `?embed=app` og `admin.html` får aldri offline (`_offStotte`, `sw.js`).
 - Regresjon: `_offlineUiRegressionTest269`. Ende-til-ende (tar også skjermbildene i `docs/269/`):
   `node docs/269/probe/e2e.mjs <ledig port>`.
+
+---
+
+# Ta med alle (aktive) prosjekter, og 30 dager (275)
+
+Seksjonen «275 · TA MED ALLE (AKTIVE) PROSJEKTER, OG 30 DAGER» i `index.html`. Bygger på 265–269. Ingen SQL.
+
+- **Valget** står øverst i panelet «På denne maskinen»: «Bare valgte prosjekter» (standard), «Alle aktive
+  prosjekter» (aktiv bedrift, ikke arkivert, ikke papirkurven) eller «Alle prosjekter» (også arkiverte).
+  Lagres per bruker på maskinen i `localStorage['vp_offline_valg']` (`_offValg()`); ingen ny standard for noen.
+  To trinn: `_offValgSpor` (anslaget vises) → `_offValgBekreft` → `_offValgSett`.
+- **Kopier hentet på grunn av valget er merket `auto: true`.** De får **aldri** rad i `project_offline_marks`
+  — merket er bare for prosjekter brukeren har valgt ut selv (`_offTaMed` fjerner `auto` og setter merket;
+  `_omAvstem` regner bare med de valgte). **Ny kode som setter merker eller teller «tatt med», må skille på
+  `m.auto`.** Ellers er en `auto`-kopi en vanlig kopi: alle reglene i 266/267 gjelder (usendt røres aldri).
+- **Hentingen** (`_offAlleRunde` → `_offAlleInni`): én spørring gir radene i bedriften uten `data`
+  (`_offAlleRader`), `_offAllePlan` sammenligner `data_rev` med speilet `_offTattMed` (leser ikke `data`),
+  og bare nye og endrede hentes — ett om gangen. Ved oppstart med nett (`_offEtterOppstart` → `_offAlleStart`),
+  hvert 15. minutt og når valget endres. Én fane om gangen (Web Locks `varmeplan-offline-alle`). Avbrutt
+  henting fortsetter av seg selv: neste runde regner ut hva som mangler.
+- **Ut av omfanget** (slettet, papirkurv, arkivert ved «alle aktive», tilgangen borte, valget byttet tilbake):
+  kopien fjernes med `_offSlettHvisSynket` — **aldri en usendt**; den merkes `utenfor` og står i panelet.
+  En tom liste fra serveren, eller ingen gyldig økt, fjerner ingenting.
+- **Plass:** under `_OFF_ALLE_MIN_LEDIG` (200 MB) ledig stopper hentingen med melding i panelet (`_offPlass`).
+  Anslaget før bekreftelsen bruker kjent størrelse for det som ligger her, og et snitt for resten
+  (størrelsen på `data` kan ikke leses fra serveren uten SQL).
+- **`_offOppfrisk` (265) gjelder bare de valgte kopiene**; `auto`-kopiene holdes ved like av hentingen.
+- «Fjern fra denne maskinen» mens «alle (aktive)» står på, gjør kopien til `auto` (merket fjernes) i stedet
+  for å slette den. `_offSlaaAvHvisTomt` slår ikke av offline så lenge valget står på (unntatt ved utlogging).
+- Valget står etter utlogging; `_offEtterOppstart` slår bryteren på igjen og henter på nytt ved neste innlogging.
+- **Tidsgrensen er 30 dager, varsel fra dag 25** (`_OFF_GRENSE_DAGER`, `_OFF_VARSEL_DAGER`).
+- Regresjon: `_offlineAllRegressionTest275`. Ende-til-ende mot den ekte databasen (bare lesing; måler også
+  tid og plass): `node docs/275/probe/e2e.mjs <ledig port>`. Biter testen: `docs/275/probe/mutasjon.mjs`.
 
 ---
 

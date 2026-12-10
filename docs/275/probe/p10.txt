@@ -1,0 +1,19 @@
+@@@ FINN
+- **Første innlogging på en maskin krever nett.** Etter 14 dager uten nett åpnes prosjektene
+  skrivebeskyttet til maskinen har vært på nett (varsel fra dag 10). Ingenting slettes.
+@@@ SETT
+- **Første innlogging på en maskin krever nett.** Etter 30 dager uten nett åpnes prosjektene
+  skrivebeskyttet til maskinen har vært på nett (varsel fra dag 25). Ingenting slettes.
+  (Endret i 275, 10.12.2026: før var grensen 14 dager med varsel fra dag 10.)
+@@@ SLUTT
+@@@ FINN
+| 269 | `3ccedee` | Grå knapper, panelet, 14 dager, utlogging. |
+@@@ SETT
+| 269 | `3ccedee` | Grå knapper, panelet, tidsgrensen (14 dager; 30 dager fra 275), utlogging. |
+@@@ SLUTT
+@@@ FINN
+8. **Etter 14 dager uten nett** blir prosjektene skrivebeskyttet til PC-en har vært på nett.
+@@@ SETT
+8. **Etter 30 dager uten nett** blir prosjektene skrivebeskyttet til PC-en har vært på nett
+   (varsel fra dag 25).
+@@@ SLUTT

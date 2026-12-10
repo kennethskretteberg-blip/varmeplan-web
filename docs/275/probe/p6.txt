@@ -1,0 +1,81 @@
+@@@ FINN
+    // ── B. 14-dagersgrensen med falsk klokke (dag 9, 11 og 15) ───
+@@@ SETT
+    // ── B. 30-dagersgrensen med falsk klokke (dag 24, 26 og 31; før 275: 14 dager) ───
+@@@ SLUTT
+@@@ FINN
+    const d9 = await paaDag(9);
+    check('B1: dag 9: ingen varsel, prosjektet kan endres, og nye prosjekter kan lages', d9.g.dager === 9 &&
+@@@ SETT
+    const d9 = await paaDag(24);
+    check('B1: dag 24: ingen varsel, prosjektet kan endres, og nye prosjekter kan lages', d9.g.dager === 24 &&
+@@@ SLUTT
+@@@ FINN
+    await lagre(Dt('Start p1', 9));
+    check('B2: … og en endring på dag 9 lagres på maskinen', kopi('p1').usynket === true && kopi('p1').data.project.savedAt === 3009 && kopi('p1').usynketSiden === T0 + 9 * D + 5000,
+@@@ SETT
+    await lagre(Dt('Start p1', 24));
+    check('B2: … og en endring på dag 24 lagres på maskinen', kopi('p1').usynket === true && kopi('p1').data.project.savedAt === 3024 && kopi('p1').usynketSiden === T0 + 24 * D + 5000,
+@@@ SLUTT
+@@@ FINN
+    const d11 = await paaDag(11);
+    check('B3: dag 11: varselet står i linja øverst og i panelet («innen 3 dager»), og prosjektet kan fortsatt endres', d11.g.dager === 11 && d11.g.varsel === true && d11.g.utlopt === false && d11.g.igjen === 3 &&
+@@@ SETT
+    const d11 = await paaDag(26);
+    check('B3: dag 26: varselet står i linja øverst og i panelet («innen 4 dager»), og prosjektet kan fortsatt endres', d11.g.dager === 26 && d11.g.varsel === true && d11.g.utlopt === false && d11.g.igjen === 4 &&
+@@@ SLUTT
+@@@ FINN
+      && /Maskinen har vært uten nett i 11 dager\. Koble den til nettet innen 3 dager\./.test(d11.linje) && /data-op="grense"[^>]*>Maskinen har vært uten nett i 11 dager\. Koble den til nettet innen 3 dager\./.test(d11.panel),
+@@@ SETT
+      && /Maskinen har vært uten nett i 26 dager\. Koble den til nettet innen 4 dager\./.test(d11.linje) && /data-op="grense"[^>]*>Maskinen har vært uten nett i 26 dager\. Koble den til nettet innen 4 dager\./.test(d11.panel),
+@@@ SLUTT
+@@@ FINN
+    const d15 = await paaDag(15);
+    check('B4: dag 15: prosjektet
+@@@ SETT
+    const d15 = await paaDag(31);
+    check('B4: dag 31: prosjektet
+@@@ SLUTT
+@@@ FINN
+      && d15.tekst === 'Uten nett i mer enn 14 dager. Prosjektet kan ses,
+@@@ SETT
+      && d15.tekst === 'Uten nett i mer enn 30 dager. Prosjektet kan ses,
+@@@ SLUTT
+@@@ FINN
+d15.nytt === false && /Maskinen har vært uten nett i mer enn 14 dager\. Koble den til nettet\./.test(d15.linje)
+@@@ SETT
+d15.nytt === false && /Maskinen har vært uten nett i mer enn 30 dager\. Koble den til nettet\./.test(d15.linje)
+@@@ SLUTT
+@@@ FINN
+/>Ikke synket · har ligget i 15 dager</.test(d15.panel) && />Ikke synket · har ligget i 6 dager</.test(d15.panel)
+@@@ SETT
+/>Ikke synket · har ligget i 31 dager</.test(d15.panel) && />Ikke synket · har ligget i 7 dager</.test(d15.panel)
+@@@ SLUTT
+@@@ FINN
+lager.identitet.get(ME).sisteKontakt === T0 + 15 * D + 5000 && _offIdent.sisteKontakt === T0 + 15 * D + 5000 &&
+@@@ SETT
+lager.identitet.get(ME).sisteKontakt === T0 + 31 * D + 5000 && _offIdent.sisteKontakt === T0 + 31 * D + 5000 &&
+@@@ SLUTT
+@@@ FINN
+    const d15b = await paaDag(15);
+@@@ SETT
+    const d15b = await paaDag(31);
+@@@ SLUTT
+@@@ FINN
+    // Uten «Ta med offline»: panelet åpner ikke lageret, og menyvalget finnes ikke.
+    flagg = false; dbKall = 0;
+    const pdUten = await _offPanelData(); const menyUten = _avatarMenuHTML('dash');
+    flagg = true; const menyMed = _avatarMenuHTML('dash');
+    check('C18: uten «Ta med offline» finnes ikke menyvalget, og lageret åpnes ikke', dbKall === 0 && pdUten.rader.length === 0 && /Ingen prosjekter er tatt med på denne maskinen/.test(_offPanelHtml(pdUten)) && !/_offPanelAapne/.test(menyUten) && /_offPanelAapne\(\)[^>]*>.*På denne maskinen/.test(menyMed), { dbKall });
+@@@ SETT
+    // Uten «Ta med offline»: panelet åpner ikke lageret. Menyvalget finnes ikke der offline ikke kan brukes.
+    // 275 (endret med vilje): menyvalget vises nå for alle som KAN bruke offline, så valget «alle (aktive)
+    // prosjekter» kan nås uten først å ta med ett prosjekt. Lageret åpnes fortsatt ikke uten bryteren.
+    flagg = false; dbKall = 0;
+    const pdUten = await _offPanelData(); const menyKan = _avatarMenuHTML('dash');
+    window._offStotte = () => false; const menyUten = _avatarMenuHTML('dash'); window._offStotte = () => true;
+    Object.assign(orgObj, { allowed_modules: ['indoor'] }); const menyKunde = _avatarMenuHTML('dash'); Object.assign(orgObj, { allowed_modules: null });
+    flagg = true; const menyMed = _avatarMenuHTML('dash');
+    check('C18: uten «Ta med offline» åpnes ikke lageret, og menyvalget finnes bare der offline kan brukes (275)', dbKall === 0 && pdUten.rader.length === 0 && /Ingen prosjekter er tatt med på denne maskinen/.test(_offPanelHtml(pdUten)) && !/_offPanelAapne/.test(menyUten) && !/_offPanelAapne/.test(menyKunde)
+      && /_offPanelAapne\(\)[^>]*>.*På denne maskinen/.test(menyKan) && /_offPanelAapne\(\)[^>]*>.*På denne maskinen/.test(menyMed), { dbKall });
+@@@ SLUTT

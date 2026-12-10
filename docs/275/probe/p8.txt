@@ -1,0 +1,6 @@
+@@@ FINN
+  sjekk('A1 uten «Ta med offline»: ikke noe lager, ikke noe menyvalg, ingen funksjon pakket inn, ingen grå knapper', a0.flagg === null && a0.lager === false && a0.meny === false && a0.pakket === 0
+@@@ SETT
+  // 275 (endret med vilje): menyvalget «På denne maskinen» vises nå for alle som kan bruke offline (veien til valget «alle aktive»).
+  sjekk('A1 uten «Ta med offline»: ikke noe lager, ingen funksjon pakket inn, ingen grå knapper (menyvalget finnes fra 275)', a0.flagg === null && a0.lager === false && a0.meny === true && a0.pakket === 0
+@@@ SLUTT
