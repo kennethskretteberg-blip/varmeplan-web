@@ -1,0 +1,15 @@
+@@@ FINN
+- **Sist oppdatert:** 09.12.2026
+@@@ SETT
+- **Sist oppdatert:** 10.12.2026
+@@@ SLUTT
+@@@ FINN
+- **Sist gjort:** 271 Ny logo
+@@@ SETT
+- **Sist gjort:** 275 Ta med alle (aktive) prosjekter offline, og 30 dager (`main`, commit `17e07da`, ikke pushet, ingen SQL). Nytt valg øverst i panelet «På denne maskinen»: bare valgte (standard) / alle aktive / alle prosjekter, per bruker og maskin, med anslag før bekreftelse. Hentingen går i bakgrunnen med fremdrift, fortsetter etter avbrudd og holdes oppdatert ved oppstart og hvert 15. minutt (bare endrede hentes). Slettede/arkiverte fjernes fra maskinen, aldri usendte. Hentede prosjekter får ikke merket «Tatt med offline av …». Tidsgrensen er 30 dager, varsel fra dag 25. Målt mot ekte database (bare lesing): 247 aktive prosjekter på 59 s, 91 MB. Ny test `_offlineAllRegressionTest275` 62/62; hele suiten 124 tester, de samme 8 røde, ingen nye; ende-til-ende 19/19. **Ikke prøvd i installert app eller på Windows.** `origin/main` står på `f6d3207` (271), så 275 er 2 commits foran. Før det: 271 Ny logo
+@@@ SLUTT
+@@@ FINN
+- **Neste steg:** 271:
+@@@ SETT
+- **Neste steg:** 275: prøv de seks punktene nederst i `docs/275/RAPPORT.md` på PC (slå på «Alle aktive prosjekter», flymodus, åpne et prosjekt som ikke var valgt ut) og les `docs/275/SPØRSMÅL.md` (viktigst 1 om menyvalget, 2 om anslaget, 3 om utlogging); så `git push`. 271:
+@@@ SLUTT
