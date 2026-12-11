@@ -1,0 +1,6 @@
+@@@ FINN
+.pl-table:not(.pl-cols-on) .pl-th[data-col="resp"],.pl-table:not(.pl-cols-on) .pl-th[data-col="type"],
+@@@ SETT
+.pl-table:not(.pl-cols-on) .pl-th[data-col="resp"]{width:28px}   /* + 16 px luft = 44 px, minstebredden i _PL_COLS */
+.pl-table:not(.pl-cols-on) .pl-th[data-col="type"],
+@@@ SLUTT

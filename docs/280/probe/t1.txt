@@ -1,0 +1,159 @@
+@@@ FINN
+// Cache fetched projects so filters/search don't re-fetch
+@@@ SETT
+// ═══ 280 · REGRESJON: bredere dashbord i den installerte appen, og smal «Av»-kolonne ══════════
+// Fane = 1280, installert app = `--dash-max-w-app` (1800), kundens flater og innebygd visning uendret.
+// Headless Chrome kan ikke settes i display-mode standalone, så @media-regelen leses fra stilarket, og
+// virkningen prøves med klassen `vp-ios-app`, som har samme regel. Lista tegnes med åtte liksom-prosjekter
+// (som i 277); ingenting skrives til databasen. Kjør `await _dashWidthRegressionTest280()` etter endringer
+// i CSS-blokken «280», i tabellhodet til prosjektlista eller i `.pl-td-resp`.
+async function _dashWidthRegressionTest280() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got: cond ? undefined : got });
+  const $ = id => document.getElementById(id);
+  const scr = $('project-list-screen'), tbody = $('pl-tbody'), tab = $('pl-table'), rot = document.documentElement;
+  const FN = ['_writeProfileRow', '_showToast', '_toggleProjectSort', '_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect',
+    '_plRenderStageTabs', '_updateBatchToolbar', '_fetchKundeStatus', '_fetchProjectList', '_invalidateProjectCache'];
+  const sov = ms => new Promise(r => setTimeout(r, ms));
+  // Vent til oppstarten har roet seg (som i 277).
+  const harOkt = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+  const uro = () => {
+    if (harOkt() && !_currentUser) return 'logger inn';
+    if (tbody.querySelector('.pl-loading') && /Laster/.test(tbody.textContent)) return 'laster lista';
+    return (_currentUser ? _currentUser.id : '-') + '|' + (_currentProfile ? 1 : 0) + '|' + (_cachedProjects ? _cachedProjects.length : '-') + '|' + tbody.children.length + '|' + scr.style.display;
+  };
+  for (let t0 = Date.now(), sist = null, siden = Date.now(); Date.now() - t0 < 15000;) {
+    const u = uro();
+    if (u !== sist || u === 'logger inn' || u === 'laster lista') { sist = u; siden = Date.now(); }
+    else if (Date.now() - siden > 2000) break;
+    await sov(100);
+  }
+  const ekte = {}; for (const n of FN) ekte[n] = window[n];
+  const keep = { user: _currentUser, prof: _currentProfile, w: _plColW, eier: _plColEier, pr: _plColProf, ls: localStorage.getItem(_PL_COL_LS),
+    cache: _cachedProjects, dirty: _projectListDirty, sort: { ..._plSort }, vis: scr.style.display, html: tbody.innerHTML, slutt: _plColDragSlutt,
+    sok: $('dash-search') ? $('dash-search').value : '', st: $('dash-filter-status').value, ty: $('dash-filter-type').value,
+    tom: $('pl-empty').style.display, rotKl: rot.className, bodyKl: document.body.className, tabW: tab.style.width };
+  const ME = 'u280-meg';
+  const NAVN = ['Fredrik Hansen', 'Kenneth Skretteberg', '', 'Kari Anne Berg Olsen'];
+  const liste = () => Array.from({ length: 8 }, (_, i) => ({ id: 'p280-' + i, name: 'Prosjekt ' + i, description: '',
+    _customer: i === 3 ? 'Bravida AS Førde Elektro Service og Installasjon avdeling 7230' : 'Firma ' + i + ' AS', _responsible: NAVN[i % 4], _type: 'indoor', _vismaNoKnown: true,
+    _salesStatus: i === 1 ? 'vunnet' : 'tilbud_sendt', _vismaOfferNo: i === 1 ? '479908' : '', _vismaOrderNo: i === 1 ? '797345' : '',
+    updated_at: '2026-12-0' + (i + 1) + 'T10:00:00.000Z' }));
+  const th = id => tab.querySelector('thead th[data-col="' + id + '"]');
+  const bredde = id => Math.round(th(id).getBoundingClientRect().width);
+  const alle = () => Object.fromEntries([..._PL_COLS.map(c => c.id)].map(id => [id, bredde(id)]));
+  const grense = () => getComputedStyle(scr).getPropertyValue('--dash-max-w').trim();
+  const tegn = async w => {
+    localStorage.removeItem(_PL_COL_LS);
+    _plColW = null; _plColEier = undefined; _plColProf = undefined;
+    _currentUser = { id: ME, app_metadata: {}, user_metadata: {} }; _currentProfile = { id: ME, full_name: 'Meg Selv', prefs: w ? { plCols: w } : {} };
+    _projectListDirty = false; await _renderProjectList();
+  };
+  try {
+    window._writeProfileRow = async () => null; window._showToast = () => {}; window._toggleProjectSort = () => {};
+    for (const n of ['_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect', '_plRenderStageTabs', '_updateBatchToolbar']) window[n] = () => {};
+    window._fetchKundeStatus = async () => ({});
+    window._fetchProjectList = async () => liste(); window._invalidateProjectCache = () => {};
+    scr.style.display = 'flex';
+    if ($('dash-search')) $('dash-search').value = '';
+    $('dash-filter-status').value = ''; $('dash-filter-type').value = '';
+    _plSort = { key: 'updated', asc: false };
+    _cachedProjects = liste();
+    rot.classList.remove('vp-ios-app', 'vp-smal-flate'); document.body.classList.remove('app-embed');
+    await tegn();
+
+    // ── A. Bredden: fane 1280, installert app 1800, kundens flater uendret ──────────────────
+    const q = new URLSearchParams(location.search);
+    const smalNaa = q.has('present') || q.has('kunde') || q.has('forslag') || q.has('invite') || q.get('embed') === 'app';
+    const appNaa = !!(window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches));
+    const APP = getComputedStyle(scr).getPropertyValue('--dash-max-w-app').trim();
+    check('A1: tallet for appen står i én variabel', '1800px', APP === '1800px', APP);
+    check('A2: i en vanlig nettleserfane er grensen 1280 px', appNaa ? APP : '1280px', grense() === (appNaa ? APP : '1280px'), grense());
+    const regler = [];
+    for (const ss of document.styleSheets) { let rs; try { rs = ss.cssRules; } catch (e) { continue; } for (const r of rs) regler.push(r); }
+    const mt = r => (r.media && r.media.mediaText) || '';
+    const media = regler.find(r => r.media && /display-mode:\s*standalone/.test(mt(r)) && [...r.cssRules].some(x => /#project-list-screen/.test(x.selectorText || '')));
+    const inni = media && [...media.cssRules].find(x => /#project-list-screen/.test(x.selectorText || ''));
+    const ios = regler.find(r => /^html\.vp-ios-app/.test(r.selectorText || ''));
+    check('A3: @media-regelen gjelder både standalone og window-controls-overlay', 'begge', !!media && /window-controls-overlay/.test(mt(media)), media ? mt(media) : 'finner ikke regelen');
+    check('A4: i appen settes --dash-max-w til variabelen (ikke et eget tall)', 'var(--dash-max-w-app)',
+      !!inni && inni.style.getPropertyValue('--dash-max-w').trim() === 'var(--dash-max-w-app)', inni ? inni.style.cssText : 'mangler');
+    check('A5: regelen gjelder ikke kundens flater og ikke innebygd visning', ':not(.vp-smal-flate) … body:not(.app-embed)',
+      !!inni && /html:not\(\.vp-smal-flate\) body:not\(\.app-embed\) #project-list-screen/.test(inni.selectorText), inni ? inni.selectorText : 'mangler');
+    check('A6: iOS-klassen har nøyaktig samme regel som @media-blokken', inni ? inni.selectorText : '?',
+      !!inni && !!ios && ios.selectorText.replace('html.vp-ios-app', 'html') === inni.selectorText && ios.style.cssText === inni.style.cssText, ios ? ios.selectorText + ' {' + ios.style.cssText + '}' : 'mangler');
+    rot.classList.add('vp-ios-app');
+    const dash = scr.querySelector('.dash');
+    check('A7: som installert app er grensen 1800 px', APP, grense() === APP && getComputedStyle(dash).maxWidth === APP, grense() + ' / ' + getComputedStyle(dash).maxWidth);
+    check('A8: på en skjerm smalere enn 1800 px fyller dashbordet bredden, uten rulling sidelengs', 'ingen rulling',
+      window.innerWidth >= 1800 || (dash.getBoundingClientRect().width <= scr.clientWidth + 0.5 && scr.scrollWidth <= scr.clientWidth), dash.getBoundingClientRect().width + ' i ' + scr.clientWidth + ' (scrollWidth ' + scr.scrollWidth + ')');
+    rot.classList.add('vp-smal-flate');
+    check('A9: kundens flater (?present, ?kunde, ?forslag, ?invite) får ikke den brede grensen', '1280px', grense() === '1280px', grense());
+    rot.classList.remove('vp-smal-flate'); document.body.classList.add('app-embed');
+    check('A10: innebygd visning (body.app-embed) får ikke den brede grensen', '1280px', grense() === '1280px', grense());
+    document.body.classList.remove('app-embed'); rot.classList.remove('vp-ios-app');
+    check('A11: uten app-modus er grensen tilbake', appNaa ? APP : '1280px', grense() === (appNaa ? APP : '1280px'), grense());
+    const skr = [...document.head.querySelectorAll('script:not([src])')].find(s => /vp-smal-flate/.test(s.textContent));
+    const st = skr ? skr.textContent : '';
+    check('A12: klassene settes av et skript i <head> (før første tegning)', 'present, kunde, forslag, invite, embed=app, navigator.standalone',
+      !!skr && ['present', 'kunde', 'forslag', 'invite'].every(k => st.includes("q.has('" + k + "')")) && /q\.get\('embed'\) === 'app'/.test(st) && /navigator\.standalone === true/.test(st) && /vp-ios-app/.test(st), skr ? 'mangler en av nøklene' : 'finner ikke skriptet i <head>');
+    check('A13: denne siden er merket riktig', smalNaa, keep.rotKl.split(/\s+/).includes('vp-smal-flate') === smalNaa, keep.rotKl);
+    check('A14: _pwaStandalone bruker de samme tre tegnene', 'standalone, window-controls-overlay, navigator.standalone',
+      /display-mode: standalone/.test(String(_pwaStandalone)) && /window-controls-overlay/.test(String(_pwaStandalone)) && /navigator\.standalone === true/.test(String(_pwaStandalone)), 'endret');
+
+    // ── B. «Av»: kort overskrift, smal kolonne, 277 virker som før ──────────────────────────
+    const h = th('resp');
+    const tekst = [...h.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+    check('B1: overskriften heter «Av»', 'Av', tekst === 'Av', tekst);
+    check('B2: hele teksten står i title', 'Prosjektert av', h.getAttribute('title') === 'Prosjektert av', h.getAttribute('title'));
+    check('B3: håndtaket (277) står fortsatt i overskriften', 'ett håndtak', h.querySelectorAll('.pl-col-grip[data-col="resp"]').length === 1, h.innerHTML);
+    check('B4: lista er tegnet med åtte rader i standardoppsett', 8, tbody.querySelectorAll('tr.pl-tr').length === 8 && _plColW === null && !tab.classList.contains('pl-cols-on'), tbody.querySelectorAll('tr.pl-tr').length + ' ' + tab.className);
+    const w0 = alle();
+    check('B5: kolonnen er smalere enn før (121 px med «Prosjektert av»): 44–60 px', '44–60', w0.resp >= 44 && w0.resp <= 60, w0.resp);
+    const celler = [...tbody.querySelectorAll('td.pl-td-resp')];
+    check('B6: initialene får plass (ingen «…»), også fire bokstaver', 'ingen kuttet', celler.length === 8 && celler.every(c => c.scrollWidth <= c.clientWidth), celler.map(c => c.textContent.trim() + ':' + c.scrollWidth + '/' + c.clientWidth).join(' '));
+    check('B7: fullt navn står fortsatt i title på cella', 'Fredrik Hansen', celler.some(c => c.getAttribute('title') === 'Fredrik Hansen'), celler.map(c => c.getAttribute('title')).join('|'));
+    // Mer plass (som i appen på stor skjerm): tabellen settes 400 px bredere enn den er.
+    const tw0 = Math.round(tab.getBoundingClientRect().width), act0 = Math.round(tab.querySelector('thead th.pl-td-actions').getBoundingClientRect().width);
+    tab.style.width = (tw0 + 400) + 'px';
+    const w1 = alle(), act1 = Math.round(tab.querySelector('thead th.pl-td-actions').getBoundingClientRect().width);
+    tab.style.width = keep.tabW;
+    check('B8: ekstra plass går ikke til Av, Type, Status, Oppdatert eller ikonene', JSON.stringify({ resp: w0.resp, type: w0.type, status: w0.status, date: w0.date, ikoner: act0 }),
+      ['resp', 'type', 'status', 'date'].every(k => Math.abs(w1[k] - w0[k]) <= 1) && Math.abs(act1 - act0) <= 1, JSON.stringify(w1) + ' ikoner ' + act1);
+    check('B9: ekstra plass går til Firma og Prosjekt (begge vokser, til sammen 400 px)', 400,
+      w1.firma > w0.firma + 50 && w1.proj > w0.proj + 50 && Math.abs((w1.firma - w0.firma) + (w1.proj - w0.proj) - 400) <= 3, JSON.stringify({ foer: w0, etter: w1 }));
+    const fit = _plColFitW('resp');
+    check('B10: dobbeltklikk-tilpass gir en smal kolonne (måler «Av», ikke «Prosjektert av»)', '44–70', fit >= 44 && fit <= 70, fit);
+    // Dra i håndtaket: kolonnen blir 40 px bredere, og bredden lagres som i 277.
+    const g = h.querySelector('.pl-col-grip'), x0 = Math.round(g.getBoundingClientRect().left + 4);
+    const mus = (el, type, x) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 10 }));
+    mus(g, 'mousedown', x0); for (let i = 1; i <= 4; i++) mus(document, 'mousemove', x0 + i * 10); mus(document, 'mouseup', x0 + 40); mus(h, 'click', x0 + 40);
+    await sov(30);
+    check('B11: håndtaket kan dras som før', w0.resp + 40, !!_plColW && Math.abs(_plColW.resp - (w0.resp + 40)) <= 1 && Math.abs(bredde('resp') - _plColW.resp) <= 1 && tab.classList.contains('pl-cols-on'), JSON.stringify(_plColW) + ' / ' + bredde('resp'));
+    // En bredde brukeren alt har lagret på kolonnen, beholdes.
+    await tegn({ firma: 300, proj: 320, resp: 130, type: 50, status: 110, date: 150 });
+    check('B12: en lagret bredde på kolonnen beholdes (130 px)', 130, !!_plColW && _plColW.resp === 130 && Math.abs(bredde('resp') - 130) <= 1, JSON.stringify(_plColW) + ' / ' + bredde('resp'));
+    check('B13: «Prosjektert av» står urørt på PDF-forsiden og i prosjektinfo', 'uendret', /'Prosjektert av'/.test(String(_pdfCoverMetaRows)) && /Prosjektert av:/.test(String(_wfRespRenderView)), 'endret');
+  } catch (e) {
+    check('testen kjørte uten unntak', 'ingen unntak', false, String(e && e.stack || e).slice(0, 600));
+  } finally {
+    for (const n of FN) window[n] = ekte[n];
+    try { if (keep.ls == null) localStorage.removeItem(_PL_COL_LS); else localStorage.setItem(_PL_COL_LS, keep.ls); } catch (e) {}
+    rot.className = keep.rotKl; document.body.className = keep.bodyKl; tab.style.width = keep.tabW;
+    _currentUser = keep.user; _currentProfile = keep.prof;
+    _plColW = keep.w; _plColEier = keep.eier; _plColProf = keep.pr; _plColDragSlutt = keep.slutt; _plColDrag = null;
+    _cachedProjects = keep.cache; _projectListDirty = keep.dirty; _plSort = keep.sort;
+    tbody.innerHTML = keep.html; $('pl-empty').style.display = keep.tom;
+    if ($('dash-search')) $('dash-search').value = keep.sok;
+    $('dash-filter-status').value = keep.st; $('dash-filter-type').value = keep.ty;
+    scr.style.display = keep.vis;
+    document.body.classList.remove('pl-col-dragging');
+    try { _plColApply(); } catch (e) {}
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_dashWidthRegressionTest280: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
+  return { ok: allOk, results };
+}
+
+// Cache fetched projects so filters/search don't re-fetch
+@@@ SLUTT

@@ -1,0 +1,125 @@
+[
+ {
+  "navn": "ingen (kontroll: skal være grønn)",
+  "fanget": null,
+  "rode": [],
+  "bra": true
+ },
+ {
+  "navn": "@media-regelen fjernet",
+  "fanget": true,
+  "rode": [
+   "A3",
+   "A4",
+   "A5",
+   "A6"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "@media bare standalone (ikke window-controls-overlay)",
+  "fanget": true,
+  "rode": [
+   "A3"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "appen får et eget tall i stedet for variabelen",
+  "fanget": true,
+  "rode": [
+   "A4",
+   "A6"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "kundens flater ikke unntatt",
+  "fanget": true,
+  "rode": [
+   "A5",
+   "A9"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "innebygd visning ikke unntatt",
+  "fanget": true,
+  "rode": [
+   "A5",
+   "A10"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "iOS-regelen fjernet",
+  "fanget": true,
+  "rode": [
+   "A6",
+   "A7"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "tallet endret til 1600",
+  "fanget": true,
+  "rode": [
+   "A1"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "fanen også bred",
+  "fanget": true,
+  "rode": [
+   "A2",
+   "A9",
+   "A10",
+   "A11"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "overskriften tilbake til «Prosjektert av»",
+  "fanget": true,
+  "rode": [
+   "B1",
+   "B5",
+   "B10"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "title fjernet fra overskriften",
+  "fanget": true,
+  "rode": [
+   "B2"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "Type/Status/Oppdatert ikke låst til innholdet",
+  "fanget": true,
+  "rode": [
+   "B8",
+   "B9"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "cellene tilbake til 64 px",
+  "fanget": true,
+  "rode": [
+   "B5"
+  ],
+  "bra": true
+ },
+ {
+  "navn": "skriptet i <head> fjernet",
+  "fanget": true,
+  "rode": [
+   "A12"
+  ],
+  "bra": true
+ }
+]

@@ -390,6 +390,27 @@ Seksjonen «277 · PROSJEKTLISTA: JUSTERBARE KOLONNEBREDDER» i `index.html` (CS
 
 ---
 
+# Dashbordets bredde (280) — 1280 i en fane, 1800 i den installerte appen
+
+CSS-blokken «280 · BREDERE DASHBORD I DEN INSTALLERTE APPEN» i `index.html`, og et lite skript nederst i `<head>`.
+
+- Alt på dashbordet følger `--dash-max-w` (1280 px). I den installerte appen (`display-mode: standalone` /
+  `window-controls-overlay`; på iOS klassen `vp-ios-app` på `<html>`) settes den til `--dash-max-w-app` (1800 px).
+  **Tallet endres ett sted: `--dash-max-w-app`.** Ny dashbord-del → `max-width:var(--dash-max-w)`, aldri et eget tall.
+- Kundens flater (`?present=`, `?kunde=`, `?forslag=`, `?invite=`, `?embed=app` → klassen `vp-smal-flate` på
+  `<html>`, satt av skriptet i `<head>`) og `body.app-embed` får aldri den brede grensen. **Ny kundeflate med egen
+  nøkkel i adressen → legg nøkkelen inn i skriptet.**
+- I standardoppsettet (ikke `.pl-cols-on`) er kolonnene Av, Type, Status og Oppdatert låst til innholdet
+  (`width:1px`), så plass som er til overs går til Firma og Prosjekt. **Ny smal kolonne → inn i samme regel.**
+- Overskriften «Av» har `title="Prosjektert av"`. Kolonnen er 44 px = minstebredden for `resp` i `_PL_COLS`
+  (endres den ene, endres den andre).
+- Headless Chrome kan ikke settes i `display-mode: standalone`. Testen leser `@media`-regelen fra stilarket og
+  prøver virkningen med `vp-ios-app`, som har samme regel.
+- Regresjon: `_dashWidthRegressionTest280`. Skjermbilder:
+  `node -e ' import("./docs/280/probe/bilder.mjs") ' x <adresse> etter`.
+
+---
+
 # Documentation, Warranty & Claims Module (implemented — Fase 1–3)
 
 A separate, mobile-first module on the same login, built on top of existing

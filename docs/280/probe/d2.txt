@@ -1,0 +1,10 @@
+@@@ FINN
+- **Sist gjort:** 279 Neste prosjekt åpnet i Liste
+@@@ SETT
+- **Sist gjort:** 280 Prosjektlista: bredere i den installerte appen, og «Av» i stedet for «Prosjektert av» (`main`, ikke pushet, ingen SQL). Dashbordet er 1800 px bredt i den installerte appen og 1280 px i en nettleserfane, som før (tallet står ett sted: `--dash-max-w-app`). Kundens flater og innebygd visning er uendret. Overskriften «Prosjektert av» heter «Av» (hele teksten ved musepeker), kolonnen er 44 px (før 121), og ekstra plass går til Firma og Prosjekt. Lagrede kolonnebredder (277) gjelder som før. Ny test `_dashWidthRegressionTest280` 27/27 (13 av 13 mutasjoner fanges); hele suiten uten innlogging: 128 tester og 9 røde før, 129 og 8 røde etter, ingen nye. **Ikke prøvd i en ekte installert app** (headless Chrome kan ikke settes i app-modus; prøvd med iOS-klassen, som har samme CSS-regel), på iPhone eller Windows. Før det: 279 Neste prosjekt åpnet i Liste
+@@@ SLUTT
+@@@ FINN
+- **Neste steg:** 279: prøv selv
+@@@ SETT
+- **Neste steg:** 280: åpne den installerte appen på den store skjermen (lista skal være 1800 px bred) og en vanlig fane (1280 som før, kolonnen heter «Av»), og les `docs/280/SPØRSMÅL.md` (viktigst 1 om toppen av dashbordet, 4 om lagrede kolonnebredder, 7 om at ekte app ikke er prøvd); så `git push`. 279: prøv selv
+@@@ SLUTT

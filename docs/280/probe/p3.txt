@@ -1,0 +1,5 @@
+@@@ FINN
+.pl-th[data-col="resp"]{width:28px}   /* + 16 px luft = 44 px, minstebredden i _PL_COLS */
+@@@ SETT
+.pl-th[data-col="resp"]{width:44px}   /* = minstebredden i _PL_COLS (border-box) */
+@@@ SLUTT

@@ -1,0 +1,5 @@
+@@@ FINN
+.pl-th[data-col="resp"]{width:44px}   /* = minstebredden i _PL_COLS (border-box) */
+@@@ SETT
+.pl-th[data-col="resp"]{width:1px;min-width:44px}   /* 44 = minstebredden i _PL_COLS: ingen hopp når brukeren tar i håndtaket, heller ikke når tabellen er trang */
+@@@ SLUTT

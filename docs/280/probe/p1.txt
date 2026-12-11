@@ -1,0 +1,51 @@
+@@@ FINN
+.dash{display:flex;flex-direction:column;align-items:center;padding:26px 24px;max-width:var(--dash-max-w);width:100%;margin:0 auto;gap:14px;text-align:center}
+@@@ SETT
+/* ═══ 280 · BREDERE DASHBORD I DEN INSTALLERTE APPEN ═══
+   Kenneth 11.12.2026: den installerte appen brukes på store skjermer, og lista sto i en stripe på
+   1280 px midt på. I appen (display-mode standalone / window-controls-overlay; iOS: klassen
+   `vp-ios-app` satt av skriptet nederst i <head>) er grensen `--dash-max-w-app`. ENDRE TALLET HER.
+   En vanlig nettleserfane er uendret (1280). Kundens flater (`?present=`, `?kunde=`, `?forslag=`,
+   `?invite=` → klassen `vp-smal-flate` på <html>) og `body.app-embed` får aldri den brede grensen.
+   På en smalere skjerm fyller dashbordet bare bredden (max-width), som før. */
+#project-list-screen{--dash-max-w-app:1800px}
+@media (display-mode:standalone),(display-mode:window-controls-overlay){
+  html:not(.vp-smal-flate) body:not(.app-embed) #project-list-screen{--dash-max-w:var(--dash-max-w-app)}
+}
+html.vp-ios-app:not(.vp-smal-flate) body:not(.app-embed) #project-list-screen{--dash-max-w:var(--dash-max-w-app)}
+.dash{display:flex;flex-direction:column;align-items:center;padding:26px 24px;max-width:var(--dash-max-w);width:100%;margin:0 auto;gap:14px;text-align:center}
+@@@ SLUTT
+@@@ FINN
+.pl-td-resp{color:var(--muted);width:64px;overflow:hidden;
+@@@ SETT
+/* 280 (Kenneth 11.12.2026, «Prosjektert av tar mye plass, når det kun er to bokstaver»): overskriften
+   er «Av» (hele teksten i `title`), og kolonnen er så smal som initialene trenger (width:1px + nowrap
+   = innholdets bredde). I standardoppsettet (ikke `.pl-cols-on`) er også Type, Status og Oppdatert
+   låst til innholdet, så plass som er til overs går til Firma og Prosjekt — ikke til dem. */
+.pl-table:not(.pl-cols-on) .pl-th[data-col="resp"],.pl-table:not(.pl-cols-on) .pl-th[data-col="type"],.pl-table:not(.pl-cols-on) .pl-th[data-col="status"],.pl-table:not(.pl-cols-on) .pl-th[data-col="date"]{width:1px}
+.pl-td-resp{color:var(--muted);width:1px;overflow:hidden;
+@@@ SLUTT
+@@@ FINN
+<th class="pl-th" data-col="resp">Prosjektert av<span
+@@@ SETT
+<th class="pl-th" data-col="resp" title="Prosjektert av">Av<span
+@@@ SLUTT
+@@@ FINN
+</head>
+<body class="light-theme">
+@@@ SETT
+<script>
+/* 280: bredere dashbord i den installerte appen (CSS-blokken «280»). Kjøres før første tegning.
+   `vp-smal-flate` = kundens flater og innebygd visning, som aldri skal få den brede grensen.
+   `vp-ios-app` = installert på iOS, der `display-mode` ikke alltid sier fra (navigator.standalone). */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search), d = document.documentElement;
+    if (q.has('present') || q.has('kunde') || q.has('forslag') || q.has('invite') || q.get('embed') === 'app') d.classList.add('vp-smal-flate');
+    if (navigator.standalone === true) d.classList.add('vp-ios-app');
+  } catch (e) {}
+})();
+</script>
+</head>
+<body class="light-theme">
+@@@ SLUTT

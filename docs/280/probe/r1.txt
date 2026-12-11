@@ -1,0 +1,12 @@
+@@@ FINN
+| Fane 1920 px, etter | 1232 (går opp) | ca. 314 | ca. 334 | 44 | 47 | 109 | 150 |
+| App 2560 px, etter | 1752 | ca. 565 | ca. 602 | 44 | 47 | 109 | 150 |
+@@@ SETT
+| Fane 1920 px, etter | 1232 (går opp) | 314 | 334 | 44 | 47 | 109 | 150 |
+| App 2560 px, etter | 1752 | 566 | 602 | 44 | 47 | 109 | 150 |
+@@@ SLUTT
+@@@ FINN
+
+(«ca.»: Firma og Prosjekt ble målt da «Av» var 34 px; de siste 10 px er regnet fra, ikke målt på nytt.)
+@@@ SETT
+@@@ SLUTT

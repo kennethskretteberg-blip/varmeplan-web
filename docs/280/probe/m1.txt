@@ -1,0 +1,11 @@
+@@@ FINN
+if (MODUS === 'app') await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'display-mode', value: 'standalone' }] });
+await p.goto(BASE + '/?dev' + Q);
+await sov(9000);
+@@@ SETT
+await p.goto(BASE + '/?dev' + Q);
+// Headless Chrome kan ikke settes i display-mode standalone over CDP (målt: setEmulatedMedia tar imot, men
+// matchMedia svarer false). «app» = klassen vp-ios-app, som har NØYAKTIG samme regel som @media-blokken.
+if (MODUS === 'app') await p.eval(`document.documentElement.classList.add('vp-ios-app')`);
+await sov(9000);
+@@@ SLUTT
