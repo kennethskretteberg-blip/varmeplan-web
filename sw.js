@@ -1,4 +1,5 @@
-// Varmeplan service worker (065, bygget om i 265; 271: ny logo, logo/ i fillista).
+// Varmeplan service worker (065, bygget om i 265; 271: ny logo, logo/ i fillista;
+// 283: ikonene ligger i icons/v2/).
 //
 // HOVEDREGEL (065, og den står): med nett får brukeren ALLTID nyeste versjon. Appen endres flere
 // ganger om dagen, og en worker som serverte en lagret index.html, ville gitt gårsdagens kode.
@@ -22,7 +23,7 @@
 //
 // Ny fil i vendor/ (se CLAUDE.md, «Oppgradere et bibliotek»): bytt stien i FILER under.
 
-const SW_VERSION = '265-1';
+const SW_VERSION = '283-1';
 const CACHE = 'varmeplan-offline-v1';
 const NETT_VENT_MS = 8000;
 const AV_FIL = '/sw-av.txt';
@@ -70,14 +71,14 @@ const FILER = [
   '/produktbilder/insnow-300t-matte.jpg',
   '/produktbilder/insnow-kabel.jpg',
   '/produktbilder/underlagsplate-cva54206.jpg',
-  '/icons/favicon.svg',
-  '/icons/favicon-32.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/favicon.ico',
-  '/icons/favicon-16.png',
-  '/icons/apple-touch-icon.png',
-  '/icons/icon-maskable-512.png',
+  '/icons/v2/favicon.svg',
+  '/icons/v2/favicon-32.png',
+  '/icons/v2/icon-192.png',
+  '/icons/v2/icon-512.png',
+  '/icons/v2/favicon.ico',
+  '/icons/v2/favicon-16.png',
+  '/icons/v2/apple-touch-icon.png',
+  '/icons/v2/icon-maskable-512.png',
   '/logo/light_med-undertekst.svg',
   '/logo/light_uten-undertekst.svg',
   '/logo/dark_med-undertekst.svg',

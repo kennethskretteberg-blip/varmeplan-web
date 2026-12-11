@@ -4,6 +4,12 @@ Kronologisk logg over arbeid i `romtegner.html`. Nyeste øverst.
 
 ---
 
+## 283 — Nytt app-ikon og fanikon på nye adresser (11.12.2026, `main`, ikke pushet, ingen SQL)
+
+Kenneth 11.12.2026: «Fav-ikonet i webappen er fortsatt det gamle.» **Sannsynlig årsak:** 271 byttet bildene bak de samme adressene, og Chrome/Edge avgjør på adressen om en installert app har fått nytt ikon. **Nå:** Ikonene brukes nå fra `icons/v2/` i manifestet, `index.html`, `admin.html`, personvernsiden og `sw.js` (`SW_VERSION` 283-1). De gamle adressene svarer fortsatt; `id` og `start_url` i manifestet er uendret. Ny test `_iconUrlRegressionTest283` 25/25 (13 av 13 mutasjoner fanges); hele suiten: 130 tester og 12 røde før, 131 og 13 etter – den ekstra (`_productImagesRegressionTest245`) var bilder som ikke ble lastet i tide, og er grønn 6 av 6 ganger etterpå. **Ikke prøvd i en installert app på Windows.** Se `docs/283/RAPPORT.md` og `docs/283/TIL-KENNETH.md`.
+
+---
+
 ## 282 — Lukk åpne databaseregler: produktene og `projects` (11.12.2026, `main`, ikke pushet, **SQL ikke kjørt**)
 
 Produktene kunne endres og slettes av hvem som helst på nettet, også uten innlogging (tre «Service»-regler for alle roller), og den ubrukte tabellen `projects` var åpen. Ny `supabase-migration-282-lukk-aapne-regler.sql` fjerner reglene. Skrive produkter: superadmin, og eier/admin i en leverandør-bedrift for egne produkter (legge til og endre, ikke slette). Lesing er uendret. `projects` får RLS uten regler; tabellen slettes ikke. Fila er **ikke prøvd mot en database**. Ingen kode er endret. Se `docs/282/RAPPORT.md`.

@@ -790,6 +790,10 @@ ny utgave kopieres inn på nytt med `docs/271/probe/kopier.mjs` (lager også de 
   logo foran). Under 1360 px vindusbredde vises ikonet alene.
 - **Turkis (`--accent`) er UI-fargen og er ikke logofarge lenger.** Mørkeblå #16324F er merkevaren, oransje
   #F2A541 brukes bare i merket.
+- **Ikonene brukes fra `icons/v2/` (283).** Chrome og Edge kjenner et app-ikon på adressen. **Nytt bilde → ny mappe
+  (`icons/v3/`), aldri nytt innhold på en adresse som er i bruk.** Bytt i manifestet, `index.html`, `admin.html`,
+  `personvern/index.html`, `FILER` i `sw.js` og `_IKON_MAPPE`. Filene rett i `icons/` ligger der bare for gamle lenker.
+  Endre aldri `id` eller `start_url` i manifestet (da blir det en ny app). Regresjon: `_iconUrlRegressionTest283`.
 - **Ny logofil som siden bruker → også i `FILER` i `sw.js`** (ellers mangler den uten nett; testen sammenligner).
   «Trenger internett»-siden i `sw.js` har logoen innebygd som SVG, fordi den vises når ingenting kan hentes.
 - **PDF-forsiden:** `_vpLogoPdfPreload` laster PNG-en før PDF-en bygges (som produktbildene i 245). Lastes den

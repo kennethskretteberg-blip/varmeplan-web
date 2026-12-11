@@ -78,7 +78,7 @@ try {
   sjekk('A4 ingen offline-database og ikke noe flagg', !a1.harOfflineDb && a1.flagg === null, a1);
   const a1sw = await p.eval(`_offSwSend({ type: 'vp-status' }, 4000)`);
   ut.steg.A_sw = a1sw;
-  sjekk('A5 workeren er 265 og sier «ikke på»', a1sw && a1sw.versjon === '265-1' && a1sw.paa === false && a1sw.fraKopi === false, a1sw);
+  sjekk('A5 workeren er 265 og sier «ikke på»', a1sw && a1sw.versjon === '283-1' && a1sw.paa === false && a1sw.fraKopi === false, a1sw);
   await stoppTjener(); await nett(true);
   await gaa(BASE + '/', 1500);
   const a2 = await tilstand();
