@@ -1,0 +1,41 @@
+@@@ LINJE 119870 119870 _omDisabled = true;
+@@@ SLUTT
+@@@ LINJE 120224 120224 _omDisabled = true;
+@@@ SLUTT
+@@@ LINJE 120410 120412 const linjeC = linjer().join('|')
+    const linjeC = linjer().join('|'), indC = _offIndTilstand();
+    check('C12 (276): lista uten nett har ingen linje; indikatoren er gul, og forklaringen varsler om det som har ligget i mer enn ett døgn', linjeC === '' && indC.slag === 'venter' && /^Uten nett – \d+ endringer venter$/.test(indC.tekst)
+      && /2 prosjekter har ligget usendt i mer enn ett døgn \(lengst 2 dager\)\./.test(indC.tittel), { linjeC, indC });
+@@@ SLUTT
+@@@ LINJE 120417 120418 const linjeMed = linjer().join('|');
+    const linjeMed = linjer().join('|'), indMed = _offIndTilstand();
+    check('C14 (276): med nett er det heller ingen linje på lista; indikatoren sier fra, og forklaringen har varselet', linjeMed === '' && ['valg', 'venter'].includes(indMed.slag) && /venter$|trenger et valg$/.test(indMed.tekst)
+      && /2 prosjekter har ligget usendt i mer enn ett døgn/.test(indMed.tittel), { linjeMed, indMed });
+@@@ SLUTT
+@@@ LINJE 120425 120425 const linjeKf = linjer().join('|');
+    const linjeKf = linjer().join('|'), indKf = _offIndTilstand();
+@@@ SLUTT
+@@@ LINJE 120427 120427 check('C16: står bare et prosjekt med to versjoner igjen
+    check('C16 (276): står bare et prosjekt med to versjoner igjen etter ett døgn, er indikatoren rød og forklaringen sier hvor lenge', linjeKf === '' && indKf.slag === 'valg' && indKf.tekst === '1 prosjekt trenger et valg'
+      && /Ett prosjekt har ligget usendt i 2 dager\. Koble maskinen til nettet, eller lagre det som fil\./.test(indKf.tittel), { linjeKf, indKf });
+@@@ SLUTT
+@@@ LINJE 120770 120773 const b5 = await _omAvstem();
+    check('B5 (276): INGEN merker «Tatt med offline av …», ingen maskin-id, og merketabellen spørres ikke', srv.marks().length === 0 && localStorage.getItem('vp_offline_maskin') === null
+      && !srv.log.some(l => l.table === 'project_offline_marks'), { merker: srv.marks() });
+    check('B6 (276): lista har ingen merker på radene, og menyen har ikke «Ta med offline» mens alle aktive tas med', _offBadge({ id: 'a1' }) === '' && _offMenyPunkt({ id: 'a1', org_id: ORG, user_id: KOLLEGA }) === '' && _offTattMed.get('a1').auto === true);
+@@@ SLUTT
+@@@ LINJE 120826 120830 const c10 = await _offTaMed('a1');
+    const c10 = await _offTaMed('a1');
+    check('C10 (276): «Ta med offline» på et slikt prosjekt gjør det til et valgt prosjekt — uten merke i databasen og uten merke på raden', c10 === true && kopi('a1').auto === undefined && srv.marks().length === 0 && _offTattMed.get('a1').auto === false
+      && _offBadge({ id: 'a1' }) === '', { c10, merker: srv.marks(), toast });
+@@@ SLUTT
+@@@ LINJE 120834 120835 const c13 = await _offFjern('a1');
+    const c13 = await _offFjern('a1');
+    check('C13 (276): «Fjern fra denne maskinen» mens alle aktive tas med: kopien ligger igjen som hentet automatisk', c13 === true && !!kopi('a1') && kopi('a1').auto === true && srv.marks().length === 0
+@@@ SLUTT
+@@@ LINJE 120875 120875 await _offTaMed('a1'); await vent(() => srv.marks().length === 1);
+    await _offTaMed('a1');
+@@@ SLUTT
+@@@ LINJE 120937 120937 check('J5: merket settes bare av
+    check('J5 (276): ingenting setter merker lenger — verken hentingen eller «Ta med offline»', !/_omSett|project_offline_marks/.test(kilde + kilde2 + src(_offTaMed.toString()) + src(_offFjern.toString())));
+@@@ SLUTT

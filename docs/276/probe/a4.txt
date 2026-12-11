@@ -1,0 +1,71 @@
+@@@ FINN
+  // 267: «Se på dem først», og «Åpne skrivebeskyttet» fra varselet om at prosjektet er tatt med offline.
+@@@ SETT
+  // 267: «Se på dem først».
+@@@ SLUTT
+@@@ FINN
+ : 'din versjon') + '. Velg versjon for å arbeide videre.';
+  if (r.kind === 'offlineMerke') return (r.navn || 'En kollega') + ' har tatt prosjektet med offline.';
+@@@ SETT
+ : 'din versjon') + '. Velg versjon for å arbeide videre.';
+@@@ SLUTT
+@@@ FINN
+    const orgStatusP = _fetchOrgStatusRows();
+    // 267: merkene «Tatt med offline av …» hentes i samme runde (eget, lite spørsmål). Mangler
+    // tabellen, spørres det ikke igjen i denne økta, og ingen merker vises (fail-open).
+    const omP = _omHent();
+@@@ SETT
+    const orgStatusP = _fetchOrgStatusRows();
+@@@ SLUTT
+@@@ FINN
+    _orgStatusIndex(await orgStatusP);
+    _omIndekser(await omP);
+@@@ SETT
+    _orgStatusIndex(await orgStatusP);
+@@@ SLUTT
+@@@ FINN
+  // Låsen: «Åpne for redigering» og «Prøv igjen» spør serveren. (Timerne kaller stille og slipper forbi.)
+  { fn: '_omAapneForRedigering' }, { fn: '_lockRetryNow', naar: a => !a[0] },
+@@@ SETT
+  // Låsen: «Prøv igjen» spør serveren. (Timerne kaller stille og slipper forbi.)
+  { fn: '_lockRetryNow', naar: a => !a[0] },
+@@@ SLUTT
+@@@ FINN
+graa: ['_omAapneForRedigering', '_lockRetryNow']
+@@@ SETT
+graa: ['_lockRetryNow']
+@@@ SLUTT
+@@@ FINN
+// ── Merket «Tatt med offline av …» (PLAN 4.6 punkt 2) ─────────────────────────────────────
+@@@ SETT
+// ── Merket «Tatt med offline av …» (267) er FJERNET i 276 ─────────────────────────────────
+// Appen verken leser eller skriver tabellen bak merket lenger: ingen merker i lista, ikke noe varsel
+// når prosjektet åpnes, ingen maskin-id. Tabellen står urørt i databasen (ingen SQL); radene som
+// ligger der, vises ikke. Vernet er låsen (060) når begge er på nett, og valget mellom versjoner
+// (266/267) etter arbeid uten nett. Regresjon: _offlineQuietRegressionTest276 (del F).
+
+@@@ SLUTT
+@@@ FINN
+//
+// MERKET «Tatt med offline av …» (`_om…`): en rad i `project_offline_marks` per prosjekt, bruker
+// og maskin. Fail-open: finnes ikke tabellen, vises ingen merker og ingen varsler (`_omDisabled`).
+const _OM_TABELL = 'project_offline_marks';
+const _OM_KOL = 'project_id, user_id, user_name, taken_at, seen_at, device_id, device_name';
+const _OM_MASKIN = 'vp_offline_maskin';       // { id, navn } for denne nettleseren (lages ved første «Ta med»)
+@@@ SETT
+//
+// MERKET «Tatt med offline av …» fra 267 er fjernet i 276 (se lenger ned).
+@@@ SLUTT
+@@@ FINN
+let _omDisabled = false;   // tabellen finnes ikke → ingen merker, ingen flere spørringer
+let _omLogget = false;
+let _omIndex = new Map();  // prosjekt-id → [merker], fra siste henting av prosjektlista
+let _omVarslet = new Set();   // prosjekter det er varslet om i denne økta («Åpne likevel»)
+@@@ SETT
+// (276: variablene for merket «Tatt med offline av …» er fjernet.)
+@@@ SLUTT
+@@@ FINN
+// SQL: supabase-migration-267-offline-merke.sql (bare merket trenger den).
+@@@ SETT
+// SQL: supabase-migration-267-offline-merke.sql (bare merket trengte den; merket er fjernet i 276).
+@@@ SLUTT

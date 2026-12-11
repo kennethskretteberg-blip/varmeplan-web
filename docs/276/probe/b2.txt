@@ -1,0 +1,92 @@
+@@@ FINN
+    _offValgLagre(valg);
+    if (!(await _offAlleMaskinPaa(true))) {
+      _offValgLagre(foer);
+@@@ SETT
+    const hadde = _offValgHarValgt();   // 276: uten eget valg fra før skal et mislykket forsøk ikke etterlate et
+    _offValgLagre(valg);
+    if (!(await _offAlleMaskinPaa(true))) {
+      _offValgLagre(hadde ? foer : null);
+@@@ SLUTT
+@@@ FINN
+// ── «Krever internett» (PLAN 4.8) ─────────────────────────────────────────────────────────
+@@@ SETT
+// ═══ 276 · STILLE STATUS: ÉN INDIKATOR VED BRUKERKNAPPEN ══════════════════════════════════
+// Rapport: docs/276/RAPPORT.md. Ingen SQL. Prinsippet (Kenneth 11.12.2026): stille når alt er i orden,
+// tydelig bare når noe krever handling.
+//   · RADENE i prosjektlista har bare unntakene («Ikke sendt», «To versjoner – velg») — `_offBadge`.
+//   · INDIKATOREN (`.off-ind`, et lite sky-ikon til venstre for brukerknappen, i lista og i et åpent
+//     prosjekt) har fire tilstander — `_offIndTilstand()`:
+//       ok      grå, ingen tekst           alt er lagret
+//       henter  blå, med fremdrift         «Henter prosjekter … 120 av 247» (første henting / store oppdateringer)
+//       venter  gul                        «Uten nett – N endringer venter» (eller «N endringer venter» når sendingen ikke er gått)
+//       valg    rød                        «N prosjekter trenger et valg» (to versjoner)
+//     Trykk åpner panelet «På denne maskinen». Den finnes bare når offline er i bruk på maskinen
+//     (bryteren står på, eller appen er startet uten nett) — ellers er alt som før.
+//   · LINJA ØVERST om «Uten nett» på prosjektlista er erstattet av indikatoren. I et åpent prosjekt
+//     står linja (og banneret for skrivebeskyttet) som før, så det synes tydelig at man er uten nett.
+//     Linjene som krever handling, står også: 30-dagersvarselet, «Nettet er tilbake», «To versjoner».
+const _OFF_IND_MIN_HENT = 10;   // blå fremdrift bare når så mange skal hentes (ikke ved hver lille oppfrisking)
+function _offIndVises() { return !!_currentUser && (_offUtenNett || _offFlagg()) && !_pwaKundeflate() && !_isAppEmbed(); }
+// Ren (leser bare speilet `_offTattMed`, `_offAlle` og nett-flaggene): hva skal indikatoren si nå?
+function _offIndTilstand() {
+  const en = n => n === 1 ? '1 endring venter' : n + ' endringer venter';
+  let valg = 0, venter = 0;
+  for (const m of _offTattMed.values()) { if (!m.usynket) continue; if (m.konflikt) valg++; else venter++; }
+  const utenNett = (_offUtenNett && !_offNettErTilbake) || (!_offUtenNett && _isOffline === true);
+  const gml = _offGamleTekst(_offGamleUsynkede());
+  const trykk = ' Trykk for å se hva som ligger på denne maskinen.';
+  if (utenNett) {
+    const n = valg + venter;
+    return { slag: 'venter', ikon: 'uten', n, utenNett: true, tekst: 'Uten nett' + (n ? ' – ' + en(n) : ''),
+      tittel: (n ? 'Endringene ligger på denne maskinen og sendes når nettet er tilbake.' : 'Du arbeider uten nett, med prosjektene som ligger på denne maskinen.') + (gml ? ' ' + gml : '') + trykk };
+  }
+  if (valg) return { slag: 'valg', ikon: 'valg', n: valg, tekst: (valg === 1 ? '1 prosjekt trenger' : valg + ' prosjekter trenger') + ' et valg',
+    tittel: 'En annen har også endret ' + (valg === 1 ? 'prosjektet' : 'prosjektene') + '. Ingenting er skrevet over, og ingenting sendes før du har valgt versjon.' + trykk };
+  if (venter) return { slag: 'venter', ikon: 'opp', n: venter, tekst: en(venter),
+    tittel: 'Endringene ligger på denne maskinen og er ikke sendt ennå. De sendes av seg selv.' + (gml ? ' ' + gml : '') + trykk };
+  const a = _offAlle || {};
+  if (a.stoppet === 'plass') return { slag: 'venter', ikon: 'valg', n: 0, tekst: 'Lite plass – hentingen er stoppet',
+    tittel: 'Det er lite ledig plass på denne maskinen, så ikke alle prosjektene er hentet.' + trykk };
+  if (a.gaar && a.totalt && (a.hentes || 0) >= _OFF_IND_MIN_HENT) return { slag: 'henter', ikon: 'ned', n: a.ferdig || 0, totalt: a.totalt,
+    andel: Math.max(0, Math.min(1, (a.ferdig || 0) / a.totalt)), tekst: 'Henter prosjekter … ' + (a.ferdig || 0) + ' av ' + a.totalt,
+    tittel: 'Prosjektene lagres på denne maskinen, så de kan åpnes uten nett. Du kan arbeide som vanlig imens.' };
+  return { slag: 'ok', ikon: 'ok', n: 0, tekst: '', tittel: 'Alt er lagret.' + (_offTattMed.size ? ' Prosjektene ligger også på denne maskinen og kan åpnes uten nett.' : '') + trykk };
+}
+// Ren: innholdet i knappen. `kort` = verktøylinja i et åpent prosjekt (bare ikonet; teksten står i forklaringen).
+function _offIndHtml(t, kort) {
+  const tegn = { ok: '<path d="M9.2 12.8l2 2 3.8-4"/>', ned: '<path d="M12 9.8v5.2M9.8 13l2.2 2.2 2.2-2.2"/>', opp: '<path d="M12 15.4v-5.2M9.8 12.4 12 10.2l2.2 2.2"/>',
+    valg: '<path d="M12 9.6v3.4M12 15.4v.2"/>', uten: '<path d="M4 3.5l16 17"/>' };
+  return '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex:0 0 auto">'
+    + '<path d="M7 18.5a4.2 4.2 0 0 1-.6-8.36A5.6 5.6 0 0 1 17.3 9.3 4.6 4.6 0 0 1 17.4 18.5H7z"/>' + (tegn[t.ikon] || '') + '</svg>'
+    + ((t.tekst && !kort) ? '<span class="off-ind-tekst">' + _esc(t.tekst) + '</span>' : '')
+    + (t.slag === 'henter' ? '<span class="off-ind-bar"><i style="width:' + Math.round((t.andel || 0) * 100) + '%"></i></span>' : '');
+}
+// Tegner indikatoren begge steder (prosjektlista og verktøylinja). Trygg å kalle når som helst.
+function _offIndPaint() {
+  try {
+    const vis = _offIndVises(), t = vis ? _offIndTilstand() : null;
+    document.body.classList.toggle('har-off-ind', vis);
+    for (const [wrapId, kort] of [['dash-avatar-wrap', false], ['topbar-avatar-wrap', true]]) {
+      const w = document.getElementById(wrapId);
+      if (!w) continue;
+      let el = w.querySelector('.off-ind');
+      if (!vis || !w.firstElementChild || (w.children.length === 1 && el)) { if (el) el.remove(); continue; }
+      if (!el) {
+        el = document.createElement('button');
+        el.type = 'button'; el.className = 'off-ind';
+        el.addEventListener('click', ev => { ev.stopPropagation(); _offPanelAapne(); });
+        w.insertBefore(el, w.firstChild);
+      }
+      const html = _offIndHtml(t, kort), tittel = (kort && t.tekst ? t.tekst + '. ' : '') + t.tittel;
+      if (el.dataset.offInd !== t.slag) el.dataset.offInd = t.slag;
+      if (el.getAttribute('title') !== tittel) { el.setAttribute('title', tittel); el.setAttribute('aria-label', (t.tekst || 'Alt er lagret') + '. På denne maskinen'); }
+      if (el._html !== html) { el.innerHTML = html; el._html = html; }
+    }
+  } catch (e) {}
+}
+window.addEventListener('online', () => { setTimeout(_offIndPaint, 60); });
+window.addEventListener('offline', () => { setTimeout(_offIndPaint, 60); });
+
+// ── «Krever internett» (PLAN 4.8) ─────────────────────────────────────────────────────────
+@@@ SLUTT

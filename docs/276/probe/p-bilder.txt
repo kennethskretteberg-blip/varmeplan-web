@@ -1,0 +1,10 @@
+@@@ FINN
+document.getElementById('project-list-screen').style.display = 'none'; _vpLinjerPaint();
+@@@ SETT
+document.getElementById('project-list-screen').style.display = 'none'; document.getElementById('app').style.display = 'flex'; _vpLinjerPaint();
+@@@ SLUTT
+@@@ FINN
+  await p.eval(`(() => { document.getElementById('project-list-screen').style.display = 'flex'; })()`);
+@@@ SETT
+  await p.eval(`(() => { document.getElementById('project-list-screen').style.display = 'flex'; document.getElementById('app').style.display = 'none'; })()`);
+@@@ SLUTT

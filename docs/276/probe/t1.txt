@@ -1,0 +1,32 @@
+@@@ LINJE 73882 73883 navn: 'Tatt med offline av en annen'
+@@@ SLUTT
+@@@ LINJE 118653 118653 _omDisabled = true;
+@@@ SLUTT
+@@@ LINJE 118709 118709 check('C5: knappen sier
+    check('C5 (276): menyen til et eget prosjekt har «Ta med offline» (knappen på raden er borte)', />Ta med offline</.test(_offMenyPunkt({ id: 'a', org_id: ORG, user_id: ME })) && /_offTaMed\('a'\)/.test(_offMenyPunkt({ id: 'a', org_id: ORG, user_id: ME })) && _offMenyValg({ id: 'a', org_id: ORG, user_id: ME }) === 'ta');
+@@@ SLUTT
+@@@ LINJE 118722 118722 check('D7: workeren fikk beskjed
+    check('D7 (276): workeren fikk beskjed og flagget er satt; raden har INGEN merker, og menyen har «Fjern fra denne maskinen»', swMeldinger.some(m => m.type === 'vp-offline' && m.on === true) && swPaa && flagg === true && _offBadge({ id: 'p1' }) === '' && /Fjern fra denne maskinen/.test(_offMenyPunkt({ id: 'p1' })), swMeldinger);
+@@@ SLUTT
+@@@ LINJE 118856 118859 check('I1: på lista uten nett'
+    check('I1 (276): på lista uten nett er det ingen linje — indikatoren ved brukerknappen sier «Uten nett»', linjer().length === 0 && _offIndTilstand().slag === 'venter' && _offIndTilstand().tekst === 'Uten nett', [linjer(), _offIndTilstand().tekst]);
+    _offIdent = { sisteKontakt: Date.now() - 26 * D - 9000 }; _vpLinjerPaint();
+    check('I3 (276): fra dag 25 står varselet som linje øverst (det krever handling)', /^Maskinen har vært uten nett i 26 dager\. Koble den til nettet innen 4 dager\.$/.test(linjer().join('|')), linjer());
+    check('I2: lista og banneret flyttes ned under linja', parseInt(getComputedStyle(document.documentElement).getPropertyValue('--vp-linjer-h')) > 10 && parseInt(getComputedStyle(document.getElementById('project-list-screen')).top) > 10, getComputedStyle(document.documentElement).getPropertyValue('--vp-linjer-h'));
+@@@ SLUTT
+@@@ LINJE 118999 118999 _omDisabled = true;
+@@@ SLUTT
+@@@ LINJE 119070 119071 check('D2: raden er merket
+    check('D2 (276): raden er merket «Ikke sendt» (gul)', />Ikke sendt</.test(_offBadge({ id: 'p1' })) && /data-off="usynket"/.test(_offBadge({ id: 'p1' })) && /Endringene sendes når nettet er tilbake/.test(_offBadge({ id: 'p1' })), _offBadge({ id: 'p1' }));
+    check('D3 (276): en rad uten endringer har ikke noe merke', _offBadge({ id: 'p2' }) === '', _offBadge({ id: 'p2' }));
+@@@ SLUTT
+@@@ LINJE 119076 119076 check('D6: lista uten nett har linja fra 265'
+    check('D6 (276): lista uten nett har ingen linje; indikatoren sier «Uten nett – N endringer venter»', linjer().length === 0 && _offIndTilstand().slag === 'venter' && /^Uten nett – (1 endring|\d+ endringer) venter$/.test(_offIndTilstand().tekst), [linjer(), _offIndTilstand().tekst]);
+@@@ SLUTT
+@@@ LINJE 119092 119093 check('E8: raden sier
+    check('E8 (276): raden har ikke noe merke når endringene er sendt (før: «Synket kl. 14:32»)', _offBadge({ id: 'p1' }) === '', _offBadge({ id: 'p1' }));
+    check('E9 (276): lagre-indikatoren sier «Lagret …», og meldingen sier at endringene er sendt', /^Lagret /.test(ind().title) && ind().className === 'tb-save saved' && toast.some(t => /Endringene i «Endret uten nett» er sendt/.test(t)), ind().title + ' / ' + toast.join(' | '));
+@@@ SLUTT
+@@@ LINJE 119308 119308 check('L8: på lista med nett
+    check('L8 (276): på lista med nett er det ingen linje; indikatoren sier fra, og raden har «Ikke sendt»', linjer().length === 0 && ['valg', 'venter'].includes(_offIndTilstand().slag) && />Ikke sendt</.test(_offBadge({ id: 'p6' })), [linjer(), _offIndTilstand()]);
+@@@ SLUTT

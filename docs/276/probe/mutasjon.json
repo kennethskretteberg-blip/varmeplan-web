@@ -1,0 +1,147 @@
+{
+ "ingen (kontroll)": {
+  "gode": 56,
+  "av": 56,
+  "rode": []
+ },
+ "standarden gjelder også i en vanlig fane": {
+  "gode": 53,
+  "av": 56,
+  "rode": [
+   "A3: i en vanlig nettleserfane er det av, og ingent",
+   "A12: samme oppstart i en vanlig fane: ingenting sl",
+   "A14: standarden settes først i _offEtterOppstart, "
+  ]
+ },
+ "standarden gjelder også for kundebrukere": {
+  "gode": 54,
+  "av": 56,
+  "rode": [
+   "A4: kundebruker (bedriften har modulliste) får det",
+   "A14: standarden settes først i _offEtterOppstart, "
+  ]
+ },
+ "standarden skriver over brukerens eget valg": {
+  "gode": 53,
+  "av": 56,
+  "rode": [
+   "A6: brukerens eget valg vinner: har brukeren valgt",
+   "A7: … og oppstarten i appen henter da ingenting",
+   "A8: … og «Alle prosjekter» blir stående som valgt"
+  ]
+ },
+ "standarden settes aldri": {
+  "gode": 51,
+  "av": 56,
+  "rode": [
+   "A2: … og skrives som valget «Alle aktive prosjekte",
+   "A10: første oppstart i appen: valget er «alle akti",
+   "A13: plassgrensen fra 275 gjelder fortsatt: under ",
+   "B1: alle seks ligger på maskinen og er sendt: inge",
+   "E5: «Ta med offline», «Fjern», oppstart med hentin"
+  ]
+ },
+ "«Bare valgte» regnes ikke som et valg": {
+  "gode": 54,
+  "av": 56,
+  "rode": [
+   "A6: brukerens eget valg vinner: har brukeren valgt",
+   "A7: … og oppstarten i appen henter da ingenting"
+  ]
+ },
+ "merke på raden også når alt er sendt": {
+  "gode": 53,
+  "av": 56,
+  "rode": [
+   "B1: alle seks ligger på maskinen og er sendt: inge",
+   "B2: valgt ut selv, og nettopp synket: fortsatt ing",
+   "B6: ingen rad sier «Synket», «På denne maskinen» e"
+  ]
+ },
+ "«Ikke sendt» vises ikke": {
+  "gode": 53,
+  "av": 56,
+  "rode": [
+   "B3: lokale endringer som ikke er kommet til server",
+   "B5: forklaringen sier hvem som arbeider i prosjekt",
+   "B6: ingen rad sier «Synket», «På denne maskinen» e"
+  ]
+ },
+ "«To versjoner» vises som «Ikke sendt»": {
+  "gode": 55,
+  "av": 56,
+  "rode": [
+   "B4: to versjoner: «To versjoner – velg» (rød), og "
+  ]
+ },
+ "menyvalget vises også med «alle aktive»": {
+  "gode": 55,
+  "av": 56,
+  "rode": [
+   "B9: med «Alle aktive prosjekter» er det ingenting "
+  ]
+ },
+ "menyvalget vises uten nett": {
+  "gode": 55,
+  "av": 56,
+  "rode": [
+   "B10: uten nett, og for prosjekter som ikke kan tas"
+  ]
+ },
+ "indikatoren: konflikt regnes som ventende": {
+  "gode": 53,
+  "av": 56,
+  "rode": [
+   "C8: rød — «2 prosjekter trenger et valg» (og «1 pr",
+   "C10: rekkefølgen: rød foran gul foran blå; uten ne",
+   "C11: indikatoren står til venstre for brukerknappe"
+  ]
+ },
+ "indikatoren: uten nett vises ikke": {
+  "gode": 52,
+  "av": 56,
+  "rode": [
+   "C5: gul — «Uten nett – 2 endringer venter»",
+   "C6: … også når nettet forsvinner i en app som ble ",
+   "C7: … «1 endring venter» i entall, og bare «Uten n",
+   "C10: rekkefølgen: rød foran gul foran blå; uten ne"
+  ]
+ },
+ "indikatoren: blå også for små hentinger": {
+  "gode": 55,
+  "av": 56,
+  "rode": [
+   "C4: … men ikke ved en liten oppfrisking (3 prosjek"
+  ]
+ },
+ "indikatoren: aldri blå": {
+  "gode": 55,
+  "av": 56,
+  "rode": [
+   "C3: blå — første henting: «Henter prosjekter … 120"
+  ]
+ },
+ "indikatoren: tekst også når alt er i orden": {
+  "gode": 54,
+  "av": 56,
+  "rode": [
+   "C2: grå — alt er lagret: ingen tekst, forklaring n",
+   "C12: når alt er i orden har den ingen tekst, bare "
+  ]
+ },
+ "indikatoren vises uten at offline er i bruk": {
+  "gode": 54,
+  "av": 56,
+  "rode": [
+   "C1: uten offline på maskinen finnes ikke indikator",
+   "C14: slås offline av på maskinen, forsvinner indik"
+  ]
+ },
+ "indikatoren står i verktøylinja også når alt er i orden": {
+  "gode": 55,
+  "av": 56,
+  "rode": [
+   "C12b: … og verktøylinja i et åpent prosjekt er urø"
+  ]
+ }
+}

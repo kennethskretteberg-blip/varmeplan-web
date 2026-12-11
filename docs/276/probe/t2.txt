@@ -1,0 +1,66 @@
+@@@ LINJE 119384 119385 kfNett: _kfNett, kfSer: _kfSer
+    kfNett: _kfNett, kfSer: _kfSer, kfHist: _kfHistGjort,
+    lsMaskin: ls('vp_offline_maskin'), lsSettet: ls(_KF_SETT), vhVist: document.getElementById('vh-overlay').classList.contains('show'), vhHtml: document.getElementById('vh-list').innerHTML };
+@@@ SLUTT
+@@@ LINJE 119467 119468 _kfNett = null; _kfSer = null;
+    _kfNett = null; _kfSer = null; _kfHistGjort = new Set();
+    lsSett('vp_offline_maskin', null); lsSett(_KF_SETT, null);
+@@@ SLUTT
+@@@ LINJE 119472 119472 const omLogg
+    const omLogg = () => srv.log.filter(q => q.table === 'project_offline_marks').length;   // 276: skal stå på 0 gjennom hele testen
+@@@ SLUTT
+@@@ LINJE 119476 119476 const a1 = await _kfKilde('p1')
+    const a1 = await _kfKilde('p1'), a2 = await _kfVelg('p1', { stille: true });
+@@@ SLUTT
+@@@ LINJE 119478 119478 check('A2:
+    check('A2 (276): … og ingen maskin-id lages, og merketabellen spørres ikke', omLogg() === aL && ls('vp_offline_maskin') === null, { n: omLogg() - aL });
+@@@ SLUTT
+@@@ LINJE 119483 119484 check('A6: merket
+    check('A6 (276): merket «Tatt med offline av …» finnes ikke lenger (ingen tekst, ikke noe merke, ikke noe varsel)', typeof _omTekst === 'undefined' && typeof _omBadge === 'undefined' && typeof _omVarsel === 'undefined' && typeof _omSett === 'undefined');
+@@@ SLUTT
+@@@ LINJE 119486 119495 // ── B. Merket settes
+    // ── B. (276) «Ta med offline» setter IKKE noe merke lenger ───────────────────────────
+    flagg = true;
+    for (const id of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']) await _offTaMed(id);
+    await new Promise(x => setTimeout(x, 60));
+    check('B1 (276): «Ta med offline» skriver ingenting i merketabellen og lager ingen maskin-id', srv.marks().length === 0 && omLogg() === aL && ls('vp_offline_maskin') === null && lager.prosjekter.size === 6, { merker: srv.marks().length, n: omLogg() - aL });
+    await _offTaMed('p1'); await new Promise(x => setTimeout(x, 30));
+    check('B2 (276): … heller ikke når det tas med en gang til', srv.marks().length === 0 && omLogg() === aL, srv.marks().length);
+    check('B3 (276): raden har ikke noe merke når alt er sendt (før: «På denne maskinen»)', _offBadge({ id: 'p1' }) === '', _offBadge({ id: 'p1' }));
+@@@ SLUTT
+@@@ LINJE 119656 119656 op = _openCloudProject('p3'); await ventDlg('merke')
+    op = _openCloudProject('p3'); await frist(op);     // der valgte jeg Berits versjon (276: ikke noe varsel først)
+@@@ SLUTT
+@@@ LINJE 119661 119708 // ── I. Merket og varselet hos den andre
+    // ── I. (276) Ingen merker og ikke noe varsel hos den andre ───────────────────────────
+    // Det ligger en rad i tabellen fra før 276 (jeg har «tatt med» p1). Den skal verken leses eller vises.
+    await lukk();
+    srv.edit(s => { s.marks.push({ id: 'm-gammel', project_id: 'p1', user_id: ME, user_name: 'Meg Selv', device_id: 'd-gammel', device_name: 'Chrome på Windows', taken_at: new Date().toISOString(), seen_at: null }); });
+    const iL = omLogg();
+    check('I1 (276): Berit ser ikke «Tatt med offline av …» i prosjektlista', !/Tatt med offline/.test(_offBadge({ id: 'p1' })) && typeof _omBadge === 'undefined', _offBadge({ id: 'p1' }));
+    gjenopprettet = null; op = _openCloudProject('p1'); const kom = await vent(() => !!dlg(), 250); if (kom) _kfLukk(); await frist(op);
+    check('I2 (276): hun åpner prosjektet: ikke noe varsel, vanlig åpning med låsen', kom === false && !!gjenopprettet && S.ui.readOnly === false && _roReason === null && srv.row('p1').locked_by === B && _supabaseProjectId === 'p1', { kom, ro: S.ui.readOnly, grunn: _roReason, laas: srv.row('p1').locked_by });
+    check('I3 (276): merketabellen ble ikke spurt, og raden som lå der, står urørt', omLogg() === iL && srv.marks().length === 1 && srv.marks()[0].id === 'm-gammel', { n: omLogg() - iL, merker: srv.marks().length });
+
+    await lukk();   // Berit går ut av prosjektet og slipper låsen
+    // ── J. (276) Fjern, utlogging og «Ta med» rører ikke merketabellen ───────────────────
+    await megBruker(); await lukk(); _offUtenNett = false;
+    await _offFjern('p2', true);
+    check('J1 (276): «Fjern fra maskinen» fjerner kopien og rører ikke merketabellen', !kopi('p2') && omLogg() === iL && srv.marks().length === 1, srv.marks().map(m => m.project_id));
+    await _offVedUtlogging();
+    _currentUser = { id: ME, email: 'meg@eksempel.no', app_metadata: {}, user_metadata: { full_name: 'Meg Selv' } };
+    check('J3 (276): utlogging fjerner de synkede kopiene; kopien med usendt arbeid står — og merketabellen røres ikke', !!kopi('p6') && kopi('p6').usynket === true && lager.prosjekter.size === 1 && omLogg() === iL && srv.marks().length === 1, { n: omLogg() - iL });
+    await _offLesTattMed();
+    srv.hasMarks = false; varsler.length = 0;
+    const jTatt = await _offTaMed('p1');
+    check('J5 (276): finnes ikke tabellen, merkes ingenting: «Ta med offline» virker, ingen linje i konsollen, ingen dialog', jTatt === true && !!kopi('p1') && !dlg() && omLogg() === iL && !varsler.some(x => /project_offline_marks/.test(x)), { jTatt, varsler });
+    srv.hasMarks = true;
+@@@ SLUTT
+@@@ LINJE 119729 119730 check('L3: de tre dialogene
+    check('L3 (276): de to dialogene står i _DIALOG_TEST_216, og varselet «Tatt med offline av en annen» er borte', ['To versjoner – velg', 'Din versjon ble erstattet'].every(n => navn216.includes(n)) && !navn216.includes('Tatt med offline av en annen'), navn216.slice(-4));
+    check('L4 (276): ingen kode har lest eller skrevet merketabellen i hele testen', omLogg() === 0 && srv.marks().length === 1, { n: omLogg(), merker: srv.marks().length });
+@@@ SLUTT
+@@@ LINJE 119747 119748 _kfNett = keep.kfNett;
+    _kfNett = keep.kfNett; _kfSer = keep.kfSer; _kfHistGjort = keep.kfHist; _kfVelger = null;
+    lsSett('vp_offline_maskin', keep.lsMaskin); lsSett(_KF_SETT, keep.lsSettet);
+@@@ SLUTT

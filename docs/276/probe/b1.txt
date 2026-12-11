@@ -1,0 +1,78 @@
+@@@ FINN
+    if (valg === 'aktive' || valg === 'alle') j[uid] = valg; else delete j[uid];
+@@@ SETT
+    // 276: også «Bare valgte» lagres — det er brukerens eget valg, og da slår ikke standarden i den
+    // installerte appen (`_offStandardSett`) til. `null` fjerner valget (bare tester).
+    if (_OFF_VALG.includes(valg)) j[uid] = valg; else delete j[uid];
+@@@ SLUTT
+@@@ FINN
+function _offValgNavn(v) { return v === 'aktive'
+@@@ SETT
+// 276: har brukeren et valg lagret på denne maskinen (også «Bare valgte»)?
+function _offValgHarValgt() {
+  const uid = _currentUser && _currentUser.id;
+  return !!uid && _OFF_VALG.includes(_offValgLes()[uid]);
+}
+// 276 · STANDARD I DEN INSTALLERTE APPEN (beslutning 1): for interne brukere (ikke kundebedrift —
+// samme skille som resten av offline, `_offBrukerKan`) står «Alle aktive prosjekter» på av seg selv når
+// Varmeplan kjører som installert app (`_pwaStandalone`). I en vanlig nettleserfane er det av, som før.
+// Standarden skrives som et vanlig valg første gang appen starter med nett, og bare når brukeren ikke
+// har valgt noe selv — etterpå gjelder det som står i panelet «På denne maskinen». (Lageret deles av
+// appen og fanene på samme maskin; derfor lagres valget, så en fane ikke rydder bort det appen hentet.)
+function _offStandardAlle() { return !_offUtenNett && _pwaStandalone() && _offStotte() && _offBrukerKan(); }
+function _offStandardSett() {
+  if (!_currentUser || _offValgHarValgt() || !_offStandardAlle()) return false;
+  return _offValgLagre('aktive');
+}
+function _offValgNavn(v) { return v === 'aktive'
+@@@ SLUTT
+@@@ FINN
+  if (_offUtenNett || !_offStotte() || !_currentUser) return;
+  // 275: brukeren har valgt «alle (aktive) prosjekter» på denne maskinen, men bryteren er av (logget ut
+  // og inn igjen): slå den på igjen. Uten valget og uten bryteren: ingenting, som før.
+@@@ SETT
+  if (_offUtenNett || !_offStotte() || !_currentUser) return;
+  // 276: i den installerte appen står «Alle aktive prosjekter» på av seg selv for interne brukere som
+  // ikke har valgt noe selv. Hentingen går i bakgrunnen uten spørsmål (fremdrift i indikatoren og panelet).
+  _offStandardSett();
+  // 275: brukeren har valgt «alle (aktive) prosjekter» på denne maskinen, men bryteren er av (logget ut
+  // og inn igjen): slå den på igjen. Uten valget og uten bryteren: ingenting, som før.
+@@@ SLUTT
+@@@ FINN
+const _offAlleNy = () => ({ gaar: false, ferdig: 0, totalt: 0, stoppet: null, sist: null, ledig: null, valg: null });
+@@@ SETT
+const _offAlleNy = () => ({ gaar: false, ferdig: 0, totalt: 0, hentes: 0, stoppet: null, sist: null, ledig: null, valg: null });   // 276: `hentes` = så mange skal hentes i denne runden
+@@@ SLUTT
+@@@ FINN
+  Object.assign(_offAlle, { gaar: true, totalt: plan.totalt, ferdig: plan.ferdig, stoppet: null, ledig: null, valg });
+@@@ SETT
+  Object.assign(_offAlle, { gaar: true, totalt: plan.totalt, ferdig: plan.ferdig, hentes: plan.hent.length, stoppet: null, ledig: null, valg });
+@@@ SLUTT
+@@@ FINN
+    if (el) el.textContent = _offAlleStatusTekst(_offAlle, _offValg(), false);
+  } catch (e) {}
+@@@ SETT
+    if (el) el.textContent = _offAlleStatusTekst(_offAlle, _offValg(), false);
+  } catch (e) {}
+  _offIndPaint();   // 276: «Henter prosjekter … 120 av 247» i indikatoren
+@@@ SLUTT
+@@@ FINN
+    _offAlleP = null; _offAlle.gaar = false;
+@@@ SETT
+    _offAlleP = null; _offAlle.gaar = false; _offIndPaint();
+@@@ SLUTT
+@@@ FINN
+  const hjelp = { valgte: 'De du selv tar med med «Ta med offline» i prosjektlista.',
+@@@ SETT
+  const hjelp = { valgte: 'De du selv tar med med «Ta med offline» i prosjektets meny (⋯ eller høyreklikk) i prosjektlista.',
+@@@ SLUTT
+@@@ FINN
+      + '<p style="margin:0 0 10px">Trykk «Ta med offline» på et prosjekt i prosjektlista. Da kan det åpnes og endres uten nett på denne maskinen.</p>');
+@@@ SETT
+      + '<p style="margin:0 0 10px">Velg «Ta med offline» i menyen til et prosjekt i prosjektlista (⋯ eller høyreklikk). Da kan det åpnes og endres uten nett på denne maskinen.</p>');
+@@@ SLUTT
+@@@ FINN
+    saved:   opts.synket ? (label ? ('Synket ' + label) : 'Synket') : (label ? ('Lagret ' + label) : 'Lagret'),
+@@@ SETT
+    saved:   label ? ('Lagret ' + label) : 'Lagret',   // 276: «Lagret» også etter en synk (før: «Synket …»)
+@@@ SLUTT

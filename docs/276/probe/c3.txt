@@ -1,0 +1,7 @@
+@@@ FINN
+    check('A3: … og tilbake til standard fjerner nøkkelen', localStorage.getItem(_OFF_VALG_NOKKEL) === null);
+@@@ SETT
+    check('A3 (276): … og «Bare valgte» lagres også, som brukerens eget valg (da slår ikke standarden i appen til)', JSON.parse(localStorage.getItem(_OFF_VALG_NOKKEL))[ME] === 'valgte' && _offValg() === 'valgte' && _offValgHarValgt() === true);
+    _offValgLagre(null);
+    check('A3b (276): uten lagret valg er nøkkelen borte', localStorage.getItem(_OFF_VALG_NOKKEL) === null && _offValgHarValgt() === false);
+@@@ SLUTT

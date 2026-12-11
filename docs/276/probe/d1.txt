@@ -1,0 +1,11 @@
+@@@ FINN
+    document.body.classList.toggle('har-off-ind', vis);
+@@@ SETT
+    // I verktøylinja står skyen bare når noe trenger oppmerksomhet: da er linja urørt når alt er i orden.
+    document.body.classList.toggle('har-off-ind', !!(vis && t.slag !== 'ok'));
+@@@ SLUTT
+@@@ FINN
+      if (!vis || !w.firstElementChild || (w.children.length === 1 && el)) { if (el) el.remove(); continue; }
+@@@ SETT
+      if (!vis || (kort && t.slag === 'ok') || !w.firstElementChild || (w.children.length === 1 && el)) { if (el) el.remove(); continue; }
+@@@ SLUTT

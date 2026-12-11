@@ -1,0 +1,75 @@
+@@@ FINN
+  _offMerk(kopi);
+  // 267: merket «Tatt med offline av …» som kollegene ser. Ventes ikke på, og er aldri en grunn til
+  // at «Ta med» feiler (mangler tabellen, vises bare ikke merket).
+  _omSett(id, kopi.tattMed);
+@@@ SETT
+  _offMerk(kopi);
+@@@ SLUTT
+@@@ FINN
+  // 275: tas «alle (aktive) prosjekter» med, slettes ikke kopien — den er bare ikke valgt ut lenger
+  // (merket «Tatt med offline av …» fjernes). Hentingen rydder den bort hvis den ikke hører med.
+@@@ SETT
+  // 275: tas «alle (aktive) prosjekter» med, slettes ikke kopien — den er bare ikke valgt ut lenger.
+  // Hentingen rydder den bort hvis den ikke hører med.
+@@@ SLUTT
+@@@ FINN
+    _offMerk(ny); _omFjern(id);
+@@@ SETT
+    _offMerk(ny);
+@@@ SLUTT
+@@@ FINN
+  _offTattMed.delete(id); _offSynkTimerStell();
+  _omFjern(id);   // 267: merket følger kopien. Uten nett ryddes det ved neste oppstart med nett (_omAvstem).
+@@@ SETT
+  _offTattMed.delete(id); _offSynkTimerStell();
+@@@ SLUTT
+@@@ FINN
+  const fjernet = [];
+  try {
+    for (const k of await _offDb.all('prosjekter')) if (k && k.userId === uid && k.usynket !== true) { if (await _offSlettHvisSynket(k.id) && k.auto !== true) fjernet.push(k.id); }
+    await _offDb.del('identitet', uid);
+  } catch (e) { console.warn('[265] rydding ved utlogging:', e && e.message); }
+  // 267: merkene for kopiene som ble fjernet. Før signOut (kalleren), mens økta fortsatt er min.
+  if (fjernet.length) { try { await _omFjern(fjernet); } catch (e) {} }
+@@@ SETT
+  try {
+    for (const k of await _offDb.all('prosjekter')) if (k && k.userId === uid && k.usynket !== true) await _offSlettHvisSynket(k.id);
+    await _offDb.del('identitet', uid);
+  } catch (e) { console.warn('[265] rydding ved utlogging:', e && e.message); }
+@@@ SLUTT
+@@@ FINN
+  // Prosjektet finnes nå i skyen: låsen tas på vanlig måte når det er åpent her (PLAN 4.6 punkt 3),
+  // og kollegene ser merket «Tatt med offline av …» (267).
+@@@ SETT
+  // Prosjektet finnes nå i skyen: låsen tas på vanlig måte når det er åpent her (PLAN 4.6 punkt 3).
+@@@ SLUTT
+@@@ FINN
+  }
+  if (ny) _omSett(k.id, ny.tattMed);
+@@@ SETT
+  }
+@@@ SLUTT
+@@@ FINN
+    await _offRyddAndreBrukere();
+    // 267: merkene «Tatt med offline av …» skal stemme med det som ligger på denne maskinen.
+    await _omAvstem();
+@@@ SETT
+    await _offRyddAndreBrukere();
+@@@ SLUTT
+@@@ FINN
+${_offBadge(p)}${_omBadge(p)}</div>
+@@@ SETT
+${_offBadge(p)}</div>
+@@@ SLUTT
+@@@ FINN
+        ${_offRowBtn(p)}
+        ${_shrCanShare()
+@@@ SETT
+        ${_shrCanShare()
+@@@ SLUTT
+@@@ FINN
+<tr class="pl-tr" onclick="_openCloudProject('${p.id}')">
+@@@ SETT
+<tr class="pl-tr" onclick="_openCloudProject('${p.id}')" oncontextmenu="_plRowCtx(event,'${p.id}')">
+@@@ SLUTT

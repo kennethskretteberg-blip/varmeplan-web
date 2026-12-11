@@ -1,0 +1,6 @@
+@@@ FINN
+    t('I3 Cenika: ingen faner, ingen «Vi fikk jobben»', !_plUseStages() && _plRowActionsHtml(d1, false) === '');
+@@@ SETT
+    // 276: uten trinn finnes ⋯ bare når menyen har «Ta med offline» / «Fjern fra denne maskinen».
+    t('I3 Cenika: ingen faner, ingen «Vi fikk jobben»', !_plUseStages() && !/pl-won-btn/.test(_plRowActionsHtml(d1, false)) && (_offMenyValg(d1) ? /pl-more-btn/.test(_plRowActionsHtml(d1, false)) : _plRowActionsHtml(d1, false) === ''));
+@@@ SLUTT

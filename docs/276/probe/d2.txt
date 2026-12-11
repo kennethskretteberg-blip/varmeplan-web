@@ -1,0 +1,6 @@
+@@@ FINN
+    check('C12: når alt er i orden har den ingen tekst, bare ikonet og forklaringen', !!iD && iD.dataset.offInd === 'ok' && !iD.querySelector('.off-ind-tekst') && iD.textContent.trim() === '' && /^Alt er lagret\./.test(iD.title), iD && iD.outerHTML.slice(0, 200));
+@@@ SETT
+    check('C12: når alt er i orden har den ingen tekst, bare ikonet og forklaringen', !!iD && iD.dataset.offInd === 'ok' && !iD.querySelector('.off-ind-tekst') && iD.textContent.trim() === '' && /^Alt er lagret\./.test(iD.title), iD && iD.outerHTML.slice(0, 200));
+    check('C12b: … og verktøylinja i et åpent prosjekt er urørt (ingen sky, ingen ekstra plass)', !document.querySelector('#topbar-avatar-wrap .off-ind') && !document.body.classList.contains('har-off-ind'));
+@@@ SLUTT

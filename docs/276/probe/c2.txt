@@ -1,0 +1,10 @@
+@@@ FINN
+    srv.edit(s => { s.marks.push({ id: 'm-gammel',
+@@@ SETT
+    srv.edit(s => { s.marks = s.marks || []; s.marks.push({ id: 'm-gammel',
+@@@ SLUTT
+@@@ FINN
+ === '#' + _fmtProjectNo(p1Nr) && /Ikke synket/.test(tr.textContent), { radTekst,
+@@@ SETT
+ === '#' + _fmtProjectNo(p1Nr) && /Ikke sendt/.test(tr.textContent), { radTekst,
+@@@ SLUTT

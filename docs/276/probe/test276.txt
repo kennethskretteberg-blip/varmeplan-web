@@ -1,0 +1,301 @@
+// ═══ 276 · REGRESJON: stille status ═══════════════════════════════════════════════════════
+// Kjør `_offlineQuietRegressionTest276()` i konsollen etter endringer i merkene på radene (`_offBadge`),
+// indikatoren ved brukerknappen (`_offInd…`), standardvalget i den installerte appen (`_offStandard…`)
+// eller linjene øverst. Liksom-lager i minnet, liksom-serveren fra 263, og alt settes tilbake.
+// Del E holder merket «Tatt med offline av …» ute: tabellen skal verken leses eller skrives.
+async function _offlineQuietRegressionTest276() {
+  const results = [];
+  const check = (name, cond, got) => results.push({ name, ok: !!cond, got: cond ? undefined : got });
+  const klon = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+  const lager = { prosjekter: new Map(), konflikter: new Map(), katalog: new Map(), identitet: new Map() };
+  let dbKall = 0;
+  const fake = {
+    get: async (l, k) => { dbKall++; return klon(lager[l].get(k)); },
+    set: async (l, k, v) => { dbKall++; lager[l].set(k, klon(v)); return true; },
+    del: async (l, k) => { dbKall++; lager[l].delete(k); return true; },
+    tom: async (l) => { dbKall++; lager[l].clear(); return true; },
+    all: async (l) => { dbKall++; return [...lager[l].values()].map(klon); },
+    endre: async (l, k, fn) => {
+      dbKall++;
+      const ut = fn(klon(lager[l].get(k)));
+      if (ut === undefined) return ut;
+      if (ut === null) { lager[l].delete(k); return null; }
+      lager[l].set(k, klon(ut));
+      return klon(ut);
+    },
+  };
+  const ekteDb = { get: _offDb.get, set: _offDb.set, del: _offDb.del, tom: _offDb.tom, all: _offDb.all, endre: _offDb.endre };
+  const FN = ['_offFlagg', '_offSettFlagg', '_offSwSend', '_offHarNett', '_showToast', '_renderProjectList', '_restoreProject', '_lockApplyReadOnly',
+    '_invalidateProjectCache', '_offStotte', '_offSynkSnart', '_kundeRefreshStatus', '_kundeMaybeOpenReview', 'alert', 'confirm', '_kfAuto', '_offAvvistAuto',
+    '_hasDesignContent', '_lockRelease', '_updateAuthUserBar', '_offPlass', '_offAlleSnart', '_offVarigLagring', '_pwaStandalone', '_kfBeskjedSjekk'];
+  const ekteFn = {}; for (const n of FN) ekteFn[n] = window[n];
+  const ind = () => document.getElementById('save-indicator');
+  const keep = { user: _currentUser, prof: _currentProfile, org: _userOrg, mem: _userMemberships, akt: _activeOrgId, tatt: _offTattMed, fangst: _offFangst,
+    kunder: _cachedCustomers, uten: _offUtenNett, ident: _offIdent, tilbake: _offNettErTilbake, grunn: _roReason, ro: S.ui.readOnly, pid: _supabaseProjectId,
+    vent: _pendingCloudSync, dirty: _projectDirty, fh: _projectFileHandle, db: _db, rev: _dataRevBase, av: _dataRevDisabled, logget: _dataRevLogged, sendt: _dataRevSent,
+    vindu: _offVinduLagreId, harSynket: _offHarSynket, laas: _lockState, laasAv: _lockDisabled, offline: _isOffline, snapAv: _versionSnapshotDisabled, statusCol: _dbHasStatusCol,
+    navn: S.project.name, beskr: S.project.description, status: S.project.status, projNo: S.project.projectNo,
+    idb: { set: _idb.set, get: _idb.get, delete: _idb.delete, keys: _idb.keys }, warn: console.warn, nyv: _nyvVist, klokke: _offKlokke,
+    listeVis: document.getElementById('project-list-screen').style.display, klasse: document.body.classList.contains('uten-nett'), klasseNytt: document.body.classList.contains('uten-nytt'),
+    indKlasse: ind() ? ind().className : '', indTittel: ind() ? ind().title : '', indHtml: ind() ? ind().innerHTML : '',
+    alle: _offAlle, timer: !!_offAlleTimer, spurt: _offValgSpurt, teller: _autoSaveCount, sisteLagret: _lastSaveTime, cache: _cachedProjects, cacheSkitten: _projectListDirty,
+    lsValg: localStorage.getItem(_OFF_VALG_NOKKEL), lsMaskin: localStorage.getItem('vp_offline_maskin'), persist: Object.getOwnPropertyDescriptor(navigator.storage || {}, 'persist') };
+  const lok = new Map();
+  let flagg = false, nettOk = true, toast = [], okt = null, ledig = 1e10, persistKall = 0, installert = false, varsler = [];
+  const ME = 'u276-meg', KOLLEGA = 'u276-kollega', ORG = 'o276-min';
+  const srv = _dataRevFakeServer263();
+  const Dt = (navn, n) => ({ _version: 2, _format: DATA_FORMAT, project: { name: navn, savedAt: 3000 + (n || 0), status: 'planned' }, rooms: [{ id: 'r' + (n || 0) }] });
+  const kopi = id => lager.prosjekter.get(id);
+  const src = s => String(s).split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+  const vent = async (f, ms) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > (ms || 3000)) return false; await new Promise(x => setTimeout(x, 10)); } return true; };
+  const orgObj = { id: ORG, name: 'Min bedrift', org_type: 'supplier', allowed_modules: null, _role: 'admin' };
+  const somMeg = () => { _currentUser = { id: ME, email: 'meg@eksempel.no', app_metadata: {}, user_metadata: { full_name: 'Meg Selv' } }; _currentProfile = { id: ME, full_name: 'Meg Selv', status: 'active' };
+    _userMemberships = [{ org_id: ORG, role: 'admin', organizations: orgObj }]; _userOrg = orgObj; _activeOrgId = ORG; srv.uid = ME; srv.navn = 'Meg Selv'; srv.medlemAv = [ORG]; okt = ME; };
+  const ferdig = async () => { for (let i = 0; i < 50 && _offAlleP; i++) { try { await _offAlleP; } catch (e) {} } };
+  const merkeLogg = () => srv.log.filter(q => q.table === 'project_offline_marks').length;
+  const lukk = async () => { _kfLukk(); _supabaseProjectId = null; _offVinduLagreId = null; _dataRevBase = null; _dataRevSent = []; _projectDirty = false; _roReason = null; S.ui.readOnly = false;
+    S.project.projectNo = null; _lockState = { projectId: null, held: false, owner: null }; _lockHeartbeatStop(); _lockRetryStop(); srv.edit(s => { for (const r of Object.values(s.rows)) { r.locked_by = null; r.locked_at = null; } }); };
+  // Ren start: seks aktive prosjekter på serveren, ingenting på maskinen, intern bruker, vanlig fane, nett.
+  const start = async () => {
+    _offAlleStopp(); await ferdig(); await lukk();
+    for (const l of Object.values(lager)) l.clear();
+    srv.edit(s => { s.rows = {}; s.marks = []; s.versions = []; }); srv.log.length = 0;
+    for (let i = 1; i <= 6; i++) {
+      srv.put({ id: 'a' + i, name: 'Aktiv ' + i, description: '', org_id: ORG, user_id: KOLLEGA, status: 'active', sales_status: 'under_arbeid', deleted_at: null, data: Dt('Aktiv ' + i, 0) });
+      srv.edit(s => { s.rows['a' + i].data_rev = 3; s.rows['a' + i].updated_at = '2026-12-01T10:00:00.000Z'; });
+    }
+    Object.assign(orgObj, { allowed_modules: null });
+    somMeg(); flagg = false; nettOk = true; ledig = 1e10; persistKall = 0; installert = false; toast = []; varsler = [];
+    localStorage.removeItem(_OFF_VALG_NOKKEL); localStorage.removeItem('vp_offline_maskin');
+    _offTattMed = new Map(); _offUtenNett = false; _isOffline = false; _offIdent = null; _offNettErTilbake = false; _offKlokke = null; _offValgSpurt = null; _offAlle = _offAlleNy();
+    _offPanelLukk(); dbKall = 0;
+  };
+  // En kopi rett inn i speilet (det lista og indikatoren leser), uten å gå veien om lageret.
+  const speil = (id, o) => _offMerk(Object.assign({ id, userId: ME, orgId: ORG, baseRev: 3, tattMed: Date.now() - 5000, sistSynket: Date.now() - 5000, usynket: false, rad: { id, name: 'P ' + id }, data: Dt('P ' + id, 0) }, o || {}));
+  const usendt = (id, o) => speil(id, Object.assign({ usynket: true, lagreId: 'l-' + id, lokaltLagret: Date.now() - 60000, usynketSiden: Date.now() - 60000 }, o || {}));
+  const toVer = id => usendt(id, { konflikt: { annen: 'Fredrik', tid: Date.now(), histOk: true } });
+  let avatarLaant = [];
+  try {
+    Object.assign(_offDb, fake);
+    _idb.set = async (k, x) => { lok.set(k, klon(x)); }; _idb.get = async k => (lok.has(k) ? klon(lok.get(k)) : null); _idb.delete = async k => { lok.delete(k); }; _idb.keys = async () => [...lok.keys()];
+    console.warn = (...a) => { varsler.push(a.map(String).join(' ')); };
+    window._offFlagg = () => flagg;
+    window._offSettFlagg = x => { flagg = !!x; };
+    window._offSwSend = async () => ({ ok: true, paa: true });
+    window._offHarNett = async () => nettOk;
+    window._showToast = m => { toast.push(String(m)); };
+    window._renderProjectList = () => {}; window._invalidateProjectCache = () => {}; window._updateAuthUserBar = () => {};
+    window._offStotte = () => true; window._offSynkSnart = () => {}; window._offAlleSnart = () => {}; window._offVarigLagring = async () => true;
+    window._kundeRefreshStatus = async () => null; window._kundeMaybeOpenReview = () => {}; window._kfBeskjedSjekk = async () => null;
+    window._restoreProject = d => { S.project.name = (d.project && d.project.name) || ''; };
+    window._lockApplyReadOnly = () => {}; window.alert = m => { toast.push('ALERT: ' + m); }; window.confirm = () => true;
+    window._kfAuto = () => {}; window._offAvvistAuto = () => {}; window._hasDesignContent = () => false; window._lockRelease = async () => {};
+    window._offPlass = async () => ({ bruk: 5e7, kvote: 5e7 + ledig, ledig });
+    window._pwaStandalone = () => installert;
+    try { Object.defineProperty(navigator.storage, 'persist', { configurable: true, value: async () => { persistKall++; return true; } }); } catch (e) {}
+    srv.hasRev = true; srv.hasLock = true; srv.hasMarks = true;
+    srv.db.auth.getSession = async () => ({ data: { session: okt ? { access_token: 'liksom', user: { id: okt } } : null } });
+    _db = srv.db;
+    _offFangst = { kategorier: [], produkter: [], romtyper: [] }; _cachedCustomers = [];
+    _lockDisabled = false; _lockState = { projectId: null, held: false, owner: null }; _versionSnapshotDisabled = false; _dbHasStatusCol = true;
+    _dataRevDisabled = false; _dataRevLogged = false; _nyvVist = false; _offHarSynket = false;
+    document.getElementById('project-list-screen').style.display = 'none';
+
+    // ── A. «Alle aktive prosjekter» står på av seg selv i den installerte appen ──────────
+    await start();
+    installert = true;
+    check('A1: intern bruker i installert app, uten eget valg: standarden gjelder', _offStandardAlle() === true && _offValgHarValgt() === false && _offValg() === 'valgte');
+    const a2 = _offStandardSett();
+    check('A2: … og skrives som valget «Alle aktive prosjekter» for denne brukeren på denne maskinen', a2 === true && _offValg() === 'aktive' && JSON.parse(localStorage.getItem(_OFF_VALG_NOKKEL))[ME] === 'aktive');
+    await start(); installert = false;
+    check('A3: i en vanlig nettleserfane er det av, og ingenting lagres', _offStandardAlle() === false && _offStandardSett() === false && _offValg() === 'valgte' && localStorage.getItem(_OFF_VALG_NOKKEL) === null);
+    await start(); installert = true; Object.assign(orgObj, { allowed_modules: ['indoor', 'list'] });
+    check('A4: kundebruker (bedriften har modulliste) får det ikke, heller ikke i installert app', _offBrukerKan() === false && _offStandardAlle() === false && _offStandardSett() === false && _offValg() === 'valgte' && localStorage.getItem(_OFF_VALG_NOKKEL) === null);
+    await _offEtterOppstart(); await ferdig();
+    check('A5: … og oppstarten henter ingenting for kundebrukeren', flagg === false && lager.prosjekter.size === 0 && dbKall === 0, { flagg, n: lager.prosjekter.size, dbKall });
+    await start(); installert = true; _offValgLagre('valgte');
+    check('A6: brukerens eget valg vinner: har brukeren valgt «Bare valgte», slår ikke standarden til', _offValgHarValgt() === true && _offStandardSett() === false && _offValg() === 'valgte');
+    await _offEtterOppstart(); await ferdig();
+    check('A7: … og oppstarten i appen henter da ingenting', flagg === false && lager.prosjekter.size === 0 && _offValg() === 'valgte', { flagg, n: lager.prosjekter.size });
+    _offValgLagre('alle');
+    check('A8: … og «Alle prosjekter» blir stående som valgt', _offStandardSett() === false && _offValg() === 'alle');
+    await start(); installert = true; _offUtenNett = true;
+    check('A9: startet uten nett settes ingen standard', _offStandardSett() === false && _offValg() === 'valgte');
+    _offUtenNett = false;
+    // Første oppstart i appen: alt hentes i bakgrunnen, uten spørsmål.
+    await start(); installert = true;
+    await _offEtterOppstart(); await ferdig();
+    check('A10: første oppstart i appen: valget er «alle aktive», offline er slått på, og alle seks er hentet som automatiske kopier', _offValg() === 'aktive' && flagg === true && lager.prosjekter.size === 6
+      && [...lager.prosjekter.values()].every(k => k.auto === true && k.usynket === false && k.userId === ME) && _offAlle.sist > 0, { valg: _offValg(), flagg, n: lager.prosjekter.size, alle: klon(_offAlle) });
+    check('A11: … uten spørsmål: ingen dialog, ingen bekreftelse i panelet, ingen forespørsel om varig lagring fra denne veien, ingen melding', !document.getElementById('kf-ov') && _offValgSpurt === null && persistKall === 0 && toast.length === 0 && !_offPanelAapen(), { persistKall, toast });
+    _offAlleStopp(); await ferdig();
+    await start(); installert = false;
+    await _offEtterOppstart(); await ferdig();
+    check('A12: samme oppstart i en vanlig fane: ingenting slås på, lageret åpnes ikke', flagg === false && lager.prosjekter.size === 0 && dbKall === 0 && _offValg() === 'valgte', { flagg, dbKall });
+    await start(); installert = true; ledig = 100 * 1048576;
+    await _offEtterOppstart(); await ferdig();
+    check('A13: plassgrensen fra 275 gjelder fortsatt: under 200 MB ledig hentes ingenting, og indikatoren sier fra', lager.prosjekter.size === 0 && _offAlle.stoppet === 'plass' && _offIndTilstand().slag === 'venter' && /Lite plass/.test(_offIndTilstand().tekst), { n: lager.prosjekter.size, alle: klon(_offAlle), ind: _offIndTilstand() });
+    check('A14: standarden settes først i _offEtterOppstart, og bryteren slås på uten å spørre om varig lagring', (() => { const s = src(_offEtterOppstart.toString()); return s.indexOf('_offStandardSett()') > 0 && s.indexOf('_offStandardSett()') < s.indexOf('_offValgPaa()') && /_offAlleMaskinPaa\(\)/.test(s); })()
+      && /_pwaStandalone\(\) && _offStotte\(\) && _offBrukerKan\(\)/.test(src(_offStandardAlle.toString())));
+    _offAlleStopp(); await ferdig();
+
+    // ── B. Radene i prosjektlista viser bare unntak ──────────────────────────────────────
+    await start(); installert = true;
+    await _offEtterOppstart(); await ferdig(); _offAlleStopp();
+    const alleMerker = () => ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map(id => _offBadge({ id })).join('');
+    check('B1: alle seks ligger på maskinen og er sendt: ingen merker på radene', _offTattMed.size === 6 && alleMerker() === '', alleMerker());
+    // Et prosjekt brukeren har valgt ut selv, nettopp synket (før: «Synket kl. …» i ett døgn, ellers «På denne maskinen»).
+    _offTattMed = new Map(); speil('v1', { synketKl: Date.now() - 1000 }); speil('v2');
+    check('B2: valgt ut selv, og nettopp synket: fortsatt ingen merker', _offBadge({ id: 'v1' }) === '' && _offBadge({ id: 'v2' }) === '' && _offBadge({ id: 'finnes-ikke' }) === '');
+    usendt('u1'); usendt('u2', { venter: { navn: 'Fredrik' } }); usendt('u3', { usynketSiden: Date.now() - 2 * 86400000 }); toVer('k1');
+    const bU = _offBadge({ id: 'u1' }), bK = _offBadge({ id: 'k1' });
+    check('B3: lokale endringer som ikke er kommet til serveren: «Ikke sendt» (gul)', />Ikke sendt</.test(bU) && /data-off="usynket"/.test(bU) && /#f0b232/.test(bU) && /Endringene sendes når nettet er tilbake/.test(bU), bU);
+    check('B4: to versjoner: «To versjoner – velg» (rød), og merket åpner dialogen', />To versjoner – velg</.test(bK) && /data-off="konflikt"/.test(bK) && /#f87171/.test(bK) && /_kfVelg\('k1'\)/.test(bK) && /role="button"/.test(bK), bK);
+    check('B5: forklaringen sier hvem som arbeider i prosjektet, og hvor lenge noe har ligget', /Fredrik arbeider i prosjektet/.test(_offBadge({ id: 'u2' })) && /Har ligget usendt i 2 dager\./.test(_offBadge({ id: 'u3' })));
+    const alt = ['v1', 'v2', 'u1', 'u2', 'u3', 'k1'].map(id => _offBadge({ id })).join('').replace(/title="[^"]*"/g, '');
+    check('B6: ingen rad sier «Synket», «På denne maskinen» eller «Tatt med offline av»', !/Synket|På denne maskinen|Tatt med offline/.test(alt) && (alt.match(/pl-off-badge/g) || []).length === 4, alt.replace(/style="[^"]*"/g, ''));
+    const radKilde = src(ekteFn._renderProjectList.toString());
+    check('B7: raden i lista har bare _offBadge — ingen knapp for offline, ikke noe merke for «Tatt med offline av …»', /\$\{_offBadge\(p\)\}<\/div>/.test(radKilde) && !/_omBadge|_offRowBtn|pl-off-btn|_offMenyPunkt/.test(radKilde) && /oncontextmenu="_plRowCtx\(event,/.test(radKilde));
+    // Menyen (⋯ og høyreklikk) har «Ta med offline» / «Fjern fra denne maskinen» bare når valget er «Bare valgte».
+    await start(); flagg = true; speil('v1');
+    const pTa = { id: 'a2', org_id: ORG, user_id: KOLLEGA }, pFj = { id: 'v1', org_id: ORG, user_id: ME };
+    check('B8: valget «Bare valgte»: menyen har «Ta med offline» for et prosjekt som ikke ligger her, og «Fjern fra denne maskinen» for et som gjør det', _offMenyValg(pTa) === 'ta' && />Ta med offline</.test(_offMenyPunkt(pTa)) && /_offTaMed\('a2'\)/.test(_offMenyPunkt(pTa))
+      && _offMenyValg(pFj) === 'fjern' && />Fjern fra denne maskinen</.test(_offMenyPunkt(pFj)) && /_offFjern\('v1'\)/.test(_offMenyPunkt(pFj)), [_offMenyPunkt(pTa), _offMenyPunkt(pFj)]);
+    _offValgLagre('aktive');
+    check('B9: med «Alle aktive prosjekter» er det ingenting å velge per prosjekt', _offMenyValg(pTa) === null && _offMenyPunkt(pTa) === '' && _offMenyPunkt(pFj) === '');
+    _offValgLagre('valgte'); _offUtenNett = true;
+    check('B10: uten nett, og for prosjekter som ikke kan tas med (en annen bedrift), har menyen ingenting', _offMenyPunkt(pTa) === '' && (() => { _offUtenNett = false; return _offMenyPunkt({ id: 'x', org_id: 'o-annen', user_id: 'u-annen' }) === ''; })());
+    check('B11: menyen og høyreklikket bruker samme punkt', /_offMenyPunkt\(p\)/.test(src(_plStatusMenu.toString())) && /_plStatusMenu\(projectId, { x: ev\.clientX, y: ev\.clientY }\)/.test(src(_plRowCtx.toString())) && /_offMenyValg\(p\)/.test(src(_plRowActionsHtml.toString())));
+
+    // ── C. Indikatoren ved brukerknappen: fire tilstander ────────────────────────────────
+    await start();
+    check('C1: uten offline på maskinen finnes ikke indikatoren', _offIndVises() === false);
+    flagg = true; speil('v1'); speil('v2');
+    let t = _offIndTilstand();
+    check('C2: grå — alt er lagret: ingen tekst, forklaring når man holder over', _offIndVises() === true && t.slag === 'ok' && t.tekst === '' && /^Alt er lagret\./.test(t.tittel), t);
+    _offAlle = Object.assign(_offAlleNy(), { gaar: true, ferdig: 120, totalt: 247, hentes: 127 }); t = _offIndTilstand();
+    check('C3: blå — første henting: «Henter prosjekter … 120 av 247», med fremdrift', t.slag === 'henter' && t.tekst === 'Henter prosjekter … 120 av 247' && Math.abs(t.andel - 120 / 247) < 1e-9 && /off-ind-bar/.test(_offIndHtml(t)) && /width:49%/.test(_offIndHtml(t)), t);
+    _offAlle = Object.assign(_offAlleNy(), { gaar: true, ferdig: 244, totalt: 247, hentes: 3 });
+    check('C4: … men ikke ved en liten oppfrisking (3 prosjekter): fortsatt grå', _offIndTilstand().slag === 'ok' && _OFF_IND_MIN_HENT === 10);
+    _offAlle = _offAlleNy(); usendt('u1'); usendt('u2'); _offUtenNett = true; _offNettErTilbake = false; t = _offIndTilstand();
+    check('C5: gul — «Uten nett – 2 endringer venter»', t.slag === 'venter' && t.tekst === 'Uten nett – 2 endringer venter' && t.n === 2 && /sendes når nettet er tilbake/.test(t.tittel), t);
+    _offUtenNett = false; _isOffline = true;
+    check('C6: … også når nettet forsvinner i en app som ble startet med nett', _offIndTilstand().tekst === 'Uten nett – 2 endringer venter');
+    _isOffline = false; _offTattMed = new Map(); speil('v1'); usendt('u1'); _offUtenNett = true;
+    check('C7: … «1 endring venter» i entall, og bare «Uten nett» når ingenting venter', _offIndTilstand().tekst === 'Uten nett – 1 endring venter' && (() => { _offTattMed = new Map(); speil('v1'); return _offIndTilstand().tekst === 'Uten nett' && _offIndTilstand().slag === 'venter'; })());
+    _offUtenNett = false; _offTattMed = new Map(); speil('v1'); toVer('k1'); toVer('k2'); t = _offIndTilstand();
+    check('C8: rød — «2 prosjekter trenger et valg» (og «1 prosjekt trenger et valg»)', t.slag === 'valg' && t.tekst === '2 prosjekter trenger et valg' && (() => { _offTattMed = new Map(); toVer('k1'); return _offIndTilstand().tekst === '1 prosjekt trenger et valg'; })(), t);
+    _offTattMed = new Map(); usendt('u1', { venter: { navn: 'Fredrik' } }); t = _offIndTilstand();
+    check('C9: med nett, men sendingen er ikke gått: gul «1 endring venter»', t.slag === 'venter' && t.tekst === '1 endring venter' && !t.utenNett, t);
+    toVer('k1'); _offAlle = Object.assign(_offAlleNy(), { gaar: true, ferdig: 1, totalt: 99, hentes: 98 });
+    check('C10: rekkefølgen: rød foran gul foran blå; uten nett er alltid gul', _offIndTilstand().slag === 'valg' && (() => { _offTattMed = new Map(); usendt('u1'); const g = _offIndTilstand().slag; _offTattMed = new Map(); toVer('k1'); _offUtenNett = true; const u = _offIndTilstand(); _offUtenNett = false; return g === 'venter' && u.slag === 'venter' && u.tekst === 'Uten nett – 1 endring venter'; })());
+    // I siden: knappen står ved brukerknappen begge steder, og trykk åpner panelet.
+    _offAlle = _offAlleNy(); _offTattMed = new Map(); speil('v1'); toVer('k1');
+    for (const id of ['dash-avatar-wrap', 'topbar-avatar-wrap']) { const w = document.getElementById(id); if (w && !w.querySelector(':scope > :not(.off-ind)')) { const b = document.createElement('span'); b.className = 't276-laant'; w.appendChild(b); avatarLaant.push(b); } }
+    _offIndPaint();
+    const iD = document.querySelector('#dash-avatar-wrap .off-ind'), iT = document.querySelector('#topbar-avatar-wrap .off-ind');
+    check('C11: indikatoren står til venstre for brukerknappen i prosjektlista (med tekst) og i verktøylinja (bare ikonet, teksten i forklaringen)', !!iD && !!iT && iD.dataset.offInd === 'valg' && iD.querySelector('.off-ind-tekst').textContent === '1 prosjekt trenger et valg' && !!iD.querySelector('svg')
+      && !iT.querySelector('.off-ind-tekst') && /^1 prosjekt trenger et valg\. /.test(iT.title) && iD.parentNode.firstElementChild === iD && document.body.classList.contains('har-off-ind'), { d: iD && iD.outerHTML.slice(0, 200), t: iT && iT.title });
+    _offTattMed = new Map(); speil('v1'); _offIndPaint();
+    check('C12: når alt er i orden har den ingen tekst, bare ikonet og forklaringen', !!iD && iD.dataset.offInd === 'ok' && !iD.querySelector('.off-ind-tekst') && iD.textContent.trim() === '' && /^Alt er lagret\./.test(iD.title), iD && iD.outerHTML.slice(0, 200));
+    if (iD) iD.click();
+    await vent(() => _offPanelAapen() && !!document.querySelector('#off-panel-body [data-op="valg"]'), 1500);
+    check('C13: trykk åpner panelet «På denne maskinen»', _offPanelAapen() && /_offPanelAapne\(\)/.test(src(_offIndPaint.toString())));
+    _offPanelLukk();
+    flagg = false; _offIndPaint();
+    check('C14: slås offline av på maskinen, forsvinner indikatoren', !document.querySelector('.off-ind') && !document.body.classList.contains('har-off-ind'));
+    // Linja øverst.
+    const linjer = () => Array.from(document.querySelectorAll('#vp-linjer .vp-linje')).map(e => e.querySelector('span').textContent);
+    flagg = true; _offTattMed = new Map(); usendt('u1'); _offUtenNett = true; _offIdent = { userId: ME, sisteKontakt: Date.now() };
+    document.getElementById('project-list-screen').style.display = 'flex'; _vpLinjerPaint(); const lListe = linjer().join('|');
+    document.getElementById('project-list-screen').style.display = 'none'; _supabaseProjectId = 'u1'; S.ui.readOnly = false; _vpLinjerPaint(); const lProsjekt = linjer().join('|');
+    _offUtenNett = false; document.getElementById('project-list-screen').style.display = 'flex'; _supabaseProjectId = null; _vpLinjerPaint(); const lMedNett = linjer().join('|');
+    document.getElementById('project-list-screen').style.display = 'none';
+    check('C15: den store linja «Uten nett» er borte fra prosjektlista (også «N prosjekter har endringer …» med nett), men i et åpent prosjekt står den', lListe === '' && lMedNett === '' && lProsjekt === _OFF_TEKST_REDIGER, { lListe, lProsjekt, lMedNett });
+
+    // ── D. Lagre-indikatoren i et åpent prosjekt ─────────────────────────────────────────
+    await start(); flagg = true; speil('v1'); _supabaseProjectId = 'v1'; S.ui.readOnly = false; _roReason = null;
+    _updateSaveIndicator('saved', { at: new Date() });
+    const d1 = { k: ind().className, t: ind().title };
+    _updateSaveIndicator('saved', { at: new Date(), synket: true });
+    const d2 = { k: ind().className, t: ind().title };
+    check('D1: med nett og alt sendt: «Lagret …» som før — også rett etter en synk (før: «Synket …»)', d1.k === 'tb-save saved' && /^Lagret /.test(d1.t) && d2.k === 'tb-save saved' && /^Lagret /.test(d2.t) && !/Synket|maskinen/.test(d1.t + d2.t), { d1, d2 });
+    usendt('v1'); _offUtenNett = true;
+    _updateSaveIndicator('saved');
+    const d3 = { k: ind().className, t: ind().title };
+    check('D2: uten nett: «Lagret på denne maskinen … – ikke synket» (gul)', d3.k === 'tb-save lokalt' && /^Lagret på denne maskinen .*– ikke synket$/.test(d3.t), d3);
+    _offUtenNett = false; usendt('v1', { avvist: { tekst: 'Serveren tok ikke imot endringene.', tid: Date.now() } });
+    _updateSaveIndicator('saved');
+    const d4 = { k: ind().className, t: ind().title };
+    check('D3: med nett når sendingen feiler: samme tekst', d4.k === 'tb-save lokalt' && /– ikke synket$/.test(d4.t), d4);
+    await lukk();
+
+    // ── E. «Tatt med offline av …» er borte: tabellen verken leses eller skrives, og ingen varsel ──
+    await start();
+    // En rad som ligger i tabellen fra før 276 (Fredrik har «tatt med» a2). Den skal bli liggende, og aldri vises.
+    srv.edit(s => { s.marks = [{ id: 'm-gammel', project_id: 'a2', user_id: KOLLEGA, user_name: 'Fredrik', device_id: 'd-gammel', device_name: 'Chrome på Windows', taken_at: new Date().toISOString(), seen_at: null }]; });
+    srv.log.length = 0;
+    let liste = null, listeFeil = null; try { liste = await _fetchProjectList(); } catch (e) { listeFeil = String(e && e.message); }
+    check('E1: prosjektlista hentes uten å spørre merketabellen', Array.isArray(liste) && liste.some(p => p.id === 'a2') && merkeLogg() === 0, { n: liste && liste.length, listeFeil, logg: merkeLogg() });
+    _cachedProjects = liste || [];
+    check('E2: raden til prosjektet Fredrik har «tatt med», har ikke noe merke', _offBadge({ id: 'a2' }) === '');
+    const op = _openCloudProject('a2');
+    const kom = await vent(() => !!document.getElementById('kf-ov') || !!document.getElementById('lock-overlay'), 300);
+    await Promise.race([op, new Promise(x => setTimeout(x, 3000))]);
+    check('E3: prosjektet åpnes uten varsel: ingen dialog, ikke skrivebeskyttet, og låsen (060) tas som vanlig', kom === false && _supabaseProjectId === 'a2' && S.ui.readOnly === false && _roReason === null && srv.row('a2').locked_by === ME && _lockState.held === true,
+      { kom, pid: _supabaseProjectId, ro: S.ui.readOnly, grunn: _roReason, laas: srv.row('a2').locked_by });
+    check('E4: … og merketabellen ble ikke spurt', merkeLogg() === 0, merkeLogg());
+    await lukk();
+    const e5a = await _offTaMed('a3'), e5b = await _offFjern('a3', true);
+    await _offTaMed('a4'); installert = true; _offValgLagre(null);
+    await _offEtterOppstart(); await ferdig(); _offAlleStopp();
+    const e5n = lager.prosjekter.size;
+    await _offVedUtlogging(); somMeg();
+    check('E5: «Ta med offline», «Fjern», oppstart med henting av alle, og utlogging: ingen lesing og ingen skriving mot merketabellen', e5a === true && e5b === true && e5n === 6 && lager.prosjekter.size === 0 && merkeLogg() === 0, { e5a, e5b, e5n, logg: srv.log.filter(q => q.table === 'project_offline_marks') });
+    check('E6: raden som lå i tabellen, er urørt, og ingen maskin-id er laget', srv.marks().length === 1 && srv.marks()[0].id === 'm-gammel' && localStorage.getItem('vp_offline_maskin') === null, srv.marks());
+    check('E7: funksjonene bak merket og varselet finnes ikke', ['_omHent', '_omHentFor', '_omSett', '_omFjern', '_omAvstem', '_omBadge', '_omTekst', '_omVarsel', '_omVarselDialog', '_omAapneForRedigering', '_omMaskin'].every(n => typeof window[n] === 'undefined'));
+    // Hele programmet: tabellnavnet står bare i kommentarer, i liksom-serveren og i testene.
+    let kode = Array.from(document.scripts).map(s => s.textContent || '').join('\n');
+    for (const f of [_dataRevFakeServer263, _offlineConflictRegressionTest267, _offlineAllRegressionTest275, _offlineQuietRegressionTest276]) kode = kode.split(f.toString()).join('');
+    kode = src(kode);
+    const treff = kode.split('\n').filter(l => /project_offline_marks/.test(l)).map(l => l.trim().slice(0, 140));
+    check('E8: ingen kode utenom liksom-serveren og testene nevner tabellen', kode.length > 1e6 && treff.length === 0, treff.slice(0, 5));
+    const aapneKilde = src(_openCloudProject.toString()) + src(_roReasonText.toString()) + src(_lockBannerPaint.toString());
+    check('E9: åpningen har ikke noe varsel og ingen skrivebeskyttet-grunn for merket; _KREV_NETT og dialoglista er ryddet', !/offlineMerke|_omVarsel|_omLes/.test(aapneKilde) && !_KREV_NETT.some(e => /^_om/.test(e.fn))
+      && !_KREV_NETT_48.some(r => r.graa.concat(r.virker).some(n => /^_om/.test(n))) && !_DIALOG_TEST_216.some(d => /Tatt med offline/.test(d.navn)));
+
+    // ── F. Det som ikke skal være endret ─────────────────────────────────────────────────
+    check('F1: 30 dager, varsel fra dag 25, formatet og lagrene er som før', _OFF_GRENSE_DAGER === 30 && _OFF_VARSEL_DAGER === 25 && DATA_FORMAT === 1 && _OFF_LAGRE.join() === 'prosjekter,konflikter,katalog,identitet');
+    check('F2: dialogen ved to versjoner, låsen, «Ny versjon er klar» og historikkens faste typer står', typeof _kfDialog === 'function' && typeof _kfVelg === 'function' && typeof _lockEnterProject === 'function' && typeof _nyvSjekk === 'function' && _VH_BEHOLDES.includes('offline') && _VH_BEHOLDES.includes('konflikt'));
+    check('F3: synken sender fortsatt bare betinget på revisjonen', /\.eq\('data_rev', /.test(src(_offSynkEtt.toString())) && /\.eq\('id', id\)\.eq\('data_rev', rev\)/.test(src(_kfSkriv.toString())));
+  } catch (e) {
+    results.push({ name: 'UVENTET FEIL', ok: false, got: String((e && e.stack) || e).slice(0, 700) });
+  } finally {
+    _offAlleStopp(); await ferdig(); _kfLukk(); _offPanelLukk();
+    for (const b of avatarLaant) b.remove();
+    try { if (keep.persist) Object.defineProperty(navigator.storage, 'persist', keep.persist); else delete navigator.storage.persist; } catch (e) {}
+    if (keep.lsValg === null) localStorage.removeItem(_OFF_VALG_NOKKEL); else localStorage.setItem(_OFF_VALG_NOKKEL, keep.lsValg);
+    if (keep.lsMaskin === null) localStorage.removeItem('vp_offline_maskin'); else localStorage.setItem('vp_offline_maskin', keep.lsMaskin);
+    Object.assign(_offDb, ekteDb); Object.assign(_idb, keep.idb); console.warn = keep.warn;
+    for (const n of FN) window[n] = ekteFn[n];
+    _lockHeartbeatStop(); _lockRetryStop(); document.getElementById('lock-overlay')?.remove();
+    _currentUser = keep.user; _currentProfile = keep.prof; _userOrg = keep.org; _userMemberships = keep.mem; _activeOrgId = keep.akt; _offTattMed = keep.tatt; _offFangst = keep.fangst;
+    _cachedCustomers = keep.kunder; _offUtenNett = keep.uten; _offIdent = keep.ident; _offNettErTilbake = keep.tilbake; _roReason = keep.grunn; S.ui.readOnly = keep.ro; _supabaseProjectId = keep.pid;
+    _pendingCloudSync = keep.vent; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; _db = keep.db; _dataRevBase = keep.rev; _dataRevDisabled = keep.av; _dataRevLogged = keep.logget; _dataRevSent = keep.sendt;
+    _offVinduLagreId = keep.vindu; _offHarSynket = keep.harSynket; _lockState = keep.laas; _lockDisabled = keep.laasAv; _isOffline = keep.offline;
+    _versionSnapshotDisabled = keep.snapAv; _dbHasStatusCol = keep.statusCol; _autoSaveCount = keep.teller; _lastSaveTime = keep.sisteLagret; _nyvVist = keep.nyv; _offKlokke = keep.klokke;
+    S.project.name = keep.navn; S.project.description = keep.beskr; S.project.status = keep.status; S.project.projectNo = keep.projNo;
+    _offAlle = keep.alle; _offValgSpurt = keep.spurt; _cachedProjects = keep.cache; _projectListDirty = keep.cacheSkitten;
+    _autoSaveInProgress = false; clearTimeout(_autoSaveTimer); clearTimeout(_offSynkSnartT); _offSynkP = null; _offSynkIgjen = false; _offSynkTimerStell();
+    document.getElementById('project-list-screen').style.display = keep.listeVis;
+    document.body.classList.toggle('uten-nett', keep.klasse); document.body.classList.toggle('uten-nytt', keep.klasseNytt);
+    if (ind()) { ind().className = keep.indKlasse; ind().title = keep.indTittel; ind().innerHTML = keep.indHtml; }
+    try { _lockBannerPaint(); } catch (e) {}
+    try { _vpLinjerPaint(); } catch (e) {}
+    if (keep.timer) _offAlleStart();
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_offlineQuietRegressionTest276: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
+  return { ok: allOk, results };
+}
+

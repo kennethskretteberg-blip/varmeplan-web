@@ -1,0 +1,12 @@
+@@@ FINN
+- **Sist oppdatert:** 10.12.2026
+- **Sist gjort:** 275 Ta med alle
+@@@ SETT
+- **Sist oppdatert:** 11.12.2026
+- **Sist gjort:** 276 Offline: stille status (`main`, commit `HASH276`, ikke pushet, ingen SQL). Radene i prosjektlista viser bare «Ikke sendt» og «To versjoner – velg»; én sky ved brukerknappen viser resten (grå = alt lagret, blå = henter, gul = uten nett / endringer venter, rød = trenger et valg). «Ta med offline» ligger i prosjektets meny (⋯ / høyreklikk). I den installerte appen er «Alle aktive prosjekter» på av seg selv for interne brukere. Merket «Tatt med offline av …» og varselet er fjernet; `project_offline_marks` brukes ikke (tabellen urørt). Ny test `_offlineQuietRegressionTest276` 56/56; hele suiten 125 tester, 9 røde, alle røde også før. **Ikke prøvd i installert app, på Windows eller med ekte flymodus.** `origin/main` står på `f6d3207` (271). Før det: 275 Ta med alle
+@@@ SLUTT
+@@@ FINN
+- **Neste steg:** 275: prøv
+@@@ SETT
+- **Neste steg:** 276: prøv de fire punktene nederst i `docs/276/RAPPORT.md` (installert app, flymodus) og les `docs/276/SPØRSMÅL.md` (viktigst 1 om at standarden lagres for maskinen, 8 om skyen i verktøylinja, 12 om «sendt»/«synket»); så `git push`. 275: prøv
+@@@ SLUTT

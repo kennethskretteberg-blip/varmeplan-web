@@ -1,0 +1,5 @@
+@@@ FINN
+  document.getElementById('project-list-screen').style.display = 'none';
+@@@ SETT
+  document.getElementById('project-list-screen').style.display = 'none'; document.getElementById('app').style.display = 'flex';
+@@@ SLUTT

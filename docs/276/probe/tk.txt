@@ -1,0 +1,124 @@
+@@@ FINN
+Derfor finnes del 3.
+
+@@@ SETT
+Derfor finnes del 3.
+
+**Endret i 276 (11.12.2026) — stille status.** Teksten under er rettet der den beskrev det gamle:
+- Merket **«Tatt med offline av …» og varselet ved åpning er fjernet.** Appen bruker ikke tabellen
+  `project_offline_marks` lenger. Tabellen røres ikke; rader som ligger der, vises ikke.
+- Radene i prosjektlista viser bare **«Ikke sendt»** (gul) og **«To versjoner – velg»** (rød). Ingen
+  «Synket kl. …» og ingen «På denne maskinen».
+- **Én sky ved brukerknappen** viser tilstanden: grå = alt lagret, blå = henter prosjekter, gul = uten nett /
+  endringer venter, rød = et prosjekt trenger et valg. Klikk åpner «På denne maskinen».
+- I den **installerte appen** er «Alle aktive prosjekter» slått på av seg selv for interne brukere. I en
+  vanlig fane er det av. «Ta med offline» for ett prosjekt ligger i prosjektets meny (⋯ eller høyreklikk),
+  og bare når valget er «Bare valgte prosjekter».
+
+@@@ SLUTT
+@@@ FINN
+  er tilbake, sendes det av seg selv innen et minutt. Lista sier «Ikke synket» eller «Synket kl. 14:32».
+@@@ SETT
+  er tilbake, sendes det av seg selv innen et minutt. Raden sier «Ikke sendt» til det er sendt; da
+  forsvinner merket (276).
+@@@ SLUTT
+@@@ FINN
+- **«Tatt med offline av Kenneth 03.12.»** står i prosjektlista hos kollegene, og den som åpner
+  prosjektet, får et varsel. Det er et varsel, ikke en sperre.
+@@@ SETT
+- ~~«Tatt med offline av Kenneth 03.12.» i prosjektlista hos kollegene, og varsel ved åpning.~~
+  **Fjernet i 276.** Vernet er prosjektlåsen og versjonsvalget.
+@@@ SLUTT
+@@@ FINN
+kan ikke lages uten nett. Merket «Tatt med offline av …» trenger i tillegg `supabase-migration-267-offline-merke.sql`.
+@@@ SETT
+kan ikke lages uten nett. (`supabase-migration-267-offline-merke.sql` trengs ikke lenger: merket er fjernet i 276.)
+@@@ SLUTT
+@@@ FINN
+| 267 | `3100e11` | Velg versjon, og «Tatt med offline av …». **SQL-fil.** |
+@@@ SETT
+| 267 | `3100e11` | Velg versjon, og «Tatt med offline av …» (merket fjernet igjen i 276; SQL-fila trengs ikke). |
+@@@ SLUTT
+@@@ FINN
+5. Spør, og kjører **267**: den nye tabellen `project_offline_marks` med regler. Samme kontroll.
+@@@ SETT
+5. Spør, og kjører **267**: den nye tabellen `project_offline_marks` med regler. Samme kontroll.
+   **Fra 276 kan du svare nei her:** appen bruker ikke tabellen. Den skader ikke om den er kjørt.
+@@@ SLUTT
+@@@ FINN
+3. Trykk «Ta med offline» på to prosjekter (ett med plantegning). Raden får merke.
+@@@ SETT
+3. Høyreklikk (eller ⋯) på to prosjekter (ett med plantegning) → «Ta med offline». Raden får **ikke**
+   noe merke (276); de står i brukermenyen → «På denne maskinen».
+@@@ SLUTT
+@@@ FINN
+5. Sett Network tilbake. Innen et minutt: «Synket kl. …».
+@@@ SETT
+5. Sett Network tilbake. Innen et minutt er «Ikke sendt» borte fra raden, og skyen ved brukerknappen er grå.
+@@@ SLUTT
+@@@ FINN
+- [ ] Trykk «Ta med offline» på to prosjekter, ett med plantegning. Første gang tar det noen sekunder
+      (ca. 13 MB). Begge radene får merke.
+@@@ SETT
+- [ ] **Fra 276:** i den installerte appen hentes alle aktive prosjekter av seg selv. Skyen ved
+      brukerknappen er blå med «Henter prosjekter … 120 av 247» og blir grå når den er ferdig.
+      (I en vanlig fane: høyreklikk et prosjekt → «Ta med offline».) Radene får ikke merke.
+@@@ SLUTT
+@@@ FINN
+- [ ] Appen åpner, viser de to prosjektene og linja «Uten nett …».
+@@@ SETT
+- [ ] Appen åpner og viser prosjektene som ligger på maskinen. Skyen ved brukerknappen er gul: «Uten nett».
+@@@ SLUTT
+@@@ FINN
+      sier «Ikke synket».
+@@@ SETT
+      sier «Ikke sendt». Skyen: «Uten nett – 1 endring venter».
+@@@ SLUTT
+@@@ FINN
+- [ ] Slå av flymodus. Innen et minutt: «Synket kl. …».
+@@@ SETT
+- [ ] Slå av flymodus. Innen et minutt er «Ikke sendt» borte, og skyen er grå.
+@@@ SLUTT
+@@@ FINN
+- [ ] A: ta med to prosjekter. B: last lista på nytt, og se «Tatt med offline av Kenneth dd.mm.».
+- [ ] B: åpne det ene. Varselet kommer. Velg «Åpne likevel».
+@@@ SETT
+- [ ] A: ha to prosjekter på maskinen. (B ser ikke noe merke og får ikke noe varsel — fjernet i 276.)
+@@@ SLUTT
+@@@ FINN
+2. **Ny knapp i prosjektlista: «Ta med offline».** Trykk den på prosjektene du skal ha med ut. Da kan
+   du åpne og endre dem uten nett. **Installer appen først** (brukermenyen → «Installer Varmeplan»),
+   så rydder ikke nettleseren bort noe.
+3. **Det du gjør uten nett, sendes av seg selv** når nettet er tilbake. Se etter «Synket kl. …». Står
+   det «Ikke synket», ligger endringen bare på din PC.
+4. **Ser du «Tatt med offline av Kenneth»** på et prosjekt: Kenneth kan ha endringer som ikke er sendt.
+   Endrer du prosjektet nå, får det to versjoner, og en av dere må velge. Åpne det heller skrivebeskyttet.
+@@@ SETT
+2. **Installer appen** (brukermenyen → «Installer Varmeplan»). Da ligger alle aktive prosjekter på PC-en
+   av seg selv, og du kan åpne og endre dem uten nett. (Fra 276. I en vanlig fane: høyreklikk et prosjekt
+   → «Ta med offline».)
+3. **Det du gjør uten nett, sendes av seg selv** når nettet er tilbake. Står det «Ikke sendt» på raden,
+   ligger endringen bare på din PC. Den lille skyen ved navnet ditt er grå når alt er lagret.
+4. (Utgår fra 276: «Tatt med offline av Kenneth» vises ikke lenger.)
+@@@ SLUTT
+@@@ FINN
+6. **Ikke «slett nettleserdata»** og ikke avinstaller appen mens noe står som «Ikke synket». Da er
+@@@ SETT
+6. **Ikke «slett nettleserdata»** og ikke avinstaller appen mens noe står som «Ikke sendt». Da er
+@@@ SLUTT
+@@@ FINN
+Merker fra maskiner som ikke er sett på 30 dager: kontrollspørringen øverst i
+`supabase-migration-267-offline-merke.sql`.
+@@@ SETT
+(Utgår fra 276: merkene brukes ikke lenger. Radene i `project_offline_marks` kan ligge, eller slettes når du vil.)
+@@@ SLUTT
+@@@ FINN
+| Rydding av gamle merker («Tatt med offline av …») fra maskiner som er borte | Din avgjørelse | 49 |
+@@@ SETT
+| Rydding av gamle merker («Tatt med offline av …») fra maskiner som er borte | Utgår: merket er fjernet i 276 | 49 |
+@@@ SLUTT
+@@@ FINN
+- **49** — rydding av gamle merker.
+@@@ SETT
+- **49** — rydding av gamle merker (utgår: merket er fjernet i 276).
+@@@ SLUTT

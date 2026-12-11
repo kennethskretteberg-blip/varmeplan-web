@@ -1,0 +1,21 @@
+@@@ FINN
+//   · KOPIENE som hentes på grunn av valget, er merket `auto: true`. De får ALDRI raden i
+//     `project_offline_marks` («Tatt med offline av …»); den er bare for prosjekter brukeren har valgt
+//     ut selv (`_omAvstem`, `_offTaMed`). Alt annet er likt: en usendt kopi røres aldri.
+@@@ SETT
+//   · KOPIENE som hentes på grunn av valget, er merket `auto: true` (til forskjell fra dem brukeren har
+//     valgt ut selv med «Ta med offline»). Alt annet er likt: en usendt kopi røres aldri.
+//     (276: merket «Tatt med offline av …» er fjernet for alle kopier.)
+@@@ SLUTT
+@@@ FINN
+    tittel: 'En annen har også endret ' + (valg === 1 ? 'prosjektet' : 'prosjektene') + '. Ingenting er skrevet over, og ingenting sendes før du har valgt versjon.' + trykk };
+@@@ SETT
+    tittel: 'En annen har også endret ' + (valg === 1 ? 'prosjektet' : 'prosjektene') + '. Ingenting er skrevet over, og ingenting sendes før du har valgt versjon.'
+      + (venter ? ' ' + en(venter).replace(' venter', '') + ' til venter på å bli sendt.' : '') + (gml ? ' ' + gml : '') + trykk };
+@@@ SLUTT
+@@@ FINN
+//     = { <bruker-id>: 'aktive' | 'alle' }. Ingen ny standard for noen — hver bruker slår det på selv.
+@@@ SETT
+//     = { <bruker-id>: 'valgte' | 'aktive' | 'alle' }. Hver bruker slår det på selv — unntatt i den
+//     installerte appen, der «alle aktive» er standard for interne brukere (276, `_offStandardSett`).
+@@@ SLUTT

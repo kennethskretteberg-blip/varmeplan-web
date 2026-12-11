@@ -1,0 +1,86 @@
+@@@ FINN
+function _plRowActionsHtml(p, inTrash) {
+  if (inTrash || !_plUseStages()) return '';
+@@@ SETT
+function _plRowActionsHtml(p, inTrash) {
+  if (inTrash) return '';
+  // 276: uten trinnene (leverandør) finnes ⋯ bare når menyen har noe: «Ta med offline» / «Fjern fra denne maskinen».
+  if (!_plUseStages()) return _offMenyValg(p) ? `<div class="pl-row-acts"><button class="pl-more-btn" onclick="event.stopPropagation();_plStatusMenu('${p.id}', this)" title="Mer" aria-label="Mer">⋯</button></div>` : '';
+@@@ SLUTT
+@@@ FINN
+title="Mer: Tapt / Angre" aria-label="Mer">⋯</button></div>`;
+}
+@@@ SETT
+title="Mer" aria-label="Mer">⋯</button></div>`;
+}
+// 276: høyreklikk på en rad åpner samme meny ved pekeren — når den har noe å by på. Ellers
+// (papirkurven, uten nett, ingenting å velge) kommer nettleserens egen meny som før.
+function _plRowCtx(ev, projectId) {
+  try {
+    if (_offUtenNett) return;
+    const p = (_cachedProjects || []).find(x => x.id === projectId);
+    if (!p || p._deletedAt || !(_plUseStages() || _offMenyValg(p))) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const old = document.getElementById('pl-status-menu'); if (old) old.remove();
+    _plStatusMenu(projectId, { x: ev.clientX, y: ev.clientY });
+  } catch (e) {}
+}
+@@@ SLUTT
+@@@ FINN
+  m.innerHTML = (isLost ? '' : `<button onclick="_plMarkLost('${projectId}')">Tapt …</button>`)
+    + `<button onclick="_plUndoStatus('${projectId}')"${canUndo ? '' : ' disabled title="Ingen statusendring å angre i denne økta"'}>Angre</button>`;
+  document.body.appendChild(m);
+  const b = anchor.getBoundingClientRect();
+  m.style.top = (b.bottom + 4 + window.scrollY) + 'px';
+  m.style.left = Math.max(8, b.right - 150 + window.scrollX) + 'px';
+@@@ SETT
+  // 276: statusvalgene bare der trinnene brukes; «Ta med offline» / «Fjern fra denne maskinen» når valget er «Bare valgte».
+  m.innerHTML = (_plUseStages() ? (isLost ? '' : `<button onclick="_plMarkLost('${projectId}')">Tapt …</button>`)
+    + `<button onclick="_plUndoStatus('${projectId}')"${canUndo ? '' : ' disabled title="Ingen statusendring å angre i denne økta"'}>Angre</button>` : '')
+    + _offMenyPunkt(p);
+  if (!m.innerHTML) return;
+  document.body.appendChild(m);
+  // `anchor` er knappen (⋯) eller et punkt (x, y) fra høyreklikk.
+  if (anchor && typeof anchor.getBoundingClientRect === 'function') {
+    const b = anchor.getBoundingClientRect();
+    m.style.top = (b.bottom + 4 + window.scrollY) + 'px';
+    m.style.left = Math.max(8, b.right - 150 + window.scrollX) + 'px';
+  } else {
+    const x = (anchor && anchor.x) || 0, y = (anchor && anchor.y) || 0;
+    m.style.top = (Math.min(y, window.innerHeight - m.offsetHeight - 8) + window.scrollY) + 'px';
+    m.style.left = (Math.max(8, Math.min(x, window.innerWidth - m.offsetWidth - 8)) + window.scrollX) + 'px';
+  }
+@@@ SLUTT
+@@@ FINN
+  // 267: har en annen tatt prosjektet med offline? Spørres samtidig med at raden hentes (ingen ekstra
+  // ventetid). Finnes ikke tabellen, er svaret tomt og alt er som før.
+  const _omP = _omHentFor(id);
+  const row
+@@@ SETT
+  const row
+@@@ SLUTT
+@@@ FINN
+  // 267: varselet «<navn> har tatt prosjektet med offline» kommer FØR låsen, med valgene «Åpne
+  // likevel» (vanlig åpning) og «Åpne skrivebeskyttet» (ingen lås tas). Lukkes det, åpnes ingenting.
+  let _omLes = null;
+  if (!_isAppEmbed() && !_forNyttFormat) {
+    const v = await _omVarsel(row.id, navn, _omP);
+    if (v === 'tilbake') return;
+    if (v && v.les) _omLes = v;
+  }
+@@@ SETT
+  // 276: varselet «<navn> har tatt prosjektet med offline» (267) er fjernet. Vernet er låsen (060)
+  // når begge er på nett, og valget mellom versjoner (266/267) etter arbeid uten nett.
+@@@ SLUTT
+@@@ FINN
+  else if (_forNyttFormat) { S.ui.readOnly = true; }
+  else if (_omLes) { S.ui.readOnly = true; }
+@@@ SETT
+  else if (_forNyttFormat) { S.ui.readOnly = true; }
+@@@ SLUTT
+@@@ FINN
+  if (_isAppEmbed()) _dataRevSetBaseFromRow(row); else _dataRevOpened(row);
+  if (_omLes && !_roReason) { _roReason = { kind: 'offlineMerke', navn: _omLes.navn }; S.ui.readOnly = true; _lockApplyReadOnly(true); }
+@@@ SETT
+  if (_isAppEmbed()) _dataRevSetBaseFromRow(row); else _dataRevOpened(row);
+@@@ SLUTT

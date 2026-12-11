@@ -1,0 +1,6 @@
+@@@ FINN
+    // ── J. (276) Fjern, utlogging og «Ta med» rører ikke merketabellen ───────────────────
+@@@ SETT
+    await lukk();   // Berit går ut av prosjektet og slipper låsen
+    // ── J. (276) Fjern, utlogging og «Ta med» rører ikke merketabellen ───────────────────
+@@@ SLUTT

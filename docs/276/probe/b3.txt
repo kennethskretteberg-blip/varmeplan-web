@@ -1,0 +1,79 @@
+@@@ FINN
+function _vpLinjerPaint() {
+  let boks = document.getElementById('vp-linjer');
+@@@ SETT
+function _vpLinjerPaint() {
+  _offIndPaint();   // 276: indikatoren ved brukerknappen følger de samme hendelsene som linjene
+  let boks = document.getElementById('vp-linjer');
+@@@ SLUTT
+@@@ FINN
+    // Skrivebeskyttet prosjekt: teksten står i det gule banneret. Kan det endres (266), står linja her.
+    // 269: på lista også varselet om det som har ligget usendt i mer enn ett døgn, og veien til panelet.
+    if (paaLista) linjer.push({ id: 'uten', gul: true, tekst: _OFF_TEKST_LISTE + (g ? ' ' + g : '') + (gml ? ' ' + gml : ''), knapp: 'På denne maskinen', act: '_offPanelAapne()' });
+    else if (aapen
+@@@ SETT
+    // Skrivebeskyttet prosjekt: teksten står i det gule banneret. Kan det endres (266), står linja her.
+    // 276: på lista sier indikatoren ved brukerknappen «Uten nett – N endringer venter». Linja står
+    // bare igjen når 30-dagersgrensen nærmer seg eller er passert (det krever handling).
+    if (paaLista) { if (g) linjer.push({ id: 'uten', gul: true, tekst: g, knapp: 'På denne maskinen', act: '_offPanelAapne()' }); }
+    else if (aapen
+@@@ SLUTT
+@@@ FINN
+  } else if (paaLista && venter) {
+    linjer.push({ id: 'usynket', gul: true, tekst: (venter === 1 ? '1 prosjekt har' : venter + ' prosjekter har') + ' endringer på denne maskinen som ikke er sendt.' + (gml ? ' ' + gml : ''), knapp: 'Synk nå', act: '_offSynkNaa()' });
+  } else if (paaLista && gml) {
+    // 269: bare prosjekter med to versjoner står igjen, og de har ligget i mer enn ett døgn.
+    linjer.push({ id: 'usynket', gul: true, tekst: gml, knapp: 'På denne maskinen', act: '_offPanelAapne()' });
+  }
+@@@ SETT
+  }
+  // 276: på lista med nett er linjene «N prosjekter har endringer som ikke er sendt» og «har ligget usendt
+  // i mer enn ett døgn» borte: indikatoren er gul («N endringer venter») og radene har «Ikke sendt».
+@@@ SLUTT
+@@@ FINN
+      dashWrap.innerHTML = '';
+    }
+  }
+}
+@@@ SETT
+      dashWrap.innerHTML = '';
+    }
+  }
+  _offIndPaint();   // 276: indikatoren står i samme boks som brukerknappen
+}
+@@@ SLUTT
+@@@ FINN
+  } catch (e) { console.warn('[265] kunne ikke lese prosjektene på maskinen:', e && e.message); }
+  return _offTattMed;
+@@@ SETT
+  } catch (e) { console.warn('[265] kunne ikke lese prosjektene på maskinen:', e && e.message); }
+  _offIndPaint();   // 276
+  return _offTattMed;
+@@@ SLUTT
+@@@ FINN
+.dash-avatar-wrap{position:relative}
+@@@ SETT
+.dash-avatar-wrap{position:relative}
+/* 276 · STILLE STATUS: sky-ikonet til venstre for brukerknappen. Grått og uten tekst når alt er i orden. */
+.off-ind{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 6px;border-radius:15px;border:1px solid transparent;background:none;color:var(--dim);font-family:inherit;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.off-ind:hover{background:var(--surface2);color:var(--text)}
+.off-ind:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.off-ind[data-off-ind="ok"]{opacity:.8}
+.off-ind[data-off-ind="henter"],.off-ind[data-off-ind="venter"],.off-ind[data-off-ind="valg"]{padding:0 11px 0 8px;background:var(--surface)}
+.off-ind[data-off-ind="henter"]{color:var(--info);border-color:color-mix(in srgb,var(--info) 40%,transparent)}
+.off-ind[data-off-ind="venter"]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.off-ind[data-off-ind="valg"]{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+.off-ind[data-off-ind="henter"]:hover,.off-ind[data-off-ind="venter"]:hover,.off-ind[data-off-ind="valg"]:hover{background:var(--surface2)}
+.off-ind-bar{position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:1px;background:color-mix(in srgb,var(--info) 22%,transparent);overflow:hidden}
+.off-ind-bar i{display:block;height:100%;background:var(--info);transition:width .3s}
+/* Verktøylinja i et åpent prosjekt er mørk i begge temaer: bare ikonet, i faste lyse farger. */
+.user-avatar-wrap .off-ind{right:calc(100% + 6px);padding:0 5px;background:none;color:rgba(255,255,255,.62)}
+.user-avatar-wrap .off-ind:hover{background:rgba(255,255,255,.12);color:#fff}
+.user-avatar-wrap .off-ind[data-off-ind="henter"]{color:#7cb7ff;border-color:rgba(124,183,255,.5);background:none}
+.user-avatar-wrap .off-ind[data-off-ind="venter"]{color:#f5c04a;border-color:rgba(245,192,74,.55);background:none}
+.user-avatar-wrap .off-ind[data-off-ind="valg"]{color:#ff8f8f;border-color:rgba(255,143,143,.6);background:none}
+.user-avatar-wrap .off-ind-bar{left:6px;right:6px;bottom:2px;background:rgba(124,183,255,.3)}
+.user-avatar-wrap .off-ind-bar i{background:#7cb7ff}
+body.har-off-ind #topbar{padding-right:92px}
+body.present-mode .off-ind{display:none}
+@@@ SLUTT

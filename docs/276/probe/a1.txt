@@ -1,0 +1,56 @@
+@@@ FINN
+// Merket og knappen i prosjektlista.
+
+@@@ SETT
+// 276: merket i prosjektlista viser BARE unntak. Ligger prosjektet på maskinen og alt er sendt, står
+// det ingenting på raden (før: «På denne maskinen» og «Synket kl. …»). To merker finnes:
+//   · «To versjoner – velg» (rød)  — en annen har også endret prosjektet; knapp til dialogen (267).
+//   · «Ikke sendt» (gul)           — endringer på denne maskinen som ikke er kommet til serveren.
+function _offBadge(p) {
+  const m = p && _offTattMed.get(p.id);
+  if (!m || !(m.konflikt || m.usynket)) return '';
+  const d = ms => { try { const t = new Date(ms); return t.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + ' kl. ' + t.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+  let tekst, farge, slag, tittel;
+  if (m.konflikt) {
+    tekst = 'To versjoner – velg'; farge = '#f87171'; slag = 'konflikt';
+    tittel = (m.konflikt.annen || 'En kollega') + ' har også endret prosjektet. '
+      + (m.konflikt.histOk ? 'Din versjon ligger i versjonshistorikken og på denne maskinen.' : 'Din versjon ligger på denne maskinen.')
+      + ' Ingenting er skrevet over, og ingenting sendes før du har valgt.';
+  } else {
+    tekst = 'Ikke sendt'; farge = '#f0b232'; slag = 'usynket';
+    tittel = 'Lagret på denne maskinen' + (m.lokaltLagret ? ' ' + d(m.lokaltLagret) : '') + '. '
+      + (m.avvist ? m.avvist.tekst
+        : m.venter ? (m.venter.navn || 'En kollega') + ' arbeider i prosjektet. Endringene sendes når prosjektet er ledig.'
+        : 'Endringene sendes når nettet er tilbake.');
+    // 269: varselet når noe har ligget usendt i mer enn ett døgn.
+    const siden = _offUsynketSiden(m);
+    if (siden && _offNaa() - siden > _OFF_DOGN_MS) tittel += ' Har ligget usendt i ' + _offVarighet(_offNaa() - siden) + '.';
+  }
+  // 267: «To versjoner – velg» er en knapp: den åpner dialogen der versjonen velges.
+  // 268: tok ikke serveren imot, åpner merket tilbudet om «Lagre som fil».
+  const avvist = slag === 'usynket' && !!m.avvist;
+  const klikk = slag === 'konflikt' ? ' role="button" onclick="event.stopPropagation();_kfVelg(\'' + p.id + '\')"'
+    : avvist ? ' role="button" data-avvist="1" onclick="event.stopPropagation();_offAvvistDialog(\'' + p.id + '\')"' : '';
+  if (klikk) tittel += avvist ? ' Klikk for å lagre som fil.' : ' Klikk for å velge.';
+  return ' <span class="pl-off-badge" data-off="' + slag + '"' + klikk + ' title="' + esc(tittel) + '" style="display:inline-block;white-space:nowrap;vertical-align:middle;' + (klikk ? 'cursor:pointer;' : '')
+    + 'background:' + farge + '22;color:' + farge + ';border:1px solid ' + farge + '55;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:600">' + tekst + '</span>';
+}
+// 276: knappen på hver rad er borte. Er valget «Bare valgte prosjekter», ligger «Ta med offline» /
+// «Fjern fra denne maskinen» i prosjektets meny (⋯ og høyreklikk, `_plStatusMenu`). Med «alle (aktive)»
+// er det ingenting å velge per prosjekt. Ren: 'ta' | 'fjern' | null.
+function _offMenyValg(p) {
+  if (!p || _offUtenNett || _offValg() !== 'valgte') return null;
+  const m = _offTattMed.get(p.id);
+  if (m && !m.auto) return 'fjern';
+  return (_offStotte() && _offKanTaMed(p)) ? 'ta' : null;
+}
+function _offMenyPunkt(p) {
+  const v = _offMenyValg(p);
+  if (!v) return '';
+  const lukk = 'document.getElementById(\'pl-status-menu\')?.remove();';
+  return v === 'fjern'
+    ? '<button data-off-meny="fjern" onclick="' + lukk + '_offFjern(\'' + p.id + '\')">Fjern fra denne maskinen</button>'
+    : '<button data-off-meny="ta" onclick="' + lukk + '_offTaMed(\'' + p.id + '\')">Ta med offline</button>';
+}
+
+@@@ SLUTT

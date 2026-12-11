@@ -1,0 +1,9 @@
+@@@ FINN
+.user-avatar-wrap .off-ind[data-off-ind="henter"]{color:#7cb7ff;border-color:rgba(124,183,255,.5);background:none}
+.user-avatar-wrap .off-ind[data-off-ind="venter"]{color:#f5c04a;border-color:rgba(245,192,74,.55);background:none}
+.user-avatar-wrap .off-ind[data-off-ind="valg"]{color:#ff8f8f;border-color:rgba(255,143,143,.6);background:none}
+@@@ SETT
+.user-avatar-wrap .off-ind[data-off-ind="henter"]{color:#7cb7ff;border-color:rgba(124,183,255,.5);background:var(--tb-bg,#16324F)}
+.user-avatar-wrap .off-ind[data-off-ind="venter"]{color:#f5c04a;border-color:rgba(245,192,74,.55);background:var(--tb-bg,#16324F)}
+.user-avatar-wrap .off-ind[data-off-ind="valg"]{color:#ff8f8f;border-color:rgba(255,143,143,.6);background:var(--tb-bg,#16324F)}
+@@@ SLUTT

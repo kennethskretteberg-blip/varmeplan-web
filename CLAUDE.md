@@ -543,7 +543,7 @@ Avsnittet over (265) sier «skrivebeskyttet» og «ingen setter `usynket` før 2
 
 ---
 
-# Velg versjon, og «Tatt med offline av …» (267)
+# Velg versjon (267) — merket «Tatt med offline av …» er fjernet i 276
 
 Seksjonen «267 · VELG VERSJON, OG «TATT MED OFFLINE AV …»» i `index.html`. Avsnittene over sier «dialogen
 kommer i 267» og at 263 viser valget «Last inn den nyeste versjonen» — fra 267 gjelder dette:
@@ -561,21 +561,18 @@ kommer i 267» og at 263 viser valget «Last inn den nyeste versjonen» — fra 
 - **«Bruk <navn>s versjon»:** min versjon slik den er NÅ til historikken (type `offline`) først, så byttes
   kopien i én `_offDb.endre` — bare hvis `lagreId` er uendret (ellers dialogen på nytt).
 - **«Se på dem først»** = `_roReason = { kind: 'toVersjoner', viser: 'min'|'annen' }`, skrivebeskyttet.
-  **«Åpne skrivebeskyttet»** fra offline-varselet = `{ kind: 'offlineMerke' }` (ingen lås tas).
-  `S.ui.readOnly` har altså seks grunner: lås (null), `konflikt`, `format`, `utenNett`, `toVersjoner`,
-  `offlineMerke`. Tekst og banner leser `_roReason` først (`_roReasonText`, `_lockBannerPaint`).
+  `S.ui.readOnly` har altså fem grunner: lås (null), `konflikt`, `format`, `utenNett`, `toVersjoner`
+  (`offlineMerke` ble fjernet i 276). Tekst og banner leser `_roReason` først (`_roReasonText`, `_lockBannerPaint`).
 - **Beskjeden** «Kenneth valgte sin versjon 04.12. Din ligger i versjonshistorikken.» (`_kfBeskjedSjekk`)
   leses fra `_erstattet` i historikken når prosjektet åpnes og en ANNEN lagret sist. Vises én gang per
   maskin (`vp_erstattet_sett` i localStorage). Ingen ny tabell.
 - **Versjonshistorikken:** typene i `_VH_BEHOLDES` (`offline`, `konflikt`) ryddes aldri (50-grensen gjelder
   bare `autosave`) og vises alltid, også bak mer enn 50 nyere autolagringer.
-- **Merket** (`_om*`, tabellen `project_offline_marks`, `supabase-migration-267-offline-merke.sql`): én rad
-  per prosjekt, bruker og maskin (`vp_offline_maskin` i localStorage, laget ved første «Ta med»). Settes av
-  `_offTaMed`, fjernes av `_offFjern` og utlogging, rettes ved oppstart med nett (`_omAvstem`). Lista viser
-  «Tatt med offline av Kenneth 03.12.»; åpner en annen prosjektet, kommer varselet (`_omVarsel`, én gang per
-  økt) med «Åpne likevel» / «Åpne skrivebeskyttet». Merket er et varsel, ingen lås.
-- **Fail-open:** finnes ikke tabellen, settes `_omDisabled` — ingen merker, ingen varsler, én linje i
-  konsollen. Uten «Ta med offline» lages ingen maskin-id og lageret åpnes aldri (`_kfKilde`).
+- **Merket «Tatt med offline av …» er FJERNET (276).** Alle `_om*`-funksjonene, varselet ved åpning og
+  `offlineMerke` er borte. **Appen leser og skriver aldri `project_offline_marks`** — tabellen og radene står
+  urørt i databasen (ingen SQL), og `supabase-migration-267-offline-merke.sql` ligger igjen som historikk.
+  Ikke bygg dette inn igjen: vernet er prosjektlåsen (060) og versjonsvalget (266/267).
+- Uten «Ta med offline» åpnes lageret aldri (`_kfKilde`).
 - IndexedDB-lageret `konflikter` er fortsatt tomt: serverens versjon hentes fersk hver gang dialogen åpnes.
 - Datoer i disse tekstene lages av `_kfDato` (for hånd: `toLocaleDateString` med `2-digit` gir «4.12.»).
 - Regresjon: `_offlineConflictRegressionTest267`. Ende-til-ende med to vinduer:
@@ -657,12 +654,12 @@ Seksjonen «275 · TA MED ALLE (AKTIVE) PROSJEKTER, OG 30 DAGER» i `index.html`
 
 - **Valget** står øverst i panelet «På denne maskinen»: «Bare valgte prosjekter» (standard), «Alle aktive
   prosjekter» (aktiv bedrift, ikke arkivert, ikke papirkurven) eller «Alle prosjekter» (også arkiverte).
-  Lagres per bruker på maskinen i `localStorage['vp_offline_valg']` (`_offValg()`); ingen ny standard for noen.
+  Lagres per bruker på maskinen i `localStorage['vp_offline_valg']` (`_offValg()`). Fra 276 settes «alle aktive»
+  av seg selv ved første oppstart i den installerte appen (se 276 under).
   To trinn: `_offValgSpor` (anslaget vises) → `_offValgBekreft` → `_offValgSett`.
-- **Kopier hentet på grunn av valget er merket `auto: true`.** De får **aldri** rad i `project_offline_marks`
-  — merket er bare for prosjekter brukeren har valgt ut selv (`_offTaMed` fjerner `auto` og setter merket;
-  `_omAvstem` regner bare med de valgte). **Ny kode som setter merker eller teller «tatt med», må skille på
-  `m.auto`.** Ellers er en `auto`-kopi en vanlig kopi: alle reglene i 266/267 gjelder (usendt røres aldri).
+- **Kopier hentet på grunn av valget er merket `auto: true`** (`_offTaMed` fjerner `auto`). **Ny kode som
+  teller «tatt med», må skille på `m.auto`.** Ellers er en `auto`-kopi en vanlig kopi: alle reglene i 266/267
+  gjelder (usendt røres aldri).
 - **Hentingen** (`_offAlleRunde` → `_offAlleInni`): én spørring gir radene i bedriften uten `data`
   (`_offAlleRader`), `_offAllePlan` sammenligner `data_rev` med speilet `_offTattMed` (leser ikke `data`),
   og bare nye og endrede hentes — ett om gangen. Ved oppstart med nett (`_offEtterOppstart` → `_offAlleStart`),
@@ -675,12 +672,41 @@ Seksjonen «275 · TA MED ALLE (AKTIVE) PROSJEKTER, OG 30 DAGER» i `index.html`
   Anslaget før bekreftelsen bruker kjent størrelse for det som ligger her, og et snitt for resten
   (størrelsen på `data` kan ikke leses fra serveren uten SQL).
 - **`_offOppfrisk` (265) gjelder bare de valgte kopiene**; `auto`-kopiene holdes ved like av hentingen.
-- «Fjern fra denne maskinen» mens «alle (aktive)» står på, gjør kopien til `auto` (merket fjernes) i stedet
+- «Fjern fra denne maskinen» mens «alle (aktive)» står på, gjør kopien til `auto` i stedet
   for å slette den. `_offSlaaAvHvisTomt` slår ikke av offline så lenge valget står på (unntatt ved utlogging).
 - Valget står etter utlogging; `_offEtterOppstart` slår bryteren på igjen og henter på nytt ved neste innlogging.
 - **Tidsgrensen er 30 dager, varsel fra dag 25** (`_OFF_GRENSE_DAGER`, `_OFF_VARSEL_DAGER`).
 - Regresjon: `_offlineAllRegressionTest275`. Ende-til-ende mot den ekte databasen (bare lesing; måler også
   tid og plass): `node docs/275/probe/e2e.mjs <ledig port>`. Biter testen: `docs/275/probe/mutasjon.mjs`.
+
+---
+
+# Stille status (276) — stille når alt er i orden, tydelig bare når noe må gjøres
+
+Seksjonen «276 · STILLE STATUS: ÉN INDIKATOR VED BRUKERKNAPPEN» i `index.html`. Ingen SQL. Avsnittene over
+(265–275) nevner merker på radene, knappen «Ta med offline» på raden og linja «Uten nett» — fra 276 gjelder dette:
+
+- **Radene i prosjektlista viser bare unntak** (`_offBadge`): «Ikke sendt» (gul) og «To versjoner – velg» (rød).
+  Aldri «Synket …», «På denne maskinen» eller noe annet når alt er sendt. **Ny status på raden → bare hvis
+  brukeren må gjøre noe.**
+- **«Ta med offline» / «Fjern fra denne maskinen» ligger i prosjektets meny** (⋯ og høyreklikk:
+  `_plStatusMenu`, `_plRowCtx`, `_offMenyValg`, `_offMenyPunkt`) — og bare når valget er «Bare valgte prosjekter».
+  `_offRowBtn` finnes ikke lenger.
+- **Én indikator** (`_offIndTilstand` → `_offIndHtml` → `_offIndPaint`): sky ved brukerknappen. Grå uten tekst =
+  alt lagret; blå «Henter prosjekter … 120 av 247» (bare når minst `_OFF_IND_MIN_HENT` skal hentes); gul «Uten
+  nett – N endringer venter» / «N endringer venter» / «Lite plass»; rød «N prosjekter trenger et valg». Klikk
+  åpner panelet. I verktøylinja i et åpent prosjekt står den bare når noe trenger oppmerksomhet (bare ikonet).
+  **Ny tilstand som brukeren må vite om → inn i `_offIndTilstand`, ikke en ny linje øverst.**
+- **Linja øverst i prosjektlista** (`_vpLinjerPaint`) viser ikke lenger «Uten nett» eller antall usendte; bare
+  30-dagersvarselet. I et åpent prosjekt er linjene som før (der skal det synes at en er uten nett).
+- **Standard i den installerte appen** (`_offStandardAlle`, `_offStandardSett`, kalt først i `_offEtterOppstart`):
+  intern bruker (`_offBrukerKan`) + `_pwaStandalone()` + ikke noe lagret valg → «alle aktive» lagres som et
+  vanlig valg og hentingen starter uten spørsmål. Aldri i en nettleserfane, aldri for kundebrukere. Har brukeren
+  valgt selv (også «Bare valgte», `_offValgHarValgt`), røres valget aldri. Valget er felles for appen og fanene
+  på samme maskin (samme lager) — det er med vilje lagret, ikke regnet ut ved hver oppstart.
+- **Lagreindikatoren** sier «Lagret» med nett; «Lagret på denne maskinen – ikke synket» bare uten nett eller når
+  sendingen feiler.
+- Regresjon: `_offlineQuietRegressionTest276`. Skjermbilder: `node -e ' import("./docs/276/probe/bilder.mjs") ' x <adresse> etter`.
 
 ---
 
