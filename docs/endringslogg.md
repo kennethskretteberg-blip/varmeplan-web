@@ -4,6 +4,12 @@ Kronologisk logg over arbeid i `romtegner.html`. Nyeste øverst.
 
 ---
 
+## 291 — Edge Function `send-garantibevis` (11.12.2026, `main`, ikke pushet, **ikke deployet, SQL ikke kjørt**)
+
+Løp 281. Montøren skal kunne sende det signerte garantibeviset (PDF) til sluttkunden fra appen (292). Ny funksjon `supabase/functions/send-garantibevis/` tar `{ certificateId, to, copyToMe }`: krever innlogging, leser beviset med brukerens egen tilgang (RLS), bare signerte bevis, 1–3 gyldige adresser, høyst 10 sendinger per bevis per døgn. `service_role` brukes bare til å hente PDF-en fra `documentation/<org>/<bevis>/` etter at tilgangen er sjekket. E-post fra `FROM_EMAIL`, svar-til montøren, kopi (bcc) til montøren når `copyToMe`, emne «Garantibevis – <anleggsadresse>», kort norsk tekst uten leverandørnavn, PDF som vedlegg. Sendingen logges (tid, bevis, antall mottakere, ikke adresser) i ny tabell `certificate_sends` (`supabase-migration-291-sendt-garantibevis.sql`, additiv, ikke kjørt). Logikken som ren funksjon: `node --test` 42/42, 12 av 12 mutasjoner fanges. `index.html` er ikke endret; hele suiten 132 tester og 12 røde på en tjener startet før 264 (skrift/vendor/pwa + 244), ingen av dem fra denne endringen. **Ikke kjørt i Deno, ikke deployet, ingen ekte e-post sendt.** Se `docs/291/RAPPORT.md`.
+
+---
+
 ## 289 — Hurtigprosjektering kan ha varmefolie (11.12.2026, `main`, ikke pushet, ingen SQL)
 
 Løp 281. Montøren kan legge inn rom med folie i appen (173), men web hadde bare kabel og matte i hurtigprosjekteringen, så folien havnet bare på garantibeviset. **Nå:** et hurtigrom kan få Type «Folie» med klasse, produkt (bredde fra katalogen) og lengde i meter. Folien lagres som ett «kun label»-element i `S.strips` (`{ id, roomId, productId, labelOnly: true, length_cm }`, formatet i `docs/289/FORMAT.md` til 290), og romstatistikk, materialliste, PDF, Excel, Visma-lim, GBAO10 og folietilbehør tar den med uten egne grener. Tegning, treff, minikart og regelsjekk hopper over elementet (det som krasjet `drawStrips` i 173). Bare i hurtigrom; tegnede rom er uendret. Eldre prosjekter uten folie åpnes som før. Ny test `_hurtigFolieRegressionTest289` 37/37 (2 av 2 mutasjoner fanges); hele suiten uten innlogging: 131 tester og 9 røde før, 132 og 8 røde etter, ingen nye. **PDF og Excel ikke kjørt i testen; ikke prøvd med ekte app-prosjekt.** Se `docs/289/RAPPORT.md`.
