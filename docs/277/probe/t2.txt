@@ -1,0 +1,52 @@
+@@@ FINN
+    // 277-TEST-MER
+@@@ SETT
+    // ── A. Standard: ingenting lagret → tabellen er som før 277 ─────────────────────────────
+    check('A1: lista er tegnet med åtte rader', 8, tbody.querySelectorAll('tr.pl-tr').length === 8, tbody.querySelectorAll('tr.pl-tr').length);
+    check('A2: bred nok skjerm til at håndtakene brukes', true, ekte._plColAktiv(), window.innerWidth);
+    check('A3: uten lagrede bredder: ikke fast oppsett, ingen bredder satt', 'standard',
+      _plColW === null && !tab.classList.contains('pl-cols-on') && [...$('pl-colgroup').children].every(c => !c.style.width) && !tab.style.minWidth, tab.className);
+    check('A4: ett håndtak per kolonne som kan endres', 6, tab.querySelectorAll('thead .pl-col-grip').length === 6 && _PL_COLS.every(c => grip(c.id)), tab.querySelectorAll('thead .pl-col-grip').length);
+    check('A5: musepekeren er en vannrett pil over håndtaket', 'col-resize', getComputedStyle(grip('firma')).cursor === 'col-resize', getComputedStyle(grip('firma')).cursor);
+    check('A6: avkrysning og handlinger har ikke håndtak', 'ingen', !tab.querySelector('thead th.pl-td-check .pl-col-grip') && !tab.querySelector('thead th.pl-td-actions .pl-col-grip'), 'har håndtak');
+    const foer = alleBredder();
+    // ── B. Dra endrer bredden og lagrer ─────────────────────────────────────────────────────
+    await dra('firma', 2);
+    check('B1: under 3 px er ikke et dra: ingenting endret, ingenting lagret', 'uendret', _plColW === null && kall.length === 0 && lsNaa() === null, JSON.stringify(_plColW));
+    await sov(380);
+    await dra('firma', -60, 6);
+    const b = alleBredder();
+    check('B2: Firma er 60 px smalere', foer.firma - 60, Math.abs(b.firma - (foer.firma - 60)) <= 1 && Math.abs(_plColW.firma - (foer.firma - 60)) <= 1, b.firma);
+    check('B3: de andre kolonnene står som de sto', JSON.stringify(foer), ['proj', 'resp', 'type', 'status', 'date'].every(k => Math.abs(b[k] - foer[k]) <= 1), JSON.stringify(b));
+    check('B4: fast oppsett slått på, bredden står på <col>', _plColW.firma + 'px', tab.classList.contains('pl-cols-on') && $('pl-colgroup').querySelector('[data-col="firma"]').style.width === _plColW.firma + 'px', $('pl-colgroup').innerHTML);
+    check('B5: lagret i profilen én gang (ved slipp, ikke for hver piksel)', 1, kall.length === 1, kall.length);
+    check('B6: profiles.prefs.plCols har breddene', JSON.stringify(_plColW), kall[0] && JSON.stringify(kall[0].prefs.plCols) === JSON.stringify(_plColW), JSON.stringify(kall[0]));
+    check('B7: de andre innstillingene følger med uendret', 1.25, kall[0] && kall[0].prefs.pdfLabelScale === 1.25, JSON.stringify(kall[0]));
+    check('B8: lokal kopi for samme bruker, merket som sendt', 'venter: false', (() => { const l = lsNaa(); return l && l.userId === ME && l.venter === false && l.w.firma === _plColW.firma; })(), localStorage.getItem(_PL_COL_LS));
+    check('B9: profilen i minnet er oppdatert', _plColW.firma, _currentProfile.prefs.plCols && _currentProfile.prefs.plCols.firma === _plColW.firma, JSON.stringify(_currentProfile.prefs));
+    // ── C. Sortering utløses ikke ved dra ───────────────────────────────────────────────────
+    check('C1: dra i håndtaket på en sorterbar kolonne sorterer ikke', 0, sortKall.length === 0, JSON.stringify(sortKall));
+    await dra('date', 25);
+    mus(grip('date'), 'click', 0);
+    check('C2: heller ikke «Oppdatert», og ikke et klikk på selve håndtaket', 0, sortKall.length === 0, JSON.stringify(sortKall));
+    await sov(380);
+    mus(th('firma'), 'click', 0); mus(th('date'), 'click', 0);
+    check('C3: et vanlig klikk på overskriften sorterer som før', 'firma,updated', sortKall.join(',') === 'firma,updated', sortKall.join(','));
+    check('C4: avkrysning og rader er urørt', 8, tbody.querySelectorAll('.pl-row-check').length === 8 && !!$('pl-check-all'), tbody.querySelectorAll('.pl-row-check').length);
+    // ── D. Minstebredde ─────────────────────────────────────────────────────────────────────
+    await dra('firma', -3000);
+    check('D1: Firma stopper på minstebredden', 70, _plColW.firma === 70 && Math.abs(bredde('firma') - 70) <= 1, _plColW.firma + ' / ' + bredde('firma'));
+    for (const c of _PL_COLS) { await dra(c.id, -3000); }
+    check('D2: hver kolonne har en minstebredde den stopper på', JSON.stringify(Object.fromEntries(_PL_COLS.map(c => [c.id, c.min]))),
+      _PL_COLS.every(c => c.min >= 40 && _plColW[c.id] === c.min && Math.abs(bredde(c.id) - c.min) <= 1), JSON.stringify(alleBredder()));
+    await dra('proj', 5000);
+    check('D3: og en største bredde', _PL_COL_MAX, _plColW.proj === _PL_COL_MAX, _plColW.proj);
+    check('D4: ugyldig lagret verdi = standard', 'null', _plColRens({ firma: 100 }) === null && _plColRens('x') === null && _plColRens(null) === null
+      && _plColRens({ firma: 1, proj: 1, resp: 1, type: 1, status: 1, date: 99999 }).firma === 70 && _plColRens({ firma: 1, proj: 1, resp: 1, type: 1, status: 1, date: 99999 }).date === _PL_COL_MAX, 'godtatt');
+    // 277-TEST-MER
+@@@ SLUTT
+@@@ FINN
+    mus(th(id), 'click', x0 + dx);
+@@@ SETT
+    mus(Math.abs(dx) < 3 ? g : th(id), 'click', x0 + dx);   // uten flytting går musa opp på håndtaket selv
+@@@ SLUTT

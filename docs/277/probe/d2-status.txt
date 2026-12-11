@@ -1,0 +1,10 @@
+@@@ FINN
+- **Sist gjort:** 276 Offline: stille status
+@@@ SETT
+- **Sist gjort:** 277 Prosjektlista: justerbare kolonnebredder (`main`, **koden i `index.html` er ikke committet** – en annen økt (278) hadde usjekkede endringer i samme fil, se `docs/277/STOPP.md`; ingen SQL). Dra i skillet mellom overskriftene for å endre bredden, dobbeltklikk for å tilpasse, «Tilbakestill kolonner» i Verktøy. Lang tekst kortes med «…» og vises ved musepeker. Lagres per bruker i `profiles.prefs.plCols`, lokalt uten nett. Under 900 px som før. Ny test `_projectListColumnsRegressionTest277` 62/62; hele suiten: 125 tester og 9 røde før, 126 og de samme 9 røde etter. **Ikke prøvd med ekte mus i en vanlig fane, på Windows eller i installert app.** Før det: 276 Offline: stille status
+@@@ SLUTT
+@@@ FINN
+- **Neste steg:** 276: prøv
+@@@ SETT
+- **Neste steg:** 277: les `docs/277/STOPP.md` og commit `index.html` (to kommandoer), prøv de fire punktene nederst i `docs/277/RAPPORT.md`, og les `docs/277/SPØRSMÅL.md` (viktigst 2 om det tomme feltet foran ikonene og 3 om piksler). 276: prøv
+@@@ SLUTT

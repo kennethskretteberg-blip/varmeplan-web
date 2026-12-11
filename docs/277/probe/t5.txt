@@ -1,0 +1,36 @@
+@@@ FINN
+  const ekte = {}; for (const n of FN) ekte[n] = window[n];
+  const keep = { user: _currentUser, prof: _currentProfile, w: _plColW,
+@@@ SETT
+  // Vent til oppstarten har roet seg (innlogging → profil → prosjektlista). Kjøres testen mens
+  // appen ennå logger inn, tegner oppstarten den ekte lista midt i testen og bytter bruker.
+  const sov0 = ms => new Promise(r => setTimeout(r, ms));
+  const harOkt = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+  const uro = () => {
+    if (harOkt() && !_currentUser) return 'logger inn';
+    if (tbody.querySelector('.pl-loading') && /Laster/.test(tbody.textContent)) return 'laster lista';
+    return (_currentUser ? _currentUser.id : '-') + '|' + (_currentProfile ? 1 : 0) + '|' + (_cachedProjects ? _cachedProjects.length : '-') + '|' + tbody.children.length + '|' + scr.style.display;
+  };
+  for (let t0 = Date.now(), sist = null, siden = Date.now(); Date.now() - t0 < 15000;) {
+    const u = uro();
+    if (u !== sist || u === 'logger inn' || u === 'laster lista') { sist = u; siden = Date.now(); }
+    else if (Date.now() - siden > 2000) break;
+    await sov0(100);
+  }
+  const ekte = {}; for (const n of FN) ekte[n] = window[n];
+  const keep = { user: _currentUser, prof: _currentProfile, w: _plColW,
+@@@ SLUTT
+@@@ FINN
+    '_plRenderStageTabs', '_updateBatchToolbar', '_fetchKundeStatus', '_plColAktiv'];
+@@@ SETT
+    '_plRenderStageTabs', '_updateBatchToolbar', '_fetchKundeStatus', '_plColAktiv', '_fetchProjectList', '_invalidateProjectCache'];
+@@@ SLUTT
+@@@ FINN
+    window._fetchKundeStatus = async () => ({});
+    console.warn = (...a) => { varsler.push(a.join(' ')); };
+@@@ SETT
+    window._fetchKundeStatus = async () => ({});
+    // Skulle noe be om en ny henting mens testen går, er det fortsatt de åtte liksom-prosjektene.
+    window._fetchProjectList = async () => liste(); window._invalidateProjectCache = () => {};
+    console.warn = (...a) => { varsler.push(a.join(' ')); };
+@@@ SLUTT

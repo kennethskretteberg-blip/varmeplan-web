@@ -1,0 +1,84 @@
+@@@ FINN
+// Cache fetched projects so filters/search don't re-fetch
+let _cachedProjects = null;
+@@@ SETT
+// 277: regresjon for kolonnebreddene i prosjektlista. Tegner lista med åtte liksom-prosjekter,
+// drar i håndtakene med musehendelser og fanger skrivingen til profilen (`_writeProfileRow` er
+// byttet ut — ingenting skrives til databasen, og localStorage-nøkkelen settes tilbake).
+// Kjør `await _projectListColumnsRegressionTest277()` etter endringer i `_plCol*`, i radmalen i
+// `_renderProjectList` eller i CSS-blokken «277».
+async function _projectListColumnsRegressionTest277() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got: cond ? undefined : got });
+  const $ = id => document.getElementById(id);
+  const scr = $('project-list-screen'), tbody = $('pl-tbody'), tab = $('pl-table');
+  const FN = ['_writeProfileRow', '_showToast', '_toggleProjectSort', '_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect',
+    '_plRenderStageTabs', '_updateBatchToolbar', '_fetchKundeStatus', '_plColAktiv'];
+  const ekte = {}; for (const n of FN) ekte[n] = window[n];
+  const keep = { user: _currentUser, prof: _currentProfile, w: _plColW, eier: _plColEier, pr: _plColProf, ls: localStorage.getItem(_PL_COL_LS),
+    cache: _cachedProjects, dirty: _projectListDirty, sort: { ..._plSort }, vis: scr.style.display, html: tbody.innerHTML, slutt: _plColDragSlutt,
+    sok: $('dash-search') ? $('dash-search').value : '', st: $('dash-filter-status').value, ty: $('dash-filter-type').value,
+    tom: $('pl-empty').style.display, verktoy: $('dash-tools').innerHTML, warn: console.warn,
+    nett: Object.getOwnPropertyDescriptor(navigator, 'onLine') };
+  const ME = 'u277-meg';
+  const klon = x => JSON.parse(JSON.stringify(x));
+  const sov = ms => new Promise(r => setTimeout(r, ms));
+  let kall = [], skrivFeil = null, sortKall = [], nett = true, varsler = [];
+  const LANGT = 'Et veldig langt prosjektnavn som ikke får plass i en smal kolonne – Storgata 123, oppgang B';
+  const FIRMA = 'Bravida AS Førde Elektro Service og Installasjon avdeling 7230';
+  const liste = () => Array.from({ length: 8 }, (_, i) => ({ id: 'p277-' + i, name: i === 2 ? LANGT : 'Prosjekt ' + i, description: '',
+    _customer: i === 3 ? FIRMA : 'Firma ' + i + ' AS', _responsible: 'Fredrik Hansen', _type: 'indoor', _vismaNoKnown: true,
+    _salesStatus: i === 1 ? 'vunnet' : 'tilbud_sendt', _vismaOfferNo: i === 1 ? '479908' : '', _vismaOrderNo: i === 1 ? '797345' : '',
+    updated_at: '2026-12-0' + (i + 1) + 'T10:00:00.000Z' }));
+  const th = id => tab.querySelector('thead th[data-col="' + id + '"]');
+  const grip = id => tab.querySelector('.pl-col-grip[data-col="' + id + '"]');
+  const bredde = id => Math.round(th(id).getBoundingClientRect().width);
+  const alleBredder = () => Object.fromEntries(_PL_COLS.map(c => [c.id, bredde(c.id)]));
+  const lsNaa = () => { try { return JSON.parse(localStorage.getItem(_PL_COL_LS)); } catch (e) { return null; } };
+  const mus = (el, type, x, o) => el.dispatchEvent(new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 10 }, o || {})));
+  // Et dra slik nettleseren sender det: ned på håndtaket, flytt over dokumentet, slipp, og klikket
+  // som følger på overskriften (felles forelder for der musa gikk ned og opp).
+  const dra = async (id, dx, steg) => {
+    const g = grip(id), x0 = Math.round(g.getBoundingClientRect().left + 4);
+    mus(g, 'mousedown', x0);
+    const n = steg || 4;
+    for (let i = 1; i <= n; i++) mus(document, 'mousemove', x0 + Math.round(dx * i / n));
+    mus(document, 'mouseup', x0 + dx);
+    mus(th(id), 'click', x0 + dx);
+    await sov(30);
+  };
+  const somMeg = prefs => { _currentUser = { id: ME, app_metadata: {}, user_metadata: {} }; _currentProfile = { id: ME, full_name: 'Meg Selv', prefs: prefs || { pdfLabelScale: 1.25 } }; };
+  // «Ny innlasting»: det som ligger i minnet glemmes, profilen kommer fra serveren (siste skriving).
+  const lastInn = async (prefs, beholdLs) => {
+    if (!beholdLs) localStorage.removeItem(_PL_COL_LS);
+    _plColW = null; _plColEier = undefined; _plColProf = undefined; somMeg(prefs);
+    _projectListDirty = false; await _renderProjectList();
+  };
+  const sistePrefs = () => (kall.length ? klon(kall[kall.length - 1].prefs) : null);
+  try {
+    window._writeProfileRow = async f => { kall.push(klon(f)); return skrivFeil; };
+    window._showToast = () => {}; window._toggleProjectSort = k => { sortKall.push(k); };
+    for (const n of ['_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect', '_plRenderStageTabs', '_updateBatchToolbar']) window[n] = () => {};
+    window._fetchKundeStatus = async () => ({});
+    console.warn = (...a) => { varsler.push(a.join(' ')); };
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => nett });
+    scr.style.display = 'flex';
+    if ($('dash-search')) $('dash-search').value = '';
+    $('dash-filter-status').value = ''; $('dash-filter-type').value = '';
+    _plSort = { key: 'updated', asc: false };
+    _cachedProjects = liste();
+    await lastInn();
+    // 277-TEST-MER
+  } catch (e) {
+    check('testen kjørte uten unntak', 'ingen unntak', false, String(e && e.stack || e).slice(0, 600));
+  } finally {
+    // 277-TEST-RYDD
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_projectListColumnsRegressionTest277: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
+  return { ok: allOk, results };
+}
+
+// Cache fetched projects so filters/search don't re-fetch
+let _cachedProjects = null;
+@@@ SLUTT

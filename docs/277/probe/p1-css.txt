@@ -1,0 +1,58 @@
+@@@ FINN
+.pl-loading{text-align:center;padding:32px;color:var(--dim);font-size:13px}
+@@@ SETT
+.pl-loading{text-align:center;padding:32px;color:var(--dim);font-size:13px}
+/* ═══ 277 · PROSJEKTLISTA: JUSTERBARE KOLONNEBREDDER ═══
+   Uten lagrede bredder er tabellen som før (auto-oppsett). Har brukeren dratt i et skille, får
+   tabellen `.pl-cols-on`: fast oppsett, breddene står i <colgroup id="pl-colgroup">, og lang tekst
+   kortes med «…» på én linje. Handlingskolonnen har ingen bredde i fast oppsett og tar resten, så
+   den står alltid inntil høyre kant (og er sticky som før når tabellen må rulles sidelengs).
+   Håndtaket (.pl-col-grip) ligger innenfor overskriftscella, inntil skillet. Under 900 px og på
+   berøringsskjerm er håndtaket skjult og breddene brukes ikke (`_plColAktiv`). */
+.pl-th[data-col]{position:relative}
+.pl-col-grip{position:absolute;top:0;right:0;width:9px;height:100%;cursor:col-resize;z-index:2;touch-action:none}
+.pl-col-grip::after{content:"";position:absolute;top:22%;bottom:22%;right:0;width:2px;border-radius:1px;background:transparent;transition:background .12s}
+.pl-th:hover > .pl-col-grip::after{background:var(--border)}
+.pl-col-grip:hover::after,.pl-col-grip.dragging::after{background:var(--accent)}
+body.pl-col-dragging,body.pl-col-dragging *{cursor:col-resize !important;user-select:none !important}
+.pl-table.pl-cols-on{table-layout:fixed}
+.pl-table.pl-cols-on .pl-th{overflow:hidden;text-overflow:ellipsis}
+.pl-table.pl-cols-on .pl-th.pl-td-actions{width:auto !important}
+.pl-table.pl-cols-on .pl-td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:none}
+.pl-table.pl-cols-on .pl-td-resp,.pl-table.pl-cols-on .pl-td-type{width:auto}
+.pl-table.pl-cols-on .pl-status-sel{max-width:100%;text-overflow:ellipsis}
+.pl-table.pl-cols-on .pl-visma-no{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-table.pl-cols-on .pl-visma-bit{display:inline;overflow:visible}
+@media (max-width:900px),(pointer:coarse){.pl-col-grip{display:none}}
+.dash-tools-links{display:flex;justify-content:center;margin-top:8px}
+.dash-tools-link{background:none;border:none;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:4px 8px;border-radius:6px;font-family:inherit}
+.dash-tools-link:hover{color:var(--accent)}
+@@@ SLUTT
+@@@ FINN
+        <table class="pl-table">
+          <thead>
+            <tr>
+              <th class="pl-th pl-td-check"><input
+@@@ SETT
+        <table class="pl-table" id="pl-table">
+          <!-- 277: breddene brukeren har valgt. Tom bredde = som før (auto-oppsett). Se _plColApply. -->
+          <colgroup id="pl-colgroup"><col data-col="check"><col data-col="firma"><col data-col="proj"><col data-col="resp"><col data-col="type"><col data-col="status"><col data-col="date"><col data-col="actions"></colgroup>
+          <thead>
+            <tr>
+              <th class="pl-th pl-td-check"><input
+@@@ SLUTT
+@@@ FINN
+              <th class="pl-th pl-th-sort" onclick="_toggleProjectSort('firma')">Firma <span id="pl-sort-arrow-firma"></span></th>
+              <th class="pl-th">Prosjekt</th>
+              <th class="pl-th">Prosjektert av</th>
+              <th class="pl-th">Type</th>
+              <th class="pl-th">Status</th>
+              <th class="pl-th pl-th-sort" onclick="_toggleProjectSort('updated')">Oppdatert <span id="pl-sort-arrow-updated">▼</span></th>
+@@@ SETT
+              <th class="pl-th pl-th-sort" data-col="firma" onclick="_toggleProjectSort('firma')">Firma <span id="pl-sort-arrow-firma"></span><span class="pl-col-grip" data-col="firma" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="proj">Prosjekt<span class="pl-col-grip" data-col="proj" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="resp">Prosjektert av<span class="pl-col-grip" data-col="resp" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="type">Type<span class="pl-col-grip" data-col="type" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="status">Status<span class="pl-col-grip" data-col="status" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th pl-th-sort" data-col="date" onclick="_toggleProjectSort('updated')">Oppdatert <span id="pl-sort-arrow-updated">▼</span><span class="pl-col-grip" data-col="date" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+@@@ SLUTT

@@ -1,0 +1,86 @@
+@@@ FINN
+      <td class="pl-td" onclick="event.stopPropagation()"><select class="pl-status-sel"
+@@@ SETT
+      <td class="pl-td pl-td-status" title="${esc(_plColStatusTittel(p, statusObj))}" onclick="event.stopPropagation()"><select class="pl-status-sel"
+@@@ SLUTT
+@@@ FINN
+      <td class="pl-td pl-td-date">${date}</td>
+@@@ SETT
+      <td class="pl-td pl-td-date" title="${date}">${date}</td>
+@@@ SLUTT
+@@@ FINN
+  // Keep batch toolbar labels/visibility in sync with the active filter (e.g. trash).
+  _updateBatchToolbar();
+}
+@@@ SETT
+  // Keep batch toolbar labels/visibility in sync with the active filter (e.g. trash).
+  _updateBatchToolbar();
+  _plColApply();   // 277: brukerens kolonnebredder (handlingskolonnens minstebredde måles på radene)
+}
+@@@ SLUTT
+@@@ FINN
+      <span class="dt-lbl">${c.short}</span>
+    </button>`; }).join('')}</div>`;
+}
+@@@ SETT
+      <span class="dt-lbl">${c.short}</span>
+    </button>`; }).join('')}</div>
+    <div class="dash-tools-links"><button class="dash-tools-link" id="pl-col-reset-btn" onclick="_plColReset()" title="Sett kolonnene i prosjektlista tilbake til standard bredde">Tilbakestill kolonner</button></div>`;
+}
+@@@ SLUTT
+@@@ FINN
+// Cache fetched projects so filters/search don't re-fetch
+let _cachedProjects = null;
+@@@ SETT
+// ═══ 277 · PROSJEKTLISTA: JUSTERBARE KOLONNEBREDDER ═══════════════════════════════════════════
+// Dra i skillet mellom to overskrifter for å endre bredden, dobbeltklikk for å tilpasse til
+// innholdet, «Tilbakestill kolonner» i Verktøy-menyen for å gå tilbake.
+// - `_plColW` er null (standard: tabellen legger seg ut selv, som før 277) eller ett tall i px per
+//   kolonne i `_PL_COLS`. Første gang brukeren drar, fryses breddene slik de står på skjermen.
+// - Avkrysningskolonnen og handlingskolonnen kan ikke endres. Handlingskolonnen tar plassen som
+//   er til overs og er sticky mot høyre kant, så den er aldri ute av syne.
+// - Lagres per BRUKER i `profiles.prefs.plCols` (null = standard) og i localStorage
+//   (`varmeplan_pl_cols`: { userId, w, venter }). `venter: true` = ikke sendt til profilen ennå
+//   (uten nett, eller skrivingen feilet): da vinner den lokale verdien, og den sendes når nettet
+//   er tilbake (`_plColSend`). Ellers vinner profilen, så oppsettet følger brukeren mellom maskiner.
+// - Smal skjerm (under 900 px) og berøringsskjerm: håndtakene er skjult og breddene brukes ikke.
+// Regresjon: await _projectListColumnsRegressionTest277().
+const _PL_COLS = [
+  { id: 'firma', min: 70 }, { id: 'proj', min: 110 }, { id: 'resp', min: 44 },
+  { id: 'type', min: 40 }, { id: 'status', min: 80 }, { id: 'date', min: 70 },
+];
+const _PL_COL_MAX = 900;            // ingen kolonne bredere enn dette
+const _PL_COL_CHECK = 52;           // avkrysningskolonnen: 36 px + 2 × 8 px luft, som i auto-oppsettet
+const _PL_COL_LS = 'varmeplan_pl_cols';
+const _PL_COL_SMAL = '(max-width:900px),(pointer:coarse)';
+let _plColW = null;                 // null = standard
+let _plColEier;                     // bruker-id breddene er lest for (undefined = ikke lest ennå)
+let _plColDrag = null;              // pågående dra: { id, x0, w0, flyttet, grip }
+let _plColDragSlutt = 0;            // når siste dra ble sluppet — klikket som følger, skal ikke sortere
+let _plColInitGjort = false;
+
+function _plColKlem(id, w) {
+  const c = _PL_COLS.find(k => k.id === id);
+  return Math.max(c ? c.min : 40, Math.min(_PL_COL_MAX, Math.round(w)));
+}
+// Gyldig oppsett = et tall for hver kolonne. Alt annet (null, gammelt format, mangler) = standard.
+function _plColRens(w) {
+  if (!w || typeof w !== 'object') return null;
+  const ut = {};
+  for (const c of _PL_COLS) {
+    if (typeof w[c.id] !== 'number' || !isFinite(w[c.id])) return null;
+    ut[c.id] = _plColKlem(c.id, w[c.id]);
+  }
+  return ut;
+}
+function _plColAktiv() {
+  try { return !window.matchMedia(_PL_COL_SMAL).matches; } catch (e) { return true; }
+}
+function _plColStatusTittel(p, statusObj) {
+  return [statusObj && statusObj.label, p && p._vismaOfferNo ? 'Tilbud ' + p._vismaOfferNo : '', p && p._vismaOrderNo ? 'Ordre ' + p._vismaOrderNo : '']
+    .filter(Boolean).join(' · ');
+}
+// 277-MER
+// Cache fetched projects so filters/search don't re-fetch
+let _cachedProjects = null;
+@@@ SLUTT

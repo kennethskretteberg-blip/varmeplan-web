@@ -1,0 +1,121 @@
+@@@ FINN
+  if (_plColEier !== uid) _plColLast();
+@@@ SETT
+  if (_plColEier !== uid || _plColProf !== _currentProfile) { _plColProf = _currentProfile; _plColLast(); }
+@@@ SLUTT
+@@@ FINN
+let _plColInitGjort = false;
+@@@ SETT
+let _plColInitGjort = false;
+let _plColProf;                     // profilobjektet breddene er lest fra (ny profil = les på nytt)
+@@@ SLUTT
+@@@ FINN
+// 277-MER
+@@@ SETT
+// Breddene slik de står på skjermen nå — utgangspunktet første gang brukeren drar.
+function _plColFrys() {
+  const w = {};
+  for (const c of _PL_COLS) {
+    const th = document.querySelector('#pl-table thead th[data-col="' + c.id + '"]');
+    w[c.id] = _plColKlem(c.id, th ? th.getBoundingClientRect().width : c.min * 2);
+  }
+  return w;
+}
+function _plColGrep(e) { return (e.target && e.target.closest) ? e.target.closest('.pl-col-grip') : null; }
+function _plColGripDown(e) {
+  const g = _plColGrep(e);
+  if (!g || e.button !== 0 || !_plColAktiv()) return;
+  e.preventDefault(); e.stopPropagation();
+  _plColDrag = { id: g.getAttribute('data-col'), x0: e.clientX, w0: null, flyttet: false, grip: g };
+  document.addEventListener('mousemove', _plColGripMove, true);
+  document.addEventListener('mouseup', _plColGripUp, true);
+}
+function _plColGripMove(e) {
+  const d = _plColDrag;
+  if (!d) return;
+  const dx = e.clientX - d.x0;
+  if (!d.flyttet) {
+    if (Math.abs(dx) < 3) return;          // et klikk (eller første halvdel av et dobbeltklikk) er ikke et dra
+    d.flyttet = true;
+    if (!_plColW) _plColW = _plColFrys();
+    d.w0 = _plColW[d.id];
+    d.grip.classList.add('dragging');
+    document.body.classList.add('pl-col-dragging');
+  }
+  e.preventDefault();
+  _plColW[d.id] = _plColKlem(d.id, d.w0 + dx);
+  _plColApply();
+}
+function _plColGripUp() {
+  const d = _plColDrag;
+  document.removeEventListener('mousemove', _plColGripMove, true);
+  document.removeEventListener('mouseup', _plColGripUp, true);
+  _plColDrag = null;
+  if (!d) return;
+  d.grip.classList.remove('dragging');
+  document.body.classList.remove('pl-col-dragging');
+  if (d.flyttet) { _plColDragSlutt = Date.now(); _plColLagre(); }   // lagres ved slipp, ikke for hver piksel
+}
+// Hendelsene henges på overskriftsraden én gang. Klikket fanges FØR det når overskriften, så et
+// dra (eller et klikk på selve håndtaket) aldri sorterer lista.
+function _plColInit() {
+  if (_plColInitGjort) return;
+  const hode = document.querySelector('#pl-table thead');
+  if (!hode) return;
+  _plColInitGjort = true;
+  hode.addEventListener('mousedown', _plColGripDown);
+  hode.addEventListener('click', e => {
+    if (_plColGrep(e) || Date.now() - _plColDragSlutt < 350) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  hode.addEventListener('dblclick', e => {
+    const g = _plColGrep(e);
+    if (!g || !_plColAktiv()) return;
+    e.stopPropagation(); e.preventDefault();
+    _plColFit(g.getAttribute('data-col'));
+  });
+  try { window.matchMedia(_PL_COL_SMAL).addEventListener('change', () => _plColApply()); } catch (e) { /* eldre nettleser */ }
+}
+// Bredden kolonnen trenger for det lengste innholdet som vises (overskriften medregnet). Måles i
+// en usynlig tabell med bare denne kolonnen, så det virker likt enten kolonnen nå er for smal
+// (teksten er kuttet) eller for bred.
+function _plColFitW(id) {
+  const t = document.getElementById('pl-table');
+  const hodeRad = t && t.querySelector('thead tr');
+  if (!hodeRad) return null;
+  const idx = [...hodeRad.children].findIndex(th => th.getAttribute('data-col') === id);
+  if (idx < 0) return null;
+  const celle = c => {
+    const tag = c.tagName.toLowerCase();
+    return '<tr><' + tag + ' class="' + c.className + '" style="max-width:none;width:auto;overflow:visible">'
+      + c.innerHTML.replace(/\sid="[^"]*"/g, '') + '</' + tag + '></tr>';
+  };
+  const rader = [hodeRad, ...t.querySelectorAll('#pl-tbody tr.pl-tr')].map(tr => tr.children[idx]).filter(Boolean);
+  const m = document.createElement('table');
+  m.className = 'pl-table pl-cols-on';
+  m.setAttribute('aria-hidden', 'true');
+  m.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;width:auto;min-width:0;table-layout:auto';
+  m.innerHTML = '<tbody>' + rader.map(celle).join('') + '</tbody>';
+  t.parentNode.appendChild(m);
+  const w = m.getBoundingClientRect().width;
+  m.remove();
+  return _plColKlem(id, Math.ceil(w) + 2);
+}
+function _plColFit(id) {
+  if (!_PL_COLS.some(c => c.id === id)) return null;
+  const w = _plColFitW(id);
+  if (w == null) return null;
+  if (!_plColW) _plColW = _plColFrys();
+  _plColW[id] = w;
+  _plColApply();
+  _plColLagre();
+  return w;
+}
+// «Tilbakestill kolonner» i Verktøy-menyen: tilbake til standard, også i profilen.
+function _plColReset() {
+  _plColW = null;
+  _plColApply();
+  _plColLagre();
+  try { _showToast('Kolonnene i prosjektlista er tilbakestilt.'); } catch (e) {}
+}
+
+@@@ SLUTT

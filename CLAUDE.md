@@ -371,6 +371,25 @@ sjekker at knappene er innenfor vinduet og klikkbare uten scrolling). Lista er m
 
 ---
 
+# Prosjektlista: kolonnebredder (277)
+
+Seksjonen «277 · PROSJEKTLISTA: JUSTERBARE KOLONNEBREDDER» i `index.html` (CSS-blokken med samme navn).
+
+- `_plColW` er `null` (standard: tabellen legger seg ut selv, som før 277) eller ett tall i px per kolonne i
+  `_PL_COLS`. Med bredder får tabellen `.pl-cols-on` (fast oppsett, `<colgroup id="pl-colgroup">`), og lang
+  tekst kortes med «…» på én linje. **Ny celle med lang tekst → `title` med hele teksten.**
+- **Ny kolonne i prosjektlista → rad i `_PL_COLS` (med minstebredde), `<col data-col>` og `data-col` +
+  `.pl-col-grip` på overskriften.** Lagrede oppsett uten den nye nøkkelen leses som standard (`_plColRens`).
+- Avkrysning og handlinger kan ikke endres. Handlingskolonnen har ingen bredde og tar plassen som er til overs.
+- Lagres per bruker i `profiles.prefs.plCols` og i localStorage (`varmeplan_pl_cols`, merket med `userId` og
+  `venter`). `venter: true` = ikke sendt (uten nett / feil): den lokale verdien vinner og sendes av
+  `_plColSend` når nettet er tilbake. Ellers vinner profilen. Skriv aldri `prefs` uten å spre inn de gamle nøklene.
+- Under 900 px og på berøringsskjerm (`_plColAktiv`) er håndtakene skjult og breddene brukes ikke.
+- Regresjon: `_projectListColumnsRegressionTest277`. Skjermbilder:
+  `node -e ' import("./docs/277/probe/bilder.mjs") ' x <adresse> etter`.
+
+---
+
 # Documentation, Warranty & Claims Module (implemented — Fase 1–3)
 
 A separate, mobile-first module on the same login, built on top of existing
@@ -468,6 +487,14 @@ kode og montørappen. Seksjonen «263 · LAGRING SOM IKKE KAN SKRIVE OVER ANDRES
   mistet → øk tallet og legg nøkkellista inn i `_DATA_FORMAT_KEYS` under det nye tallet
   (`_dataRevRegressionTest263` blir rød ellers). Databasen avviser lavere format enn det som ligger
   der (`FORMAT_FOR_GAMMELT`); koden åpner høyere format skrivebeskyttet.
+- **`data._source` følger prosjektet (278).** Montørappen merker prosjektene sine med `_source: 'feltapp'`
+  og legger bare til rom i dem. Web **setter og endrer aldri** merket: `_restoreProject` leser det inn i
+  `_projSource`, `_buildSaveData` skriver det uendret tilbake (nøkkelen finnes bare når prosjektet hadde den).
+  Nøkkelen står i `_DATA_FORMAT_UTENFOR`, ikke i `_DATA_FORMAT_KEYS`, og øker ikke `DATA_FORMAT`.
+  **Ny vei som lager et NYTT prosjekt av innholdet i et annet** (som «Dupliser» og «Importer fra fil») →
+  `_projSourceFjern(data)`. Ny vei som legger annet innhold inn i det ÅPNE prosjektet (som en gammel
+  versjon fra historikken) → `_projSourceBehold(() => _restoreProject(…))`. Regresjon:
+  `_sourceKeepRegressionTest278` (biter: `docs/278/probe/mutasjon.mjs`).
 - **Fail-open:** finnes ikke kolonnen `data_rev`, lagres det som før 263 (`_dataRevDisabled`), med
   én linje i konsollen.
 - **`_pendingCloudSync`** = «lagret lokalt uten nett, ikke sendt». Det er den, ikke `_projectDirty`,

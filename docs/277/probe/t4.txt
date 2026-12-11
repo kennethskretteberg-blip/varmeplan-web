@@ -1,0 +1,71 @@
+@@@ FINN
+    // 277-TEST-MER
+@@@ SETT
+    mus(grip('status'), 'dblclick', 0); await sov(30);
+    check('H6: dobbeltklikk fra standard fryser de andre kolonnene der de sto', JSON.stringify(foer), _plColW && tab.classList.contains('pl-cols-on')
+      && ['firma', 'proj', 'resp', 'type', 'date'].every(k => Math.abs(_plColW[k] - foer[k]) <= 1), JSON.stringify(_plColW));
+    // ── I. Ny innlasting gir samme bredder ──────────────────────────────────────────────────
+    await dra('firma', -40); await dra('proj', 25);
+    const lagret = klon(_plColW), paaSkjerm = alleBredder(), pf = sistePrefs(), nI = kall.length;
+    await lastInn(klon(pf));                      // en annen maskin: ingenting lokalt, profilen fra serveren
+    check('I1: ny innlasting (bare profilen) gir samme bredder', JSON.stringify(paaSkjerm), JSON.stringify(_plColW) === JSON.stringify(lagret) && JSON.stringify(alleBredder()) === JSON.stringify(paaSkjerm), JSON.stringify(alleBredder()));
+    check('I2: innlasting skriver ikke til profilen', nI, kall.length === nI, kall.length);
+    _plColLsSkriv({ userId: ME, w: lagret, venter: false });
+    await lastInn({ pdfLabelScale: 1.25 }, true);  // profil uten nøkkelen (eldre database): lokal kopi brukes
+    check('I3: uten nøkkelen i profilen brukes den lokale kopien', JSON.stringify(paaSkjerm), JSON.stringify(alleBredder()) === JSON.stringify(paaSkjerm), JSON.stringify(alleBredder()));
+    _plColLsSkriv({ userId: ME, w: Object.assign({}, lagret, { firma: 555 }), venter: false });
+    await lastInn(klon(pf), true);
+    check('I4: profilen vinner over en lokal kopi som er sendt (oppsettet følger brukeren)', lagret.firma, _plColW.firma === lagret.firma, _plColW.firma);
+    _plColLsSkriv({ userId: 'u277-annen', w: Object.assign({}, lagret, { firma: 555 }), venter: true });
+    await lastInn({ pdfLabelScale: 1.25 }, true);
+    const sendtAnnen = await _plColSend();
+    check('I5: en annen brukers lokale bredder brukes ikke og sendes ikke', 'standard', _plColW === null && sendtAnnen === false && kall.length === nI, JSON.stringify(_plColW));
+    // ── J. Uten nett: lagres lokalt og sendes senere ────────────────────────────────────────
+    await lastInn(klon(pf));
+    nett = false;
+    await dra('proj', 33);
+    const lokal = klon(_plColW);
+    check('J1: uten nett: bredden endres på skjermen og lagres lokalt, ikke sendt', 'venter: true', lokal.proj === lagret.proj + 33 && kall.length === nI && lsNaa().venter === true && lsNaa().w.proj === lokal.proj, localStorage.getItem(_PL_COL_LS));
+    await lastInn(klon(pf), true);                // siden lastes på nytt, fortsatt uten nett, profilen er den gamle
+    check('J2: etter ny innlasting vinner den usendte lokale verdien', lokal.proj, _plColW && _plColW.proj === lokal.proj, JSON.stringify(_plColW));
+    nett = true;
+    const sendt = await _plColSend();
+    check('J3: sendes når nettet er tilbake', lokal.proj, sendt === true && kall.length === nI + 1 && sistePrefs().plCols.proj === lokal.proj && lsNaa().venter === false, JSON.stringify(sistePrefs()));
+    skrivFeil = new Error('nede');
+    await dra('proj', -10);
+    check('J4: feiler skrivingen, står verdien som «venter»', 'venter: true', lsNaa().venter === true && lsNaa().w.proj === lokal.proj - 10 && varsler.some(v => /kolonnebreddene/.test(v)), localStorage.getItem(_PL_COL_LS));
+    skrivFeil = null;
+    check('J5: og sendes ved neste forsøk', lokal.proj - 10, (await _plColSend()) === true && sistePrefs().plCols.proj === lokal.proj - 10 && lsNaa().venter === false, JSON.stringify(sistePrefs()));
+    const kilde = [...document.querySelectorAll('script:not([src])')].map(s => s.textContent).join('\n');
+    check('J6: prøves igjen når nettet kommer tilbake', 'online → _plColSend', /addEventListener\('online'[^\n]*_plColSend\(\)/.test(kilde), 'mangler');
+    check('J7: skrives bare gjennom _writeProfileRow, med de andre innstillingene spredt inn', '_writeProfileRow', /_writeProfileRow\(\{ prefs \}\)/.test(String(_plColSend))
+      && /\.\.\.\(_currentProfile\.prefs \|\| \{\}\), plCols: w/.test(String(_plColSend)) && !/_db\./.test(String(_plColSend)), 'annen skrivevei');
+    // ── K. Smal skjerm og mobil: som før ────────────────────────────────────────────────────
+    const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+    check('K1: håndtaket er skjult under 900 px og på berøringsskjerm', 'display:none', /@media \(max-width:900px\),\(pointer:coarse\)\{\.pl-col-grip\{display:none\}\}/.test(css) && _PL_COL_SMAL === '(max-width:900px),(pointer:coarse)', _PL_COL_SMAL);
+    const wFoer = _plColW.firma;
+    window._plColAktiv = () => false; _plColApply();
+    check('K2: på smal skjerm brukes ikke breddene (tabellen er som før 277)', 'standard', !tab.classList.contains('pl-cols-on') && [...$('pl-colgroup').children].every(c => !c.style.width) && !tab.style.minWidth && _plColW.firma === wFoer, tab.className);
+    await dra('firma', 50);
+    check('K3: og et dra gjør ingenting', wFoer, _plColW.firma === wFoer, _plColW.firma);
+    window._plColAktiv = ekte._plColAktiv; _plColApply();
+    check('K4: tilbake på bred skjerm gjelder breddene igjen', wFoer, tab.classList.contains('pl-cols-on') && Math.abs(bredde('firma') - wFoer) <= 1, bredde('firma'));
+    check('K5: lista tegner breddene etter hver tegning', '_plColApply()', /_plColApply\(\)/.test(String(_renderProjectList)), 'mangler');
+@@@ SLUTT
+@@@ FINN
+    // 277-TEST-RYDD
+@@@ SETT
+    for (const n of FN) window[n] = ekte[n];
+    console.warn = keep.warn;
+    try { if (keep.nett) Object.defineProperty(navigator, 'onLine', keep.nett); else delete navigator.onLine; } catch (e) {}
+    try { if (keep.ls == null) localStorage.removeItem(_PL_COL_LS); else localStorage.setItem(_PL_COL_LS, keep.ls); } catch (e) {}
+    _currentUser = keep.user; _currentProfile = keep.prof;
+    _plColW = keep.w; _plColEier = keep.eier; _plColProf = keep.pr; _plColDragSlutt = keep.slutt; _plColDrag = null;
+    _cachedProjects = keep.cache; _projectListDirty = keep.dirty; _plSort = keep.sort;
+    tbody.innerHTML = keep.html; $('pl-empty').style.display = keep.tom; $('dash-tools').innerHTML = keep.verktoy;
+    if ($('dash-search')) $('dash-search').value = keep.sok;
+    $('dash-filter-status').value = keep.st; $('dash-filter-type').value = keep.ty;
+    scr.style.display = keep.vis;
+    document.body.classList.remove('pl-col-dragging');
+    try { _plColApply(); } catch (e) {}
+@@@ SLUTT

@@ -1,0 +1,24 @@
+@@@ FINN
+# Documentation, Warranty & Claims Module (implemented — Fase 1–3)
+@@@ SETT
+# Prosjektlista: kolonnebredder (277)
+
+Seksjonen «277 · PROSJEKTLISTA: JUSTERBARE KOLONNEBREDDER» i `index.html` (CSS-blokken med samme navn).
+
+- `_plColW` er `null` (standard: tabellen legger seg ut selv, som før 277) eller ett tall i px per kolonne i
+  `_PL_COLS`. Med bredder får tabellen `.pl-cols-on` (fast oppsett, `<colgroup id="pl-colgroup">`), og lang
+  tekst kortes med «…» på én linje. **Ny celle med lang tekst → `title` med hele teksten.**
+- **Ny kolonne i prosjektlista → rad i `_PL_COLS` (med minstebredde), `<col data-col>` og `data-col` +
+  `.pl-col-grip` på overskriften.** Lagrede oppsett uten den nye nøkkelen leses som standard (`_plColRens`).
+- Avkrysning og handlinger kan ikke endres. Handlingskolonnen har ingen bredde og tar plassen som er til overs.
+- Lagres per bruker i `profiles.prefs.plCols` og i localStorage (`varmeplan_pl_cols`, merket med `userId` og
+  `venter`). `venter: true` = ikke sendt (uten nett / feil): den lokale verdien vinner og sendes av
+  `_plColSend` når nettet er tilbake. Ellers vinner profilen. Skriv aldri `prefs` uten å spre inn de gamle nøklene.
+- Under 900 px og på berøringsskjerm (`_plColAktiv`) er håndtakene skjult og breddene brukes ikke.
+- Regresjon: `_projectListColumnsRegressionTest277`. Skjermbilder:
+  `node -e ' import("./docs/277/probe/bilder.mjs") ' x <adresse> etter`.
+
+---
+
+# Documentation, Warranty & Claims Module (implemented — Fase 1–3)
+@@@ SLUTT

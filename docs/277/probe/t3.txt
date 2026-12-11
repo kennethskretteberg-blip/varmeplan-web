@@ -1,0 +1,57 @@
+@@@ FINN
+    // 277-TEST-MER
+@@@ SETT
+    // ── E. Lang tekst kortes med «…» på én linje, hele teksten ved musepeker ────────────────
+    const sett = w => { _plColW = Object.assign({}, _plColW, w); _plColApply(); };
+    const rad = i => tbody.querySelector('.pl-row-check[data-pid="p277-' + i + '"]').closest('tr');
+    const kuttet = el => el.scrollWidth > el.clientWidth + 1;
+    const stil = el => { const s = getComputedStyle(el); return s.textOverflow + '/' + s.whiteSpace; };
+    sett({ firma: 100, proj: 140, resp: 60, type: 44, status: 90, date: 150 });
+    const navn = rad(2).querySelector('.pl-proj-name'), firmaTd = rad(3).querySelector('.pl-td-firma'), statusTd = rad(1).querySelector('.pl-td-status');
+    check('E1: langt prosjektnavn kortes med «…» på én linje', 'ellipsis/nowrap', kuttet(navn) && stil(navn) === 'ellipsis/nowrap', stil(navn) + ' ' + navn.scrollWidth + '/' + navn.clientWidth);
+    check('E2: hele prosjektnavnet vises når musa holdes over', LANGT, navn.closest('td').title === LANGT, navn.closest('td').title);
+    check('E3: langt firmanavn kortes med «…», hele navnet i title', FIRMA, kuttet(firmaTd) && stil(firmaTd) === 'ellipsis/nowrap' && firmaTd.title === FIRMA, stil(firmaTd) + ' ' + firmaTd.title);
+    const vunnet = (SALES_STATUSES.find(s => s.id === 'vunnet') || {}).label;
+    check('E4: status-cella har status og tilbud/ordre i title', vunnet + ' · Tilbud 479908 · Ordre 797345', statusTd && statusTd.title === vunnet + ' · Tilbud 479908 · Ordre 797345', statusTd && statusTd.title);
+    const visma = statusTd && statusTd.querySelector('.pl-visma-no');
+    check('E5: tilbud/ordre står på én linje og kortes med «…»', 'ellipsis/nowrap, én linje',
+      !visma || (stil(visma) === 'ellipsis/nowrap' && kuttet(visma) && visma.getBoundingClientRect().height < 22), visma && (stil(visma) + ' ' + visma.getBoundingClientRect().height));
+    check('E6: radene er én linje høye i cellene som kuttes', 'nowrap', stil(statusTd) === 'ellipsis/nowrap' && getComputedStyle(rad(2).querySelector('.pl-td-date')).whiteSpace === 'nowrap', stil(statusTd));
+    // ── F. Dobbeltklikk tilpasser til det lengste innholdet som vises ───────────────────────
+    const nSort = sortKall.length, nKall = kall.length;
+    mus(grip('proj'), 'dblclick', 0); await sov(30);
+    const fit1 = _plColW.proj;
+    check('F1: dobbeltklikk gjør Prosjekt bred nok til det lengste navnet', 'ikke kuttet', fit1 > 140 && !kuttet(navn) && Math.abs(bredde('proj') - fit1) <= 1, fit1 + ' ' + navn.scrollWidth + '/' + navn.clientWidth);
+    sett({ proj: fit1 - 14 });
+    check('F2: og ikke bredere enn nødvendig (14 px smalere kutter navnet)', 'kuttet', kuttet(navn), navn.scrollWidth + '/' + navn.clientWidth);
+    sett({ proj: 800 });
+    mus(grip('proj'), 'dblclick', 0); await sov(30);
+    check('F3: samme bredde når kolonnen var for bred', fit1, _plColW.proj === fit1, _plColW.proj);
+    check('F4: tilpasningen lagres', fit1, kall.length === nKall + 2 && sistePrefs().plCols.proj === fit1, JSON.stringify(sistePrefs()));
+    mus(grip('firma'), 'dblclick', 0); await sov(30);
+    check('F5: dobbeltklikk på Firma viser hele det lengste firmanavnet', 'ikke kuttet', _plColW.firma > 100 && !kuttet(firmaTd), _plColW.firma);
+    mus(grip('status'), 'dblclick', 0); await sov(30);
+    check('F6: dobbeltklikk på Status viser hele tilbud/ordre-linja', 'ikke kuttet', _plColW.status > 90 && (!visma || !kuttet(visma)), _plColW.status);
+    check('F7: dobbeltklikk sorterer ikke', nSort, sortKall.length === nSort, sortKall.length);
+    // ── G. Handlingskolonnen: kan ikke endres, og er aldri ute av syne ──────────────────────
+    const wrap = tab.parentNode, hoyre = () => wrap.getBoundingClientRect().right;
+    const act = () => tbody.querySelector('td.pl-td-actions');
+    sett(Object.fromEntries(_PL_COLS.map(c => [c.id, c.min])));
+    check('G1: smale kolonner: handlingene står inntil høyre kant, ingen rulling', 'høyre kant', Math.abs(act().getBoundingClientRect().right - hoyre()) <= 1 && wrap.scrollWidth <= wrap.clientWidth + 1, act().getBoundingClientRect().right + ' / ' + hoyre());
+    sett({ firma: 900, proj: 900 });
+    const siste = act().querySelector('.pl-actions').lastElementChild;
+    check('G2: brede kolonner: tabellen rulles sidelengs, handlingene står fortsatt i syne', 'sticky', wrap.scrollWidth > wrap.clientWidth + 100
+      && Math.abs(act().getBoundingClientRect().right - hoyre()) <= 1 && siste.getBoundingClientRect().right <= hoyre() && getComputedStyle(act()).position === 'sticky', act().getBoundingClientRect().right + ' / ' + hoyre());
+    check('G3: handlingskolonnen klemmes ikke smalere enn knappene', _plColActW(), act().getBoundingClientRect().width >= _plColActW() - 1, act().getBoundingClientRect().width);
+    // ── H. «Tilbakestill kolonner» i Verktøy-menyen ─────────────────────────────────────────
+    _renderDashTools();
+    const knapp = $('dash-tools').querySelector('#pl-col-reset-btn');
+    check('H1: knappen står i Verktøy-menyen', 'Tilbakestill kolonner', knapp && knapp.textContent.trim() === 'Tilbakestill kolonner', knapp && knapp.textContent);
+    if (knapp) knapp.click();
+    await sov(30);
+    check('H2: tilbake til standard på skjermen', 'standard', _plColW === null && !tab.classList.contains('pl-cols-on') && [...$('pl-colgroup').children].every(c => !c.style.width) && !tab.style.minWidth, tab.className);
+    check('H3: samme bredder som før noe ble endret', JSON.stringify(foer), JSON.stringify(alleBredder()) === JSON.stringify(foer), JSON.stringify(alleBredder()));
+    check('H4: profilen har plCols: null, resten uendret', 'null', sistePrefs() && 'plCols' in sistePrefs() && sistePrefs().plCols === null && sistePrefs().pdfLabelScale === 1.25, JSON.stringify(sistePrefs()));
+    check('H5: lokal kopi er også standard', 'w: null', lsNaa() && lsNaa().w === null && lsNaa().venter === false, localStorage.getItem(_PL_COL_LS));
+    // 277-TEST-MER
+@@@ SLUTT

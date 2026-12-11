@@ -1,0 +1,80 @@
+@@@ FINN
+// 277-MER
+@@@ SETT
+function _plColLsLes() {
+  try { const o = JSON.parse(localStorage.getItem(_PL_COL_LS) || 'null'); return (o && typeof o === 'object') ? o : null; }
+  catch (e) { return null; }
+}
+function _plColLsSkriv(o) {
+  try { localStorage.setItem(_PL_COL_LS, JSON.stringify(o)); } catch (e) { /* privat modus / fullt lager */ }
+}
+// Leser breddene for brukeren som er innlogget nå. En lokal verdi som ikke er sendt, vinner over
+// profilen; ellers vinner profilen (også når den sier null = standard); uten profil: lokal verdi.
+function _plColLast() {
+  const uid = (_currentUser && _currentUser.id) || null;
+  const ls = _plColLsLes();
+  const mitt = (ls && (ls.userId || null) === uid) ? ls : null;
+  const prof = (_currentProfile && _currentProfile.prefs) || null;
+  if (mitt && mitt.venter) _plColW = _plColRens(mitt.w);
+  else if (prof && ('plCols' in prof)) _plColW = _plColRens(prof.plCols);
+  else _plColW = mitt ? _plColRens(mitt.w) : null;
+  _plColEier = uid;
+  if (mitt && mitt.venter) setTimeout(() => { _plColSend(); }, 1500);
+}
+// Lagrer: alltid lokalt først (merket «venter» for en innlogget bruker), så til profilen.
+function _plColLagre() {
+  const uid = (_currentUser && _currentUser.id) || null;
+  _plColLsSkriv({ userId: uid, w: _plColW, venter: !!uid });
+  return _plColSend();
+}
+// Sender en ventende verdi til profilen. De andre nøklene i `prefs` følger med uendret. Uten nett
+// eller ved feil står verdien igjen som «venter» og prøves på nytt (nettet tilbake, neste oppstart).
+// Uten en lest profil sendes ingenting — da ville de andre innstillingene blitt skrevet over.
+async function _plColSend() {
+  const uid = (_currentUser && _currentUser.id) || null;
+  const ls = _plColLsLes();
+  if (!uid || !_currentProfile || !ls || !ls.venter || ls.userId !== uid) return false;
+  if (navigator.onLine === false) return false;
+  const w = _plColRens(ls.w);
+  const prefs = { ...(_currentProfile.prefs || {}), plCols: w };
+  let feil = null;
+  try { feil = await _writeProfileRow({ prefs }); } catch (e) { feil = e; }
+  if (feil) { console.warn('[Prosjektlista] kolonnebreddene ble ikke lagret i profilen (prøves igjen):', feil.message || feil); return false; }
+  if (_currentProfile && _currentUser && _currentUser.id === uid) _currentProfile.prefs = { ...(_currentProfile.prefs || {}), plCols: w };
+  // Har brukeren dratt igjen mens skrivingen gikk, står den nye verdien fortsatt som «venter».
+  const naa = _plColLsLes();
+  if (naa && naa.userId === uid && JSON.stringify(naa.w) === JSON.stringify(ls.w)) _plColLsSkriv({ userId: uid, w: ls.w, venter: false });
+  else if (naa && naa.venter && naa.userId === uid) setTimeout(() => { _plColSend(); }, 50);
+  return true;
+}
+window.addEventListener('online', () => { setTimeout(() => { try { _plColSend(); } catch (e) {} }, 2500); });
+
+// Minste bredde handlingskolonnen trenger: knappene i en rad + lufta i cella (8 px + 24 px).
+function _plColActW() {
+  const a = document.querySelector('#pl-tbody .pl-actions');
+  if (!a || !a.children.length) return 190;
+  let w = 0;
+  for (const b of a.children) w += b.offsetWidth;
+  return Math.max(112, Math.ceil(w + 2 * (a.children.length - 1) + 32));
+}
+// Setter breddene på tabellen. Kalles etter hver tegning av lista, under dra og når vinduet
+// krysser 900 px. Uten lagrede bredder (eller på smal skjerm) ryddes alt, og tabellen er som før 277.
+function _plColApply() {
+  const t = document.getElementById('pl-table'), cg = document.getElementById('pl-colgroup');
+  if (!t || !cg) return;
+  _plColInit();
+  const uid = (_currentUser && _currentUser.id) || null;
+  if (_plColEier !== uid) _plColLast();
+  const paa = !!_plColW && _plColAktiv();
+  t.classList.toggle('pl-cols-on', paa);
+  let sum = 0;
+  for (const c of cg.children) {
+    const id = c.getAttribute('data-col');
+    const w = !paa ? null : id === 'check' ? _PL_COL_CHECK : id === 'actions' ? null : _plColW[id];
+    c.style.width = w == null ? '' : w + 'px';
+    if (w != null) sum += w;
+  }
+  t.style.minWidth = paa ? (sum + _plColActW()) + 'px' : '';
+}
+// 277-MER
+@@@ SLUTT

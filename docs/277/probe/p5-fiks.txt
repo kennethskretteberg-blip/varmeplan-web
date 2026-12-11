@@ -1,0 +1,11 @@
+@@@ FINN
+const _PL_COL_CHECK = 52;           // avkrysningskolonnen: 36 px + 2 × 8 px luft, som i auto-oppsettet
+@@@ SETT
+const _PL_COL_CHECK = 36;           // avkrysningskolonnen: som `.pl-td-check` (border-box) i auto-oppsettet
+@@@ SLUTT
+@@@ FINN
+    w[c.id] = _plColKlem(c.id, th ? th.getBoundingClientRect().width : c.min * 2);
+@@@ SETT
+    // Rundes OPP: en halv piksel for lite, og overskriften får «…» i det brukeren tar i håndtaket.
+    w[c.id] = _plColKlem(c.id, th ? Math.ceil(th.getBoundingClientRect().width) : c.min * 2);
+@@@ SLUTT
