@@ -495,14 +495,6 @@ kode og montørappen. Seksjonen «263 · LAGRING SOM IKKE KAN SKRIVE OVER ANDRES
   `_projSourceFjern(data)`. Ny vei som legger annet innhold inn i det ÅPNE prosjektet (som en gammel
   versjon fra historikken) → `_projSourceBehold(() => _restoreProject(…))`. Regresjon:
   `_sourceKeepRegressionTest278` (biter: `docs/278/probe/mutasjon.mjs`).
-- **`data._source` følger prosjektet (278).** Montørappen merker prosjektene sine med `_source: 'feltapp'`
-  og legger bare til rom i dem. Web **setter og endrer aldri** merket: `_restoreProject` leser det inn i
-  `_projSource`, `_buildSaveData` skriver det uendret tilbake (nøkkelen finnes bare når prosjektet hadde den).
-  Nøkkelen står i `_DATA_FORMAT_UTENFOR`, ikke i `_DATA_FORMAT_KEYS`, og øker ikke `DATA_FORMAT`.
-  **Ny vei som lager et NYTT prosjekt av innholdet i et annet** (som «Dupliser» og «Importer fra fil») →
-  `_projSourceFjern(data)`. Ny vei som legger annet innhold inn i det ÅPNE prosjektet (som en gammel
-  versjon fra historikken) → `_projSourceBehold(() => _restoreProject(…))`. Regresjon:
-  `_sourceKeepRegressionTest278` (biter: `docs/278/probe/mutasjon.mjs`).
 - **Fail-open:** finnes ikke kolonnen `data_rev`, lagres det som før 263 (`_dataRevDisabled`), med
   én linje i konsollen.
 - **`_pendingCloudSync`** = «lagret lokalt uten nett, ikke sendt». Det er den, ikke `_projectDirty`,

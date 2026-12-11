@@ -1,6 +1,6 @@
 # 278 — Web beholder `_source: 'feltapp'` når et prosjekt fra montørappen lagres
 
-11.12.2026 · `main` · ikke pushet · ingen SQL · i appen er bare `index.html` endret.
+11.12.2026 · `main` · commit `455b592` · ikke pushet · ingen SQL · i appen er bare `index.html` endret.
 
 ## Før og nå
 
@@ -42,8 +42,17 @@ det aldri. Et vanlig web-prosjekt lagres uten nøkkelen, som før.
 
 - **En annen økt (277, kolonnebredder) endret `index.html` i samme arbeidskopi mens jeg arbeidet.**
   Committen for 278 inneholder bare 278: den er bygget som «HEAD + endringene mine»
-  (`docs/278/probe/bygg-ren.cjs`), og det er den utgaven testene over er kjørt mot. Endringene fra 277
-  ligger fortsatt ucommittet i arbeidskopien.
+  (`docs/278/probe/bygg-ren.cjs`), og det er den utgaven testene over er kjørt mot.
+- **Koden til 277 er fortsatt ikke committet.** 277 committet dokumentene sine (`85dd16c`) rett før 278
+  (`455b592`), men ikke `index.html` (se `docs/277/STOPP.md`). Setningen der om at 277-koden «er med i
+  committen til 278», stemmer ikke: 278 tok bare med sitt eget. Jeg har kontrollert at arbeidskopien nå er
+  nøyaktig «HEAD + 277» (tegn for tegn mot `docs/277/probe/bygg.mjs`), så det som gjenstår er:
+  `git add index.html` og `git commit -m "277: justerbare kolonnebredder i prosjektlista"`. Jeg har ikke
+  gjort det, fordi det er den andre øktas arbeid. De to er ikke prøvd sammen i hele suiten.
+- Fila `docs/277/probe/index-277.html` (ikke i git) er bygget før 278 ble committet og mangler 278. Ikke
+  legg den i indeksen slik den ligger; `bygg.mjs` lager en ny.
+- I den første committen sto 278-avsnittet to ganger i `CLAUDE.md` (begge øktene la filene i indeksen i
+  samme minutt). Rettet i oppfølgingscommitten.
 - **Write og Edit var sperret i denne økta.** Filene er skrevet med `node -e` og verktøyene i
   `docs/195/probe/` (regelen `Bash(node -e ' *)` i `.claude/settings.local.json`), som i tidligere løp.
   Endringene ligger som patch-filer i `docs/278/probe/` (`p1.patch`–`p3.patch`).
