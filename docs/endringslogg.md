@@ -4,6 +4,12 @@ Kronologisk logg over arbeid i `romtegner.html`. Nyeste øverst.
 
 ---
 
+## 289 — Hurtigprosjektering kan ha varmefolie (11.12.2026, `main`, ikke pushet, ingen SQL)
+
+Løp 281. Montøren kan legge inn rom med folie i appen (173), men web hadde bare kabel og matte i hurtigprosjekteringen, så folien havnet bare på garantibeviset. **Nå:** et hurtigrom kan få Type «Folie» med klasse, produkt (bredde fra katalogen) og lengde i meter. Folien lagres som ett «kun label»-element i `S.strips` (`{ id, roomId, productId, labelOnly: true, length_cm }`, formatet i `docs/289/FORMAT.md` til 290), og romstatistikk, materialliste, PDF, Excel, Visma-lim, GBAO10 og folietilbehør tar den med uten egne grener. Tegning, treff, minikart og regelsjekk hopper over elementet (det som krasjet `drawStrips` i 173). Bare i hurtigrom; tegnede rom er uendret. Eldre prosjekter uten folie åpnes som før. Ny test `_hurtigFolieRegressionTest289` 37/37 (2 av 2 mutasjoner fanges); hele suiten uten innlogging: 131 tester og 9 røde før, 132 og 8 røde etter, ingen nye. **PDF og Excel ikke kjørt i testen; ikke prøvd med ekte app-prosjekt.** Se `docs/289/RAPPORT.md`.
+
+---
+
 ## 283 — Nytt app-ikon og fanikon på nye adresser (11.12.2026, `main`, ikke pushet, ingen SQL)
 
 Kenneth 11.12.2026: «Fav-ikonet i webappen er fortsatt det gamle.» **Sannsynlig årsak:** 271 byttet bildene bak de samme adressene, og Chrome/Edge avgjør på adressen om en installert app har fått nytt ikon. **Nå:** Ikonene brukes nå fra `icons/v2/` i manifestet, `index.html`, `admin.html`, personvernsiden og `sw.js` (`SW_VERSION` 283-1). De gamle adressene svarer fortsatt; `id` og `start_url` i manifestet er uendret. Ny test `_iconUrlRegressionTest283` 25/25 (13 av 13 mutasjoner fanges); hele suiten: 130 tester og 12 røde før, 131 og 13 etter – den ekstra (`_productImagesRegressionTest245`) var bilder som ikke ble lastet i tide, og er grønn 6 av 6 ganger etterpå. **Ikke prøvd i en installert app på Windows.** Se `docs/283/RAPPORT.md` og `docs/283/TIL-KENNETH.md`.

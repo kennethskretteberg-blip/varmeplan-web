@@ -15372,8 +15372,8 @@ function _roomProductRows(room) {
     if (!p) return;
     // 025: reserven får sin EGEN rad, rett ved siden av hovedkabelen (samme produkt). Uten en
     // egen nøkkel ville de smeltet sammen til «2 stk» med dobbel W.
-    const key = kind === 'Folie' ? (p.id + '|' + lengthM)
-              : (p.id + (keySuffix || '') + (kind === 'Reservekabel' ? '|reserve' : '') + (kalkyle ? '|kalkyle' : ''));
+    const key = kind === 'Folie' ? (p.id + '|' + lengthM + (kalkyle ? '|kalkyle' : ''))   // 289
+              :(p.id + (keySuffix || '') + (kind === 'Reservekabel' ? '|reserve' : '') + (kalkyle ? '|kalkyle' : ''));
     let e = map.get(key);
     if (!e) { e = { product: p, kind, count: 0, effectWRaw: 0, lengthM, areaM2: 0, kalkyle: !!kalkyle }; map.set(key, e); }
     e.count += (count == null ? 1 : count);
@@ -15411,7 +15411,7 @@ function _roomProductRows(room) {
     const p = HEATING_PRODUCTS.find(pr => pr.id === s.productId);
     const nc = p ? (p.netto_width_mm || p.width_mm || 500) / 10 : 0;
     const lenKey = Math.round(s.length_cm / 10) / 10;
-    add(p, 'Folie', _foilItemW(s), lenKey, (nc * s.length_cm) / 10000);
+    add(p, 'Folie', _foilItemW(s), lenKey, (nc * s.length_cm) / 10000, null, null, !!s.labelOnly);   // 289
   }
   for (const pl of _platesForRoom(room.id)) {
     const p = HEATING_PRODUCTS.find(pr => pr.id === pl.productId);
@@ -46835,6 +46835,7 @@ function drawStrips() {
   _stripLabelGeom = {};
   _placedAutoLabelBoxes = [];
   for (const strip of S.strips) {
+    if (strip.labelOnly) continue;   // 289: hurtigrom-folie har ingen plassering og tegnes ikke
     if (!_roomIdOnActiveFloor(strip.roomId) || _pdfRoomMuted(strip.roomId)) continue;
     const room = S.rooms.find(r => r.id === strip.roomId);
     const nettoCm = _stripNettoCm(strip);
@@ -54454,6 +54455,7 @@ function hitStrip(wx, wy) {
   const tol = 2 / (S.view.zoom * BASE_SCALE); // 2px hit-tolerance — locked, snap-independent
   for (let i = S.strips.length - 1; i >= 0; i--) {
     const s = S.strips[i];
+    if (s.labelOnly) continue;   // 289
     if (!_roomIdOnActiveFloor(s.roomId)) continue;
     const nc = _stripNettoCm(s); if (nc <= 0) continue;
     const border = Math.max(_stripBorderCm(s), tol);
@@ -54856,7 +54858,10 @@ function _stripsForRoomDir(roomId, direction) {
     Fri folie-elementer mangler pos_cm/start_cm — bruk ALDRI denne til geometri
     (klipping/kollisjon/snap/drag). F4d. */
 function _foilCountItemsForRoom(roomId) {
-  const items = _stripsForRoom(roomId).map(s => ({ id: s.id, roomId: s.roomId, productId: s.productId, length_cm: s.length_cm, _free: false }));
+  // 289: `labelOnly` følger med (hurtigrom-folie uten plassering) — tellingen er den samme.
+  const items = _stripsForRoom(roomId).map(s => s.labelOnly
+    ? { id: s.id, roomId: s.roomId, productId: s.productId, length_cm: s.length_cm, _free: false, labelOnly: true }
+    : { id: s.id, roomId: s.roomId, productId: s.productId, length_cm: s.length_cm, _free: false });
   for (const f of (S.foilFree || [])) {
     if (f.roomId === roomId) items.push({ id: f.id, roomId: f.roomId, productId: f.productId, length_cm: f.length_cm, _free: true });
   }
@@ -62755,6 +62760,7 @@ function drawMinimap() {
 
   // Strips
   for (const st of S.strips) {
+    if (st.labelOnly) continue;   // 289
     const p = HEATING_PRODUCTS.find(pr => pr.id === st.productId); if (!p) continue;
     const nc = (p.netto_width_mm || p.width_mm) / 10;
     c.fillStyle = 'rgba(255,120,0,0.35)';
@@ -71968,7 +71974,17 @@ function _renderDetailPanel(roomId) {
   const groupedStripIds = new Set(roomGroups.flatMap(g => g.stripIds));
 
   const _stripRow = (s, extraClass) => {
-    const ssel = S.ui.selectedStripIds.has(s.id) ? (S.ui.selectedStripId===s.id?' sel':' sel multi-sel') : '';
+    // 289: hurtigrom-folie har ingen plassering — ingen markering, høyreklikkmeny eller lengde-
+    // redigering her (lengden endres i lista). «K»-merket som for kalkyle-kabel og -matte.
+    if (s.labelOnly) {
+      const lp = _stripProduct(s);
+      return `<div class="strip-item${extraClass?(' '+extraClass):''}" title="Kalkyle — valgt i listevisningen, ikke tegnet">
+      <span class="strip-ico">═</span>
+      <span class="strip-nm">${_kalkyleBadge(true)}${lp ? esc(lp.name) : 'Folie'}</span>
+      <span class="strip-len">${(Math.round(s.length_cm || 0) / 100).toFixed(1).replace('.', ',')} m</span>
+    </div>`;
+    }
+    const ssel =S.ui.selectedStripIds.has(s.id) ? (S.ui.selectedStripId===s.id?' sel':' sel multi-sel') : '';
     const sp = _stripProduct(s);
     const nc = _stripNettoCm(s);
     const nm = sp ? esc(sp.name) : 'Stripe';
@@ -82735,7 +82751,301 @@ function _listFamKey(p){ return (p.product_family||p.name) + '|' + (p.voltage||2
 const _LIST_SNOW_DEFAULT_FAM = 'InSnow 30T|230';
 function _listRoomProductId(roomId){
   const c=S.cables.find(c=>c.roomId===roomId && c.labelOnly); if(c) return c.productId;
-  const m=S.mats.find(m=>m.roomId===roomId && m.labelOnly); return m?m.productId:null;
+  const m=S.mats.find(m=>m.roomId===roomId && m.labelOnly); if(m) return m.productId;
+  // 289: folie i et hurtigrom — elementet først, ellers valget som venter på en lengde.
+  const s=(S.strips||[]).find(s=>s.roomId===roomId && s.labelOnly); if(s) return s.productId;
+  const r=S.rooms.find(r=>r.id===roomId);
+  return (r && r.listModType==='foil' && _listFoilAllowed(r) && r.listFoilProductId!=null) ? r.listFoilProductId : null;
+}
+// ═══ 289 · FOLIE I HURTIG PROSJEKTERING ═══════════════════════════════════════════════════════
+// Montøren kan legge inn rom med folie i appen (173). Før 289 hadde web bare kabel og matte her,
+// så folien havnet bare på garantibeviset og rommet så tomt ut i web, materiallista og Visma.
+//
+// FORMATET (docs/289/FORMAT.md, som appen skriver etter i 290): ÉN «kun label»-folie per rom i
+// `S.strips` på toppnivå — `{ id, roomId, productId, labelOnly: true, length_cm }`. Ingen
+// `direction`/`pos_cm`/`start_cm`: elementet har ingen plassering. Bredden kommer fra katalogen
+// (`netto_width_mm`), effekten fra `_foilItemW` — som for tegnet folie. Telle-veiene
+// (`_foilCountItemsForRoom` → romstatistikk, materialliste, PDF, Excel, Visma, GBAO10, tilbehør)
+// tar det derfor med uten egne grener. Geometri-veiene (tegning, treff, regelsjekk, minikart)
+// hopper over `labelOnly` (søk «289:»).
+//
+// Bare i hurtigrom (`room.listMode`): et tegnet rom har ekte folie på lerretet, og der ville en
+// folie uten plassering møtt hele geometri-motoren. `listFoilProductId`/`listFoilLenM` på rommet
+// er bare skjemaets minne når elementet ikke finnes ennå (produkt valgt, lengde ikke skrevet).
+// Elementet er fasiten: finnes det, leses produkt og lengde derfra.
+function _listFoilAllowed(room){ return !!(room && room.listMode); }
+function _listFoilProducts(envType){ return HEATING_PRODUCTS.filter(p=>{ const c=_listCatFor(p, envType); return c && c.module_type==='foil' && p.active!==false && (p.netto_width_mm||p.width_mm||0)>0; }); }
+function _listFoilFamilies(envType){ const out=[], seen=new Set(); for(const p of _listFoilProducts(envType)){ const f=_listFamKey(p); if(!seen.has(f)){ seen.add(f); out.push(f); } } return out; }
+function _listFoilFamilyProducts(family, envType){ return _listFoilProducts(envType).filter(p=>_listFamKey(p)===family); }
+function _listFoilStrip(roomId){ return (S.strips||[]).find(s=>s.roomId===roomId && s.labelOnly) || null; }
+function _listFoilLenM(room){
+  const s=room?_listFoilStrip(room.id):null;
+  if(s) return Math.round(s.length_cm||0)/100;
+  return (room && room.listFoilLenM>0) ? room.listFoilLenM : 0;
+}
+function _listFoilLenStr(room){ const L=_listFoilLenM(room); return (L>0 && _listFoilStrip(room.id)) ? (_listFmt(L).replace('.',',')+' m') : '—'; }
+// Fjern rommets «kun label»-folie. Rører aldri tegnet folie (den har ikke `labelOnly`).
+function _listRemoveLabelStrips(roomId){
+  const n=(S.strips||[]).length;
+  S.strips=(S.strips||[]).filter(s=>!(s.roomId===roomId && s.labelOnly));
+  if(S.strips.length!==n && typeof _invalidateStripCache==='function') _invalidateStripCache();
+}
+// Sett rommets folie: produkt + lengde i meter. Motparten til kabel-/mattegrenen i
+// `_listSetRoomProduct` — samme rydd-alt-først-mønster, så et rom aldri har både kabel og folie
+// fra lista. Uten produkt eller uten lengde lages ikke noe element (en 0 m-rad i materiallista
+// ville bare vært støy); valget huskes på rommet til lengden kommer.
+function _listSetRoomFoil(roomId, productId, lengthM){
+  const room=S.rooms.find(r=>r.id===roomId); if(!room) return;
+  S.cables=S.cables.filter(c=>c.roomId!==roomId);
+  S.mats=S.mats.filter(m=>m.roomId!==roomId);
+  _listRemoveLabelStrips(roomId);
+  room.listMix=null; room.listModType='foil'; room.listCount=1;
+  // Bare et folieprodukt kan bli folie — en kabel- eller matte-id her (feil kaller) gir ingenting.
+  const prod=(productId!=null && !isNaN(productId)) ? HEATING_PRODUCTS.find(p=>p.id===(productId|0)) : null;
+  const cat=prod ? PRODUCT_CATEGORIES.find(c=>c.id===prod.category_id) : null;
+  const pid=(prod && cat && cat.module_type==='foil') ? prod.id : null;
+  const L=Math.max(0, Math.min(100000, Math.round((Number(lengthM)||0)*100)));   // cm, maks 1 km
+  room.listFoilProductId=pid;
+  room.listFoilLenM=L>0 ? L/100 : null;
+  if(pid!=null && L>0){
+    S.strips.push({ id:S.counters.nextStripId++, roomId, productId:pid, labelOnly:true, length_cm:L });
+    _invalidateStripCache();
+    if(typeof _trackProductUsage==='function') _trackProductUsage(pid);
+  }
+  _invalidateCableCache&&_invalidateCableCache(); _invalidateMatCache&&_invalidateMatCache();
+}
+// Forslag for et folierom: behold klasse og produkt når de finnes; ellers første klasse og første
+// produkt i den. Lengden foreslås ALDRI — den er det montøren har målt/bestiller, ikke en regel.
+function _listFoilAutoSuggest(roomId){
+  const room=S.rooms.find(r=>r.id===roomId); if(!room) return;
+  const envType=_roomModuleType(roomId);
+  const fams=_listFoilFamilies(envType);
+  const curPid=_listRoomProductId(roomId);
+  const curP=curPid!=null?HEATING_PRODUCTS.find(p=>p.id===curPid):null;
+  let fam=(room.listFamily && fams.includes(room.listFamily)) ? room.listFamily
+        : (curP && fams.includes(_listFamKey(curP)) ? _listFamKey(curP) : (fams[0]||null));
+  room.listFamily=fam;
+  if(room.listFamilyBy!=='user') room.listFamilyBy='auto';
+  const prods=fam?_listFoilFamilyProducts(fam, envType):[];
+  const pid=(curP && prods.some(p=>p.id===curP.id)) ? curP.id : (prods[0]?prods[0].id:null);
+  _listSetRoomFoil(roomId, pid, _listFoilLenM(room));
+}
+function _listEditFoilLen(roomId,v){
+  const r=S.rooms.find(r=>r.id===roomId); if(!r || !_listFoilAllowed(r)) return;
+  const L=Math.max(0,_listNum(v));
+  // En lengde montøren har skrevet, gjør raden til brukerens egen: den følger ikke lenger
+  // forrige rads type (`_listCascadeFamily`) og kan derfor aldri bli byttet til kabel i stillhet.
+  r.listFamilyBy='user';
+  _listSetRoomFoil(roomId, _listRoomProductId(roomId), L);
+  const el=document.getElementById('li-foillen-'+roomId); if(el) el.value=L>0?String(Math.round(L*100)/100).replace('.',','):'';
+  _listRefreshComputed(roomId);
+}
+
+// 289 — regresjonstest. Kjør i konsollen: await _hurtigFolieRegressionTest289()
+// A) Et prosjekt i formatet appen skal skrive (docs/289/FORMAT.md) åpnes, folien vises i lista og
+//    er med i romstatistikk, materialliste, Visma-lim, GBAO10 og tilbehør — og tegning/treff/
+//    regelsjekk tåler elementet uten plassering (det som krasjet `drawStrips` før, 173).
+// B) Folie valgt i web: Type → produkt → lengde → bytte produkt/type → fjern kalkyle → lagring.
+// C) Et gammelt hurtigprosjekt (kabel + matte, ingen folie) og tegnet folie er uendret.
+async function _hurtigFolieRegressionTest289() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got: typeof got === 'string' ? got : JSON.stringify(got) });
+  const klon = x => JSON.parse(JSON.stringify(x));
+  const FN = ['_loadFromSupabase', '_lockEnterProject', '_lockRelease', '_dataRevOpened', '_kfBeskjedSjekk', '_kundeRefreshStatus',
+    '_kundeMaybeOpenReview', '_scheduleAutoSave', '_renderProjectList', '_invalidateProjectCache', '_moduleAvailable', '_showToast',
+    '_vpLinjerPaint', '_updateSaveIndicator', 'alert', '_performAutoSave'];
+  const ekteFn = {}; for (const n of FN) ekteFn[n] = window[n];
+  const vis = id => { const e = document.getElementById(id); return e ? e.style.display : null; };
+  const keep = { data: klon(_buildSaveData()), part: S.ui.activePartId, floor: S.ui.activeFloorId, view: { ...S.view },
+    pid: _supabaseProjectId, dirty: _projectDirty, fh: _projectFileHandle, rev: _dataRevBase, sendt: _dataRevSent, vent: _pendingCloudSync,
+    grunn: _roReason, ro: S.ui.readOnly, vindu: _offVinduLagreId, teller: _autoSaveCount, user: _currentUser,
+    tatt: _offTattMed, uten: _offUtenNett, prods: HEATING_PRODUCTS.slice(), cats: PRODUCT_CATEGORIES.slice(),
+    vismaAcc: _vismaPasteAccessoryItems, gbaoAcc: _gbao10AccessoryItems,
+    undoLen: (typeof _undoStack !== 'undefined' && _undoStack) ? _undoStack.length : null,
+    skjerm: { 'project-list-screen': vis('project-list-screen'), 'module-screen': vis('module-screen'), app: vis('app') } };
+  const srv = new Map();
+  const tekst = () => { const e = document.getElementById('list-module'); return e ? e.textContent : ''; };
+  const lukk = () => { _projectDirty = false; _pendingCloudSync = false; showQuitDialog(); };
+  const near = (a, b) => Math.abs(a - b) < 1e-6;
+  try {
+    window._loadFromSupabase = async id => (srv.has(id) ? klon(srv.get(id)) : null);
+    window._lockEnterProject = async () => true; window._lockRelease = async () => {};
+    window._dataRevOpened = () => {}; window._kfBeskjedSjekk = async () => null;
+    window._kundeRefreshStatus = async () => null; window._kundeMaybeOpenReview = () => {};
+    window._scheduleAutoSave = () => {}; window._renderProjectList = () => {}; window._invalidateProjectCache = () => {};
+    window._moduleAvailable = () => true; window._showToast = () => {}; window._vpLinjerPaint = () => {};
+    window._updateSaveIndicator = () => {}; window.alert = () => {}; window._performAutoSave = () => Promise.resolve();
+    _offTattMed = new Map(); _offUtenNett = false;
+    _vismaPasteAccessoryItems = []; _gbao10AccessoryItems = [];
+
+    // ── Katalog ──
+    const CF = { id: 9289, name: 'TESTFOLIE', module_type: 'foil' }, CK = { id: 9290, name: 'TESTKABEL', module_type: 'cable' },
+      CM = { id: 9291, name: 'TESTMATTE', module_type: 'mat' };
+    const F50 = { id: 928901, category_id: 9289, active: true, product_family: 'TestFolie', name: 'TestFolie 50 cm', voltage: 230,
+      width_mm: 500, netto_width_mm: 490, watt_per_lm: 40, article_no: 'TF289-50', el_no: '2890050' };
+    const F30 = { id: 928902, category_id: 9289, active: true, product_family: 'TestFolie', name: 'TestFolie 30 cm', voltage: 230,
+      width_mm: 300, netto_width_mm: 290, watt_per_lm: 25, article_no: 'TF289-30', el_no: '2890030' };
+    const K = { id: 928911, category_id: 9290, active: true, product_family: 'TestKabel 10T', name: 'TestKabel 10T 1000W 100m', voltage: 230,
+      cable_length_m: 100, watt_per_m: 10, total_effect_w: 1000, article_no: 'TK289' };
+    const M = { id: 928921, category_id: 9291, active: true, product_family: 'TestMatte 100T', name: 'TestMatte 100T 5m2', voltage: 230,
+      watt_per_m2: 100, mat_area_m2: 5, total_effect_w: 500, article_no: 'TM289' };
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(F50, F30, K, M);
+    PRODUCT_CATEGORIES.length = 0; PRODUCT_CATEGORIES.push(CF, CK, CM);
+
+    // ── Hurtigprosjekt slik appen skriver det (quickProject.ts) — med folie etter docs/289/FORMAT.md ──
+    const rom = (id, navn, m2, modType, prod, ekstra) => ({ id, name: navn, floorId: 1, partId: 1, listMode: true, shape: 'list',
+      points: [], walls: [], area: m2 * 10000, listHindCm2: 0, targetWm2: null, roomType: null, floorType: null, dims: [],
+      annotOffsets: {}, color: '#888', cardVisible: false, moduleType: 'indoor', listModType: modType,
+      listFamily: _listFamKey(prod), listFamilyBy: 'user', listCount: 1, listDraft: false, listMix: null, ...(ekstra || {}) });
+    // (Appen skriver også `_source`-merket; det er utelatt her — 278 A7 vokter at koden aldri skriver det selv.)
+    const hode = (navn) => ({ _version: 2,
+      project: { name: navn, description: '', address: null, customer: '', type: 'list',
+        parts: [{ id: 1, name: 'Hurtig prosjektering', moduleType: 'list', createdAt: 1 }], createdAt: 1 },
+      floors: [{ id: 1, name: 'Plan 1', order: 0, collapsed: false, partId: 1 }],
+      hindrings: [], zones: [], plates: [] });
+    const kabel = (id, roomId) => ({ id, roomId, productId: K.id, labelOnly: true, spacing_cm: null, cc_mm: null, totalLength_cm: 10000, runs: [] });
+    const appData = { ...hode('F289'),
+      rooms: [rom(1, 'Bad', 6, 'foil', F50), rom(2, 'Gang', 10, 'cable', K)],
+      strips: [{ id: 1, roomId: 1, productId: F50.id, labelOnly: true, length_cm: 1250 }],
+      cables: [kabel(1, 2)], mats: [],
+      counters: { nextRoomId: 3, nextFloorId: 2, nextPartId: 2, nextStripId: 2, nextCableId: 2, nextZoneId: 1, nextMatId: 1, nextPlateId: 1 } };
+    srv.set('F', { id: 'F', name: 'F289', data: klon(appData) });
+
+    // ═══ A. Åpne prosjektet fra appen ═══
+    await _openCloudProject('F');
+    const bad = S.rooms.find(r => r.id === 1);
+    check('A1 folien er lest inn som «kun label»-element', '1 element, 1250 cm', S.strips.length === 1 && S.strips[0].labelOnly === true && S.strips[0].length_cm === 1250,
+      S.strips);
+    check('A2 lista viser folierommet: Type Folie, produkt og lengde', 'Bad · Folie · TestFolie 50 cm · 12,5 m',
+      /Bad/.test(tekst()) && /Folie/.test(tekst()) && /TestFolie 50 cm/.test(tekst()) && /12,5 m/.test(tekst()), tekst().slice(0, 400));
+    check('A3 kabelrommet i samme prosjekt vises som før', 'Gang · Kabel', /Gang/.test(tekst()) && /TestKabel 10T 1000W 100m/.test(tekst()), '');
+    const wBad = _roomRatedEffectW(bad);
+    check('A4 effekt = 40 W/m × 12,5 m', 500, wBad === 500, wBad);
+    const st = _computeRoomStats(bad);
+    check('A5 foliearealet = 0,49 m × 12,5 m', 6.125, near(st.stripM2, 6.125) && near(st.heatedM2, 6.125), st.stripM2);
+    const rader = _roomProductRows(bad);
+    check('A6 romoversikten: én folierad, merket kalkyle', 'Folie/12.5/kalkyle',
+      rader.length === 1 && rader[0].kind === 'Folie' && rader[0].lengthM === 12.5 && rader[0].kalkyle === true, rader.map(r => r.kind + '/' + r.lengthM + '/' + r.kalkyle));
+    check('A7 raden er «kun label», ikke «tegnet»', 'label', _listRoomDrawnState(1) === 'label', _listRoomDrawnState(1));
+    const mi = _collectMaterialItems().filter(it => it.kind === 'Folie');
+    check('A8 materiallista: Folie i Bad, 12,5 m', 'Bad/12.5', mi.length === 1 && mi[0].roomName === 'Bad' && near(mi[0].lenM, 12.5), mi.map(i => i.roomName + '/' + i.lenM));
+    const vl = _vismaPasteBuild().sections.flatMap(s => s.lines);
+    const vF = vl.find(l => l.artikkelnr === 'TF289-50'), vK = vl.find(l => l.artikkelnr === 'TK289');
+    check('A9 Visma-lim: folien med 13 m (12,5 rundet opp), kabelen 1 stk', '13 / 1', vF && vF.antall === 13 && vK && vK.antall === 1, vl);
+    const gl = _gbao10Build().lines;
+    const gF = gl.find(l => l.artikkelnr === 'TF289-50');
+    check('A10 GBAO10-fila: folien med 13 m', 13, gF && gF.antall === 13, gl);
+    const fc = _computeFoilContext();
+    check('A11 tilbehøret ser folien (1 bredde, 6,125 m², rommets 6 m²)', '1/6.125/6', fc.stripCount === 1 && near(fc.totalFoilArea_m2, 6.125) && near(fc.roomGrossArea_m2, 6), fc);
+    // Gulvføler følger dagens regel for hurtigrom (del 'list' er ikke «innendørs»-del): folierommet
+    // telles likt med kabelrommet i samme prosjekt — ingen egen gren for folie.
+    check('A12 gulvføler: folierommet telles som kabelrommet', 'samme svar', _heatedRoomIds().has(1) === _heatedRoomIds().has(2), [..._heatedRoomIds()]);
+    // Vaksinen: før 289 krasjet tegningen på et folie-element uten plassering i et rom uten polygon.
+    S.ui.activeFloorId = 1; _rebuildActiveFloorRoomIds(); _violationsDirty = true;
+    let feil = null;
+    try { render(); drawStrips(); } catch (e) { feil = String(e && e.message || e); }
+    check('A13 tegningen tåler folien uten plassering', 'ingen unntak', feil === null, feil);
+    check('A14 treff og regelsjekk hopper over den', 'null / ingen brudd', hitStrip(0, 0) === null && _getViolation(1).hasAny === false, '');
+    check('A15 sidepanelet viser den uten å krasje', 'ingen unntak', (() => { try { renderSidebar(); return true; } catch (e) { return false; } })(), '');
+    lukk();
+
+    // ═══ B. Velg folie i web ═══
+    srv.set('T', { id: 'T', name: 'T289', data: { ...hode('T289'), rooms: [], strips: [], cables: [], mats: [],
+      counters: { nextRoomId: 1, nextFloorId: 2, nextPartId: 2, nextStripId: 1, nextCableId: 1, nextZoneId: 1, nextMatId: 1, nextPlateId: 1 } } });
+    await _openCloudProject('T');
+    const d = _listDraftRoom(); const id = d.id;
+    _listEditName(id, 'Kjøkken'); _listEditArea(id, '8');
+    _listOnType(id, 'foil');
+    check('B1 Type Folie: produkt valgt fra klassen, ingen lengde ennå → ingen linje', 'TestFolie 50 cm, 0 elementer',
+      _listRoomProductId(id) === F50.id && !_listFoilStrip(id) && d.listModType === 'foil', { p: _listRoomProductId(id), s: _listFoilStrip(id) });
+    const kort = document.getElementById('li-foillen-' + id), typeSel = document.getElementById('li-type-' + id);
+    check('B2 kortet har «Lengde m» og Type står på Folie', 'felt + Folie', !!kort && typeSel && typeSel.value === 'foil' && !document.getElementById('li-count-' + id),
+      { felt: !!kort, type: typeSel && typeSel.value });
+    _listEditFoilLen(id, '7,5');
+    check('B3 lengde 7,5 m → ett element på 750 cm', '750', _listFoilStrip(id) && _listFoilStrip(id).length_cm === 750 && _listFoilStrip(id).productId === F50.id, _listFoilStrip(id));
+    check('B4 resultatfeltet viser lengden', '7,5 m', (document.getElementById('li-cc-' + id) || {}).textContent === '7,5 m', (document.getElementById('li-cc-' + id) || {}).textContent);
+    // 300 W over foliens eget areal 0,49 × 7,5 = 3,675 m² → 82 W/m² (ikke 300/8 = 38 over hele rommet).
+    check('B4b W/m² flate regnes over foliearealet', '82 W/m²', (document.getElementById('li-wm2f-' + id) || {}).textContent === '82 W/m²', (document.getElementById('li-wm2f-' + id) || {}).textContent);
+    _listOnProduct(id, String(F30.id));
+    check('B5 bytte produkt beholder lengden', 'F30 · 750', _listFoilStrip(id).productId === F30.id && _listFoilStrip(id).length_cm === 750, _listFoilStrip(id));
+    _listOnType(id, 'cable');
+    check('B6 bytte til Kabel fjerner folien', '0 folie, ≥1 kabel', !_listFoilStrip(id) && S.cables.some(c => c.roomId === id), { s: S.strips.length, c: S.cables.length });
+    _listOnType(id, 'foil');
+    check('B7 tilbake til Folie: lengden er husket, kabelen borte', '750, 0 kabler', _listFoilStrip(id) && _listFoilStrip(id).length_cm === 750 && !S.cables.some(c => c.roomId === id),
+      { s: _listFoilStrip(id), c: S.cables.filter(c => c.roomId === id).length });
+    _listEditArea(id, '9');
+    check('B8 nytt areal endrer ikke folien (lengden er montørens tall)', '750', _listFoilStrip(id) && _listFoilStrip(id).length_cm === 750, _listFoilStrip(id));
+    _listClearKalkyle(id);
+    check('B9 «Fjern kalkyle» tar folien', '0', !_listFoilStrip(id) && _listKalkyleCount(id) === 0, S.strips);
+    _listOnType(id, 'foil'); _listEditFoilLen(id, '10');
+    _listFinalizeDraft();
+    check('B10 «Legg til rom»: raden viser Folie og 10 m', 'Kjøkken · Folie · 10 m', /Kjøkken/.test(tekst()) && /Folie/.test(tekst()) && /10 m/.test(tekst()), tekst().slice(0, 400));
+    const lagret = _buildSaveData().strips;
+    check('B11 lagres i formatet: { id, roomId, productId, labelOnly, length_cm }', 'id,labelOnly,length_cm,productId,roomId / 1000',
+      lagret.length === 1 && Object.keys(lagret[0]).sort().join(',') === 'id,labelOnly,length_cm,productId,roomId' && lagret[0].length_cm === 1000 && lagret[0].roomId === id,
+      lagret);
+    check('B12 rommet husker valget', 'foil', (_buildSaveData().rooms.find(r => r.id === id) || {}).listModType === 'foil', '');
+    lukk();
+
+    // ═══ C. Gammelt prosjekt uten folie, og tegnet folie ═══
+    const gammelt = { ...hode('G289'),
+      rooms: [rom(1, 'Stue', 20, 'cable', K), rom(2, 'Bad', 5, 'mat', M)],
+      strips: [], cables: [kabel(1, 1)], mats: [{ id: 1, roomId: 2, productId: M.id, labelOnly: true, _loAreaM2: 5, _loW: 500 }],
+      counters: { nextRoomId: 3, nextFloorId: 2, nextPartId: 2, nextStripId: 1, nextCableId: 2, nextZoneId: 1, nextMatId: 2, nextPlateId: 1 } };
+    srv.set('G', { id: 'G', name: 'G289', data: klon(gammelt) });
+    await _openCloudProject('G');
+    const ut = _buildSaveData();
+    check('C1 ingen folie dukker opp', '0', ut.strips.length === 0, ut.strips);
+    // Matter får `num_runs`/`matCoordV` av åpningen (migreringen fra før 289) — feltene som var der, står.
+    const mUt = ut.mats[0] || {}, mInn = gammelt.mats[0];
+    check('C2 kabler lagres uendret, matta beholder alle sine felt', 'lik',
+      JSON.stringify(ut.cables) === JSON.stringify(gammelt.cables) && ut.mats.length === 1 && Object.keys(mInn).every(k => JSON.stringify(mUt[k]) === JSON.stringify(mInn[k])),
+      { c: ut.cables, m: ut.mats });
+    const felt = r => JSON.stringify([r.listModType, r.listFamily, r.listCount, r.listMix, r.area, 'listFoilProductId' in r, 'listFoilLenM' in r]);
+    const utRom = [1, 2].map(i => ut.rooms.find(r => r.id === i));   // + utkast-rommet lista lager selv
+    check('C3 rommene har ingen nye felt og samme valg', 'lik', utRom.every((r, i) => r && felt(r) === felt(gammelt.rooms[i])),
+      utRom.map(r => r && felt(r)));
+    const tabell = () => { const t = document.querySelector('#list-module tbody'); return t ? t.textContent : ''; };
+    check('C4 tabellen viser Kabel og Matte som før, ingen Folie-rad', 'Kabel + Matte', /TestKabel/.test(tabell()) && /TestMatte/.test(tabell()) && !/Folie/.test(tabell()),
+      tabell().slice(0, 300));
+    const gv = _vismaPasteBuild().sections.flatMap(s => s.lines).map(l => l.artikkelnr + ':' + l.antall).sort().join(',');
+    check('C5 Visma-lim: kabel og matte, ingen folie', 'TK289:1,TM289:1', gv === 'TK289:1,TM289:1', gv);
+    _listRecomputeCurrent(1); _listRecomputeCurrent(2);
+    check('C6 omregning lar rommene være uten folie', '0', S.strips.length === 0 && S.cables.filter(c => c.roomId === 1 && !c.reserve).length === 1 && S.mats.length === 1,
+      { s: S.strips.length, c: S.cables.length, m: S.mats.length });
+    lukk();
+
+    // Tegnet folie (vanlig rom med polygon) — samme form som før 289, og fortsatt «tegnet».
+    const pts = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }];
+    S.rooms = [{ id: 77, name: 'Tegnet', floorId: null, partId: null, points: pts, walls: compWalls(pts), area: compArea(pts), dims: [] }];
+    S.strips = [{ id: 7, roomId: 77, productId: F50.id, direction: 'v', pos_cm: 50, start_cm: 20, length_cm: 260 }];
+    S.foilFree = []; S.cables = []; S.mats = []; S.floors = []; S.ui.activeFloorId = null; _invalidateStripCache(); _rebuildActiveFloorRoomIds();
+    const it = _foilCountItemsForRoom(77)[0];
+    check('C7 tegnet folie: telle-elementet har samme felt som før 289', 'id,roomId,productId,length_cm,_free',
+      Object.keys(it).join(',') === 'id,roomId,productId,length_cm,_free', Object.keys(it));
+    check('C8 tegnet folie er «tegnet» og treffes på lerretet', 'drawn / 7', _listRoomDrawnState(77) === 'drawn' && (hitStrip(60, 100) || {}).id === 7,
+      _listRoomDrawnState(77));
+    check('C9 tegnet folie kan ikke velges som hurtigfolie', 'false', _listFoilAllowed(S.rooms[0]) === false, '');
+  } catch (e) {
+    check('Testen kjørte uten unntak', 'ingen unntak', false, (e && e.stack) || String(e));
+  } finally {
+    for (const n of FN) window[n] = ekteFn[n];
+    HEATING_PRODUCTS.length = 0; HEATING_PRODUCTS.push(...keep.prods);
+    PRODUCT_CATEGORIES.length = 0; PRODUCT_CATEGORIES.push(...keep.cats);
+    _vismaPasteAccessoryItems = keep.vismaAcc; _gbao10AccessoryItems = keep.gbaoAcc;
+    _offTattMed = keep.tatt; _currentUser = keep.user; _offUtenNett = keep.uten;
+    try { _resetProjectState(); _restoreProject(keep.data); } catch (e) {}
+    S.ui.activePartId = keep.part; S.ui.activeFloorId = keep.floor; Object.assign(S.view, keep.view);
+    _supabaseProjectId = keep.pid; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; _dataRevBase = keep.rev; _dataRevSent = keep.sendt;
+    _pendingCloudSync = keep.vent; _roReason = keep.grunn; S.ui.readOnly = keep.ro; _offVinduLagreId = keep.vindu;
+    _autoSaveCount = keep.teller;
+    if (keep.undoLen != null && typeof _undoStack !== 'undefined') _undoStack.length = Math.min(_undoStack.length, keep.undoLen);
+    for (const [k, dsp] of Object.entries(keep.skjerm)) { const e = document.getElementById(k); if (e && dsp != null) e.style.display = dsp; }
+    try { _invalidateStripCache(); _rebuildActiveFloorRoomIds(); _partViewApply(); } catch (e) {}
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_hurtigFolieRegressionTest289: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results);
+  return { ok: allOk, results };
 }
 function _listCableCandidates(roomId, targetWm2, envType){
   const sel=selectCableByPower(roomId, _listCableProducts(envType), targetWm2);
@@ -82801,12 +83111,14 @@ function _listKalkyleRows(roomId){
   };
   for (const c of (S.cables || [])) if (c.roomId === roomId && c.labelOnly && !c.reserve) add(c.productId, 'Kabel');
   for (const m of (S.mats || []))   if (m.roomId === roomId && m.labelOnly)              add(m.productId, 'Matte');
+  for (const s of (S.strips || [])) if (s.roomId === roomId && s.labelOnly)              add(s.productId, 'Folie');   // 289
   return [...map.values()];
 }
 /** Antall kalkyle-objekter i rommet, reservene medregnet (det er dette som faktisk slettes). */
 function _listKalkyleCount(roomId){
   return (S.cables || []).filter(c => c.roomId === roomId && c.labelOnly).length
-       + (S.mats   || []).filter(m => m.roomId === roomId && m.labelOnly).length;
+       + (S.mats   || []).filter(m => m.roomId === roomId && m.labelOnly).length
+       + (S.strips || []).filter(s => s.roomId === roomId && s.labelOnly).length;   // 289
 }
 /** «2 × InSnow 30T 3000W 100m» — brukt av lista, sidepanelet og varselet. */
 function _listKalkyleText(roomId){
@@ -82843,6 +83155,8 @@ function _listClearKalkyle(roomId){
   pushUndo();
   S.cables = (S.cables || []).filter(c => !(c.roomId === roomId && c.labelOnly));
   S.mats   = (S.mats   || []).filter(m => !(m.roomId === roomId && m.labelOnly));
+  _listRemoveLabelStrips(roomId);   // 289: «kun label»-folie
+  room.listFoilProductId = null; room.listFoilLenM = null;
   // Radens eget valg nullstilles sammen med objektene — ellers ville lista vist et produktvalg
   // som ikke lenger finnes noe sted.
   room.listModType = null; room.listCount = null; room.listMix = null;
@@ -82875,7 +83189,8 @@ function _listClearKalkyle(roomId){
 let _kalkyleWarned = new Set();
 function _kalkyleCollisionScan(){
   if (!S.rooms || !S.rooms.length) return;
-  const harKalkyle = (S.cables || []).some(c => c.labelOnly) || (S.mats || []).some(m => m.labelOnly);
+  const harKalkyle = (S.cables || []).some(c => c.labelOnly) || (S.mats || []).some(m => m.labelOnly)
+    || (S.strips || []).some(s => s.labelOnly);   // 289
   if (!harKalkyle) { if (_kalkyleWarned.size) _kalkyleWarned.clear(); return; }
   for (const room of S.rooms) {
     if (room.listDraft || room._zoneId != null) continue;
@@ -82915,9 +83230,13 @@ function _showKalkyleCollisionToast(roomId){
 
 function _listSetRoomProduct(roomId, modType, productId, count){
   const room=S.rooms.find(r=>r.id===roomId); if(!room) return;
+  // 289: folie i et hurtigrom — lengden står på elementet (eller i skjemaets minne), ikke i antall.
+  // Et TEGNET rom med listModType 'foil' (kundens ønske, 13160) går den gamle veien som før.
+  if(modType==='foil' && _listFoilAllowed(room)){ _listSetRoomFoil(roomId, productId, _listFoilLenM(room)); return; }
   count=Math.max(1, Math.min(16, (parseInt(count,10)||1)));
   S.cables=S.cables.filter(c=>c.roomId!==roomId);
   S.mats=S.mats.filter(m=>m.roomId!==roomId);
+  _listRemoveLabelStrips(roomId);   // 289: bytte fra folie til kabel/matte
   room.listMix=null;
   room.listModType=modType; room.listCount=count;
   if(productId==null || isNaN(productId)){ room.listCount=1; _invalidateCableCache&&_invalidateCableCache(); _invalidateMatCache&&_invalidateMatCache(); return; }
@@ -83014,6 +83333,7 @@ function _listSetRoomProductMix(roomId, rows){
   while(norm.length<2) norm.push({productId:null, count:1});
   S.cables=S.cables.filter(c=>c.roomId!==roomId);
   S.mats=S.mats.filter(m=>m.roomId!==roomId);
+  _listRemoveLabelStrips(roomId);   // 289
   room.listModType='cable';
   room.listMix=norm;                                    // nytt array, se ⚠-notatet over
   const filled=_listMixFilled(norm);
@@ -83149,6 +83469,9 @@ function _listMatFamiliesByWm2(envType){
 // Beste {produkt, antall} INNEN en familie for rommet (færrest like elementer).
 function _listSuggestInFamily(roomId, modType, family, envType){
   if(!family) return null;
+  // 289: folie — første produkt i klassen. Et tegnet rom med 'foil' (13160) har ingen
+  // folieklasse som familie, så det får null som før.
+  if(modType==='foil'){ const r=S.rooms.find(r=>r.id===roomId); if(_listFoilAllowed(r)){ const ps=_listFoilFamilyProducts(family, envType); return ps.length?{productId:ps[0].id, count:1}:null; } }
   return modType==='cable'
     ? _listSuggestCableFrom(roomId, _listFamilyProducts('cable',family,envType))
     : _listSuggestMatFrom(roomId, _listFamilyProducts('mat',family,envType));
@@ -83177,6 +83500,8 @@ function _listAutoSuggest(roomId){
   let modType=room.listModType||'cable';
   let validFams=_listFamiliesFor(modType,envType);
   let fam = (room.listFamily && validFams.includes(room.listFamily)) ? room.listFamily : null;
+  // 289: et folierom med gyldig folieklasse beholder den (samme «klasse må huskes» som kabel).
+  if(modType==='foil' && _listFoilAllowed(room) && room.listFamily && _listFoilFamilies(envType).includes(room.listFamily)){ _listFoilAutoSuggest(roomId); return; }
   // 059 §3: har rommet ingen egen familie, ARVES familie + type fra FORRIGE RAD i tabellen —
   // samme mekanisme `_listDraftRoom` alt bruker for varmetype og bygg, ikke en ny. Kenneth:
   // «har rom 1 InSnow 300T 400 V, foreslås rom 2 med samme». En rad brukeren selv har rørt
@@ -83184,7 +83509,13 @@ function _listAutoSuggest(roomId){
   // eksplisitt type-valg skal ikke kunne bli overskrevet av forrige rads type.
   if(!fam && room.listFamilyBy !== 'user'){
     const inh=_listPrevRowFamily(roomId);
-    if(inh){
+    if(inh && inh.modType==='foil'){
+      // 289: forrige rad er folie → dette hurtigrommet foreslås med samme folieklasse.
+      if(_listFoilAllowed(room) && _listFoilFamilies(envType).includes(inh.family)){
+        room.listModType='foil'; room.listFamily=inh.family; room.listFamilyBy='auto';
+        _listFoilAutoSuggest(roomId); return;
+      }
+    } else if(inh){
       const fams2=_listFamiliesFor(inh.modType, envType);
       if(fams2.includes(inh.family)){
         modType=inh.modType; room.listModType=modType;
@@ -83192,6 +83523,8 @@ function _listAutoSuggest(roomId){
       }
     }
   }
+  // 289: folie i et hurtigrom har sitt eget forslag (klasse + produkt, aldri lengde).
+  if(modType==='foil' && _listFoilAllowed(room)){ _listFoilAutoSuggest(roomId); return; }
   if(!fam){
     if(modType==='cable' && envType==='snow' && validFams.includes(_LIST_SNOW_DEFAULT_FAM)){
       // Kenneth: «la InSnow 30T 230V være standard» — ikke «nærmest ønsket W/m²» som for
@@ -83386,7 +83719,12 @@ function _listRefreshCompat(roomId){
 // Type-bytte (Kabel/Matte): velg piltast → endrer på stedet, behold fokus på Type-feltet → TAB videre til Klasse.
 // 059 §3: et type-/varmetype-/klasse-/produktvalg er brukerens eget — raden stemples 'user' og
 // arver aldri fra raden over igjen, og alle SENERE 'auto'-rader følger etter (`_listCascadeFamily`).
-function _listOnType(roomId,v){ const r=S.rooms.find(r=>r.id===roomId); if(!r) return; r.listModType=v; r.listFamily=null; r.listFamilyBy='user'; _listAutoSuggest(roomId); if(_listCascadeFamily(roomId)) { renderListModule(); return; } _listUpdateRowSelects(roomId,false); _listRefreshComputed(roomId); }
+function _listOnType(roomId,v){ const r=S.rooms.find(r=>r.id===roomId); if(!r) return;
+  // 289: til eller fra folie bytter feltene (Antall ↔ Lengde m) → kortet bygges om, fokus tilbake på Type.
+  const foilSwitch=_listFoilAllowed(r) && (r.listModType==='foil' || v==='foil');
+  r.listModType=v; r.listFamily=null; r.listFamilyBy='user'; _listAutoSuggest(roomId);
+  if(_listCascadeFamily(roomId) || foilSwitch) { renderListModule(); if(foilSwitch){ const t=document.getElementById('li-type-'+roomId); if(t) t.focus(); } return; }
+  _listUpdateRowSelects(roomId,false); _listRefreshComputed(roomId); }
 // Varmetype-bytte (Innendørs/Utendørs, DEL A): samme mekanisme som _listOnType over — raden har
 // ingen egen geometri (listMode), kun «kun label»-produkter som _listSetRoomProduct uansett bygger
 // på nytt for hvert bytte, så et rom kan aldri havne i en ugyldig tilstand av dette. Nullstiller
@@ -83582,7 +83920,7 @@ function _listRowFamily(room){
   const modType=room.listModType||'cable';
   let cur=room.listFamily;
   if(!cur){ const pid=_listRoomProductId(room.id); const p=pid!=null?HEATING_PRODUCTS.find(pr=>pr.id===pid):null; if(p) cur=_listFamKey(p); }
-  const fams=_listFamiliesFor(modType, envType);
+  const fams=(modType==='foil' && _listFoilAllowed(room)) ? _listFoilFamilies(envType) : _listFamiliesFor(modType, envType);   // 289
   // Ingen familie valgt ennå (rad uten areal, _listAutoSuggest har aldri kjørt) — vis InSnow 30T
   // 230V som «ville blitt valgt», samme standard som _listAutoSuggest selv bruker, ikke en
   // tilfeldig første-i-lista.
@@ -83603,6 +83941,7 @@ function _listClassOptionsHtml(room){
 // 061: har rommet FLERE ULIKE kabler, sier «2 stk» ingenting om hvilke to — da listes de per
 // produkt: «2 stk (1 × 1800 W, 1 × 1200 W)». Reserve-tillegget fra 025b henger på som før.
 function _listCountStr(room){
+  if(room.listModType==='foil' && _listFoilAllowed(room)) return _listFoilLenStr(room);   // 289: folie bestilles i meter
   const all=(S.cables||[]).filter(c=>c.roomId===room.id);
   const res=all.filter(c=>c.reserve).length;
   const main=all.length-res;
@@ -83640,6 +83979,12 @@ function _listCountStr(room){
 }
 
 function _listWm2FlateStr(room, ratedW, net){
+  // 289: folie dekker bare sin egen bredde × lengde — flateeffekten er effekten over DET arealet,
+  // ikke over hele nettoarealet (kabel og matte regnes fortsatt å dekke rommet her).
+  if (room.listModType === 'foil' && _listFoilAllowed(room)) {
+    const h = _computeRoomStats(room).stripM2;
+    return (ratedW && h > 0) ? (Math.round(ratedW / h) + ' W/m²') : '—';
+  }
   if (_isSnowRoom(room)) {
     const v = _roomFlateeffektWm2(room);
     return v ? (Math.round(v) + ' W/m²') : '—';
@@ -83654,7 +83999,14 @@ function _listProductOptionsHtml(room){
   // hver sin virkelighet for samme rad.
   const {family, modType, envType}=_listRowFamily(room);
   let opts='';
-  if(modType==='cable'){
+  if(modType==='foil' && _listFoilAllowed(room)){
+    // 289: folie — bredde fra katalogen og effekt per meter (samme formel som tegnet folie).
+    for(const p of _listFoilFamilyProducts(family, envType)){
+      const wm=Math.round(_foilItemW({productId:p.id, length_cm:100}));
+      const bCm=(p.netto_width_mm||p.width_mm||0)/10;
+      opts+=`<option value="${p.id}"${p.id===curId?' selected':''}>${esc(p.name)} · ${_listFmt(bCm).replace('.',',')} cm${wm?' · '+wm+' W/m':''}</option>`;
+    }
+  } else if(modType==='cable'){
     const fam=_listFamilyProducts('cable', family, envType);
     for(const p of fam){
       if(!p.cable_length_m||!p.watt_per_m){ opts+=`<option value="${p.id}"${p.id===curId?' selected':''}>${esc(p.name)}</option>`; continue; }
@@ -83742,6 +84094,7 @@ function _listUpdateRowSelects(roomId, skipClass){
   if(!skipClass){ const cs=document.getElementById('li-class-'+roomId); if(cs) cs.innerHTML=_listClassOptionsHtml(room); }
   const ps=document.getElementById('li-prod-'+roomId); if(ps) ps.innerHTML=_listProductOptionsHtml(room);
   const ce=document.getElementById('li-count-'+roomId); if(ce) ce.value=String(room.listCount||1);
+  { const fe=document.getElementById('li-foillen-'+roomId); if(fe && document.activeElement!==fe){ const L=_listFoilLenM(room); fe.value=L>0?String(L).replace('.',','):''; } }   // 289
   // 061: er rommet i blandet modus, finnes `li-prod-`/`li-count-` ikke (de to over er no-ops) —
   // radboksen er den som må følge modellen. Klasse-/Varmetype-bytte endrer hele produktutvalget
   // i radene, så boksen bygges om her; falt modusen bort (→ like kabler), bygges hele kortet.
@@ -83762,8 +84115,9 @@ function _listRefreshComputed(roomId){
   set('li-wm2f-'+roomId, _listWm2FlateStr(room, ratedW, net));   // 024
   // Kabel → CC; Matte → Størrelse matte (m²). Etiketten byttes på stedet (fokus bevares).
   const modType=room.listModType||'cable';
-  set('li-cclabel-'+roomId, modType==='mat'?'Størrelse':'CC');
-  set('li-cc-'+roomId, modType==='mat' ? _listMatSizeStr(room) : (stats.cableCcCm>0?(_roomCcOverWarn(room)?'⚠ ':'')+stats.cableCcCm.toFixed(1)+' cm':'—'));   // 016
+  const _foil=modType==='foil' && _listFoilAllowed(room);   // 289: folie viser lengden der kabel viser CC
+  set('li-cclabel-'+roomId, _foil?'Lengde':(modType==='mat'?'Størrelse':'CC'));
+  set('li-cc-'+roomId, _foil ? _listFoilLenStr(room) : modType==='mat' ? _listMatSizeStr(room) : (stats.cableCcCm>0?(_roomCcOverWarn(room)?'⚠ ':'')+stats.cableCcCm.toFixed(1)+' cm':'—'));   // 016
   const heated=stats.heatedM2||0;
   set('li-cov-'+roomId, net>0?Math.min(100,Math.round(heated/net*100))+' %':'—');
   set('li-ant-'+roomId, _listCountStr(room));   // 025b: «2 stk (1 + 1 reserve)»
@@ -83825,8 +84179,12 @@ function _listDraftCardHtml(room){
   const countStep=`<span style="display:inline-flex;align-items:center"><input id="li-count-${rid}" class="li-field" onkeydown="_listKey(event)" value="${room.listCount||1}" inputmode="numeric" onchange="_listEditCount(${rid},this.value)" style="width:46px;text-align:center;${base}"><span style="display:inline-flex;flex-direction:column;margin-left:4px"><button tabindex="-1" onclick="_listStepCount(${rid},1)" title="Flere" style="cursor:pointer;background:var(--surface2,#1a1c22);border:1px solid var(--border,#2a2d36);border-bottom:none;border-radius:4px 4px 0 0;color:var(--dim,#9aa0aa);width:18px;height:15px;font-size:12px;line-height:1;padding:0">▲</button><button tabindex="-1" onclick="_listStepCount(${rid},-1)" title="Færre" style="cursor:pointer;background:var(--surface2,#1a1c22);border:1px solid var(--border,#2a2d36);border-radius:0 0 4px 4px;color:var(--dim,#9aa0aa);width:18px;height:15px;font-size:12px;line-height:1;padding:0">▼</button></span></span>`;
   const field=(lbl,ctrl)=>`<label style="display:flex;flex-direction:column;gap:5px"><span style="font-size:12px;color:var(--dim,#9aa0aa);font-weight:600">${lbl}</span>${ctrl}</label>`;
   const resItem=(lbl,id,val,unit,lblId)=>`<div style="display:flex;flex-direction:column;gap:2px;min-width:78px"><span ${lblId?'id="'+lblId+'" ':''}style="font-size:11px;color:var(--dim,#9aa0aa);text-transform:uppercase;letter-spacing:.3px">${lbl}</span><span style="font-size:15px;font-weight:600;color:var(--text,#e8eaed);font-variant-numeric:tabular-nums"><span id="${id}">${val}</span>${unit||''}</span></div>`;
-  const ccLabel = modType==='mat' ? 'Størrelse' : 'CC';
-  const ccVal = modType==='mat' ? _listMatSizeStr(room) : cc;
+  // 289: folie (bare i hurtigrom) — Lengde i meter der kabel og matte har Antall.
+  const isFoil = modType==='foil' && _listFoilAllowed(room);
+  const foilLenM = isFoil ? _listFoilLenM(room) : 0;
+  const foilLenField = `<input id="li-foillen-${rid}" class="li-field" onkeydown="_listKey(event)" value="${foilLenM>0?String(foilLenM).replace('.',','):''}" inputmode="decimal" placeholder="m" onchange="_listEditFoilLen(${rid},this.value)" style="width:80px;${base}">`;
+  const ccLabel = isFoil ? 'Lengde' : (modType==='mat' ? 'Størrelse' : 'CC');
+  const ccVal = isFoil ? _listFoilLenStr(room) : (modType==='mat' ? _listMatSizeStr(room) : cc);
   const ftOpts = FLOOR_TYPES.map(f=>`<option value="${f.id}"${room.floorType===f.id?' selected':''}>${f.label}${f.maxWm2?` (≤ ${f.maxWm2} W/m²)`:''}</option>`).join('');
   const compatWm2 = (ratedW&&net>0)?Math.round(ratedW/net):(room.targetWm2||0);
   // DEL B (spec-hurtig-prosjektering-bygg-niva.md): «+ Bygg» foran Etasje, KUN synlig som knapp
@@ -83852,9 +84210,12 @@ function _listDraftCardHtml(room){
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:14px 18px;margin-bottom:16px">
       ${field('Varmetype', sel('env',`<option value="indoor"${envType==='indoor'?' selected':''}>Innendørs</option><option value="snow"${envType==='snow'?' selected':''}>Utendørs${envType!=='snow' && !_moduleAvailable('snow')?' 🔒':''}</option>`,110))}
-      ${field('Type', sel('type',`<option value="cable"${modType==='cable'?' selected':''}>Kabel</option><option value="mat"${modType==='mat'?' selected':''}>Matte</option>`,92))}
+      ${field('Type', sel('type',`<option value="cable"${modType==='cable'?' selected':''}>Kabel</option><option value="mat"${modType==='mat'?' selected':''}>Matte</option>${_listFoilAllowed(room)?`<option value="foil"${isFoil?' selected':''}>Folie</option>`:''}`,92))}
       ${field('Klasse', sel('class',_listClassOptionsHtml(room),160))}
-      ${mixRows
+      ${isFoil
+        ? `${field('Produkt', sel('prod',_listProductOptionsHtml(room),240))}
+      ${field('Lengde m', foilLenField)}`
+        : mixRows
         ? `<div style="display:flex;flex-direction:column;gap:5px;flex:1 1 420px;min-width:380px"><span style="font-size:12px;color:var(--dim,#9aa0aa);font-weight:600">Ulike kabler <span style="font-weight:400">— felles CC</span></span><div id="li-mixbox-${rid}" data-compact="0">${_listMixRowsHtml(room,false)}</div></div>`
         : `${field('Foreslått produkt', sel('prod',_listProductOptionsHtml(room),240))}
       ${field('Antall', countStep)}
@@ -83887,10 +84248,11 @@ function _listFinalizedRowHtml(room,showBuilding){
   // 061: har rommet flere ULIKE kabler, viste denne cella bare den FØRSTE («2× InFloor 10T
   // 1800W 180m»), som er direkte feil — `_listRoomProductId` tar første label-kabel.
   const mixTxt=_listMixProdText(room);
-  const prodTxt=mixTxt ? mixTxt.text : (p?((count>1?count+'× ':'')+p.name+voltSuffix):'—');
+  const isFoil=modType==='foil' && _listFoilAllowed(room);   // 289
+  const prodTxt=mixTxt ? mixTxt.text : (p?((!isFoil&&count>1?count+'× ':'')+p.name+voltSuffix):'—');
   const prodCellHtml=mixTxt ? `<span title="${esc(mixTxt.title)}">${esc(prodTxt)}</span>` : esc(prodTxt);
   const envType=room.moduleType||'indoor';
-  const cc=modType==='mat' ? _listMatSizeStr(room) : ((stats.cableCcCm>0)?(_roomCcOverWarn(room)?'⚠ ':'')+stats.cableCcCm.toFixed(1)+' cm':'—');   // 016
+  const cc=isFoil ? _listFoilLenStr(room) : modType==='mat' ? _listMatSizeStr(room) : ((stats.cableCcCm>0)?(_roomCcOverWarn(room)?'⚠ ':'')+stats.cableCcCm.toFixed(1)+' cm':'—');   // 016
   const wm2f=_listWm2FlateStr(room, ratedW, net);   // 024
   const td=(c,st)=>`<td style="padding:7px 10px;border-bottom:1px solid var(--border,#2a2d36);white-space:nowrap${st||''}">${c}</td>`;
   const editing=!!room._editing;
@@ -83905,7 +84267,7 @@ function _listFinalizedRowHtml(room,showBuilding){
     ${td(nameCell)}
     ${td(envType==='snow'?'Utendørs':'Innendørs')}
     ${td(net?net.toFixed(2)+' m²':'—')}
-    ${td(modType==='mat'?'Matte':'Kabel')}
+    ${td(isFoil?'Folie':modType==='mat'?'Matte':'Kabel')}
     ${td(prodCellHtml)}
     ${td('<b>'+(ratedW?ratedW+' W':'—')+'</b>')}
     ${td(wm2f)}
@@ -84073,7 +84435,7 @@ function renderListModule(){
   const showBuilding = rooms.some(r => { const f=S.floors.find(fl=>fl.id===r.floorId); return f && f.building; });
   if(rooms.length){
     h+=`<div style="overflow-x:auto;max-width:100%"><table style="border-collapse:collapse;font-size:12.5px;min-width:680px"><thead><tr>
-      ${showBuilding ? th('Bygg') : ''}${th('Etasje')}${th('Rom')}${th('Varmetype')}${th('Netto')}${th('Type')}${th('Produkt')}${th('Effekt')}${th('W/m² flate')}${th('CC / str.')}${th('',';text-align:right')}
+      ${showBuilding ? th('Bygg') : ''}${th('Etasje')}${th('Rom')}${th('Varmetype')}${th('Netto')}${th('Type')}${th('Produkt')}${th('Effekt')}${th('W/m² flate')}${th('CC / str. / lengde')}${th('',';text-align:right')}
     </tr></thead><tbody>`;
     for(const r of rooms) h+=_listFinalizedRowHtml(r,showBuilding);
     h+=`</tbody></table></div>`;
@@ -84365,14 +84727,15 @@ function _listDrawnPartRooms(part){
 function _listRoomDrawnState(roomId){
   const cab=(S.cables||[]).filter(c=>c.roomId===roomId && !c.reserve);
   const mats=_matsForRoom(roomId);
+  const foilItems=_foilCountItemsForRoom(roomId);
   const drawn = cab.some(c=>(c.runs||[]).length>0)
     || mats.some(m=>!m.labelOnly)
-    || _foilCountItemsForRoom(roomId).length>0
+    || foilItems.some(f=>!f.labelOnly)                    // 289: «kun label»-folie er kalkyle, ikke tegnet
     || _platesForRoom(roomId).length>0
     || (S.matPaths||[]).some(mp=>mp.roomId===roomId)
     || (typeof _aluboardRoomEffectW==='function' && _aluboardRoomEffectW(roomId)>0);
   if(drawn) return 'drawn';
-  return (cab.some(c=>c.labelOnly) || mats.some(m=>m.labelOnly)) ? 'label' : 'empty';
+  return (cab.some(c=>c.labelOnly) || mats.some(m=>m.labelOnly) || foilItems.some(f=>f.labelOnly)) ? 'label' : 'empty';
 }
 // 059 §4/§5: «rommet er en kalkyle» — produkt valgt, utlegg ikke tegnet. Brukt av PDF-forsiden,
 // Romoversikten og «K»-merket i sidepanelet, slik at de tre aldri kan si ulike ting.
@@ -130596,6 +130959,7 @@ function _recomputeViolationsIfDirty() {
   _freezeRoomFoilGapForRoomsWithStrips();
   _violationCache.clear();
   for (const strip of S.strips) {
+    if (strip.labelOnly) continue;   // 289: ingen plassering → ingen plasseringsregel å bryte
     _violationCache.set(strip.id, getStripViolations(strip));
   }
   _violationsDirty = false;
