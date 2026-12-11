@@ -313,6 +313,31 @@ body:not(.light-theme) .vp-logo--dark:not(.vp-logo--ikon){display:block}
 .pl-del-btn{background:none;border:none;cursor:pointer;font-size:12px;color:var(--dim);padding:4px 8px;border-radius:4px;transition:background .1s, color .1s;flex-shrink:0}
 .pl-del-btn:hover{background:rgba(255,80,80,.12);color:#ff6b6b}
 .pl-loading{text-align:center;padding:32px;color:var(--dim);font-size:13px}
+/* ═══ 277 · PROSJEKTLISTA: JUSTERBARE KOLONNEBREDDER ═══
+   Uten lagrede bredder er tabellen som før (auto-oppsett). Har brukeren dratt i et skille, får
+   tabellen `.pl-cols-on`: fast oppsett, breddene står i <colgroup id="pl-colgroup">, og lang tekst
+   kortes med «…» på én linje. Handlingskolonnen har ingen bredde i fast oppsett og tar resten, så
+   den står alltid inntil høyre kant (og er sticky som før når tabellen må rulles sidelengs).
+   Håndtaket (.pl-col-grip) ligger innenfor overskriftscella, inntil skillet. Under 900 px og på
+   berøringsskjerm er håndtaket skjult og breddene brukes ikke (`_plColAktiv`). */
+.pl-th[data-col]{position:relative}
+.pl-col-grip{position:absolute;top:0;right:0;width:9px;height:100%;cursor:col-resize;z-index:2;touch-action:none}
+.pl-col-grip::after{content:"";position:absolute;top:22%;bottom:22%;right:0;width:2px;border-radius:1px;background:transparent;transition:background .12s}
+.pl-th:hover > .pl-col-grip::after{background:var(--border)}
+.pl-col-grip:hover::after,.pl-col-grip.dragging::after{background:var(--accent)}
+body.pl-col-dragging,body.pl-col-dragging *{cursor:col-resize !important;user-select:none !important}
+.pl-table.pl-cols-on{table-layout:fixed}
+.pl-table.pl-cols-on .pl-th{overflow:hidden;text-overflow:ellipsis}
+.pl-table.pl-cols-on .pl-th.pl-td-actions{width:auto !important}
+.pl-table.pl-cols-on .pl-td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:none}
+.pl-table.pl-cols-on .pl-td-resp,.pl-table.pl-cols-on .pl-td-type{width:auto}
+.pl-table.pl-cols-on .pl-status-sel{max-width:100%;text-overflow:ellipsis}
+.pl-table.pl-cols-on .pl-visma-no{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-table.pl-cols-on .pl-visma-bit{display:inline;overflow:visible}
+@media (max-width:900px),(pointer:coarse){.pl-col-grip{display:none}}
+.dash-tools-links{display:flex;justify-content:center;margin-top:8px}
+.dash-tools-link{background:none;border:none;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:4px 8px;border-radius:6px;font-family:inherit}
+.dash-tools-link:hover{color:var(--accent)}
 /* ── Dashboard stats ── */
 /* DEL C runde 3: diskret bytteknapp — skal ikke konkurrere om oppmerksomhet med
    .dash-create-toggle-flatene. Egen wrapper bærer breddekontrakten (DEL D) siden selve
@@ -1985,7 +2010,9 @@ body.present-mode .off-ind{display:none}
         <button id="batch-btn-status" class="batch-btn" onclick="_batchAction('status')">Endre status</button>
       </div>
       <div class="pl-table-wrap">
-        <table class="pl-table">
+        <table class="pl-table" id="pl-table">
+          <!-- 277: breddene brukeren har valgt. Tom bredde = som før (auto-oppsett). Se _plColApply. -->
+          <colgroup id="pl-colgroup"><col data-col="check"><col data-col="firma"><col data-col="proj"><col data-col="resp"><col data-col="type"><col data-col="status"><col data-col="date"><col data-col="actions"></colgroup>
           <thead>
             <tr>
               <th class="pl-th pl-td-check"><input type="checkbox" class="pl-check" id="pl-check-all" onchange="_toggleSelectAll(this.checked)"></th>
@@ -1994,12 +2021,12 @@ body.present-mode .off-ind{display:none}
                    inni. «Ansvarlig» ble fjernet DA (info sto som understrek under prosjektnavnet) —
                    spec-prosjektert-av-redigerbar-og-kolonne.md (Kenneth 03.09.2026) reverserer DET
                    valget bevisst: egen kolonne igjen, med kjennskap til at den ble fjernet 28.08. -->
-              <th class="pl-th pl-th-sort" onclick="_toggleProjectSort('firma')">Firma <span id="pl-sort-arrow-firma"></span></th>
-              <th class="pl-th">Prosjekt</th>
-              <th class="pl-th">Prosjektert av</th>
-              <th class="pl-th">Type</th>
-              <th class="pl-th">Status</th>
-              <th class="pl-th pl-th-sort" onclick="_toggleProjectSort('updated')">Oppdatert <span id="pl-sort-arrow-updated">▼</span></th>
+              <th class="pl-th pl-th-sort" data-col="firma" onclick="_toggleProjectSort('firma')">Firma <span id="pl-sort-arrow-firma"></span><span class="pl-col-grip" data-col="firma" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="proj">Prosjekt<span class="pl-col-grip" data-col="proj" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="resp">Prosjektert av<span class="pl-col-grip" data-col="resp" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="type">Type<span class="pl-col-grip" data-col="type" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th" data-col="status">Status<span class="pl-col-grip" data-col="status" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
+              <th class="pl-th pl-th-sort" data-col="date" onclick="_toggleProjectSort('updated')">Oppdatert <span id="pl-sort-arrow-updated">▼</span><span class="pl-col-grip" data-col="date" title="Dra for å endre bredden. Dobbeltklikk for å tilpasse."></span></th>
               <!-- 038: samme sticky som radene, ellers sklir «Oppdatert»-overskriften inn under
                    knappene når tabellen scrolles på smal skjerm. -->
               <th class="pl-th pl-td-actions" style="width:112px"></th>
@@ -124816,7 +124843,8 @@ function _renderDashTools() {
     return `<button class="dash-tile${locked ? ' locked' : ''}" onclick="${locked ? `_moduleLockDialog('${c.id}')` : c.act}" title="${c.name}${locked ? ' — be leverandøren om prosjektering' : ''}"${locked ? ' style="opacity:.6"' : ''}>
       <span class="dt-ico">${IC(locked ? 'lock' : c.ico,22)}</span>
       <span class="dt-lbl">${c.short}</span>
-    </button>`; }).join('')}</div>`;
+    </button>`; }).join('')}</div>
+    <div class="dash-tools-links"><button class="dash-tools-link" id="pl-col-reset-btn" onclick="_plColReset()" title="Sett kolonnene i prosjektlista tilbake til standard bredde">Tilbakestill kolonner</button></div>`;
 }
 
 // DEL C (Kenneth 28.08.2026): inngangspunkt for det nye «Opprett prosjekt»-knappen over fane-
@@ -124962,6 +124990,486 @@ function _toggleProjectSort(key) {
   if (arrUpdated) arrUpdated.textContent = _plSort.key === 'updated' ? (_plSort.asc ? '▲' : '▼') : '';
   if (arrFirma) arrFirma.textContent = _plSort.key === 'firma' ? (_plSort.asc ? '▲' : '▼') : '';
   _renderProjectList();
+}
+
+// ═══ 277 · PROSJEKTLISTA: JUSTERBARE KOLONNEBREDDER ═══════════════════════════════════════════
+// Dra i skillet mellom to overskrifter for å endre bredden, dobbeltklikk for å tilpasse til
+// innholdet, «Tilbakestill kolonner» i Verktøy-menyen for å gå tilbake.
+// - `_plColW` er null (standard: tabellen legger seg ut selv, som før 277) eller ett tall i px per
+//   kolonne i `_PL_COLS`. Første gang brukeren drar, fryses breddene slik de står på skjermen.
+// - Avkrysningskolonnen og handlingskolonnen kan ikke endres. Handlingskolonnen tar plassen som
+//   er til overs og er sticky mot høyre kant, så den er aldri ute av syne.
+// - Lagres per BRUKER i `profiles.prefs.plCols` (null = standard) og i localStorage
+//   (`varmeplan_pl_cols`: { userId, w, venter }). `venter: true` = ikke sendt til profilen ennå
+//   (uten nett, eller skrivingen feilet): da vinner den lokale verdien, og den sendes når nettet
+//   er tilbake (`_plColSend`). Ellers vinner profilen, så oppsettet følger brukeren mellom maskiner.
+// - Smal skjerm (under 900 px) og berøringsskjerm: håndtakene er skjult og breddene brukes ikke.
+// Regresjon: await _projectListColumnsRegressionTest277().
+const _PL_COLS = [
+  { id: 'firma', min: 70 }, { id: 'proj', min: 110 }, { id: 'resp', min: 44 },
+  { id: 'type', min: 40 }, { id: 'status', min: 80 }, { id: 'date', min: 70 },
+];
+const _PL_COL_MAX = 900;            // ingen kolonne bredere enn dette
+const _PL_COL_CHECK = 36;           // avkrysningskolonnen: som `.pl-td-check` (border-box) i auto-oppsettet
+const _PL_COL_LS = 'varmeplan_pl_cols';
+const _PL_COL_SMAL = '(max-width:900px),(pointer:coarse)';
+let _plColW = null;                 // null = standard
+let _plColEier;                     // bruker-id breddene er lest for (undefined = ikke lest ennå)
+let _plColDrag = null;              // pågående dra: { id, x0, w0, flyttet, grip }
+let _plColDragSlutt = 0;            // når siste dra ble sluppet — klikket som følger, skal ikke sortere
+let _plColInitGjort = false;
+let _plColProf;                     // profilobjektet breddene er lest fra (ny profil = les på nytt)
+
+function _plColKlem(id, w) {
+  const c = _PL_COLS.find(k => k.id === id);
+  return Math.max(c ? c.min : 40, Math.min(_PL_COL_MAX, Math.round(w)));
+}
+// Gyldig oppsett = et tall for hver kolonne. Alt annet (null, gammelt format, mangler) = standard.
+function _plColRens(w) {
+  if (!w || typeof w !== 'object') return null;
+  const ut = {};
+  for (const c of _PL_COLS) {
+    if (typeof w[c.id] !== 'number' || !isFinite(w[c.id])) return null;
+    ut[c.id] = _plColKlem(c.id, w[c.id]);
+  }
+  return ut;
+}
+function _plColAktiv() {
+  try { return !window.matchMedia(_PL_COL_SMAL).matches; } catch (e) { return true; }
+}
+function _plColStatusTittel(p, statusObj) {
+  return [statusObj && statusObj.label, p && p._vismaOfferNo ? 'Tilbud ' + p._vismaOfferNo : '', p && p._vismaOrderNo ? 'Ordre ' + p._vismaOrderNo : '']
+    .filter(Boolean).join(' · ');
+}
+function _plColLsLes() {
+  try { const o = JSON.parse(localStorage.getItem(_PL_COL_LS) || 'null'); return (o && typeof o === 'object') ? o : null; }
+  catch (e) { return null; }
+}
+function _plColLsSkriv(o) {
+  try { localStorage.setItem(_PL_COL_LS, JSON.stringify(o)); } catch (e) { /* privat modus / fullt lager */ }
+}
+// Leser breddene for brukeren som er innlogget nå. En lokal verdi som ikke er sendt, vinner over
+// profilen; ellers vinner profilen (også når den sier null = standard); uten profil: lokal verdi.
+function _plColLast() {
+  const uid = (_currentUser && _currentUser.id) || null;
+  const ls = _plColLsLes();
+  const mitt = (ls && (ls.userId || null) === uid) ? ls : null;
+  const prof = (_currentProfile && _currentProfile.prefs) || null;
+  if (mitt && mitt.venter) _plColW = _plColRens(mitt.w);
+  else if (prof && ('plCols' in prof)) _plColW = _plColRens(prof.plCols);
+  else _plColW = mitt ? _plColRens(mitt.w) : null;
+  _plColEier = uid;
+  if (mitt && mitt.venter) setTimeout(() => { _plColSend(); }, 1500);
+}
+// Lagrer: alltid lokalt først (merket «venter» for en innlogget bruker), så til profilen.
+function _plColLagre() {
+  const uid = (_currentUser && _currentUser.id) || null;
+  _plColLsSkriv({ userId: uid, w: _plColW, venter: !!uid });
+  return _plColSend();
+}
+// Sender en ventende verdi til profilen. De andre nøklene i `prefs` følger med uendret. Uten nett
+// eller ved feil står verdien igjen som «venter» og prøves på nytt (nettet tilbake, neste oppstart).
+// Uten en lest profil sendes ingenting — da ville de andre innstillingene blitt skrevet over.
+async function _plColSend() {
+  const uid = (_currentUser && _currentUser.id) || null;
+  const ls = _plColLsLes();
+  if (!uid || !_currentProfile || !ls || !ls.venter || ls.userId !== uid) return false;
+  if (navigator.onLine === false) return false;
+  const w = _plColRens(ls.w);
+  const prefs = { ...(_currentProfile.prefs || {}), plCols: w };
+  let feil = null;
+  try { feil = await _writeProfileRow({ prefs }); } catch (e) { feil = e; }
+  if (feil) { console.warn('[Prosjektlista] kolonnebreddene ble ikke lagret i profilen (prøves igjen):', feil.message || feil); return false; }
+  if (_currentProfile && _currentUser && _currentUser.id === uid) _currentProfile.prefs = { ...(_currentProfile.prefs || {}), plCols: w };
+  // Har brukeren dratt igjen mens skrivingen gikk, står den nye verdien fortsatt som «venter».
+  const naa = _plColLsLes();
+  if (naa && naa.userId === uid && JSON.stringify(naa.w) === JSON.stringify(ls.w)) _plColLsSkriv({ userId: uid, w: ls.w, venter: false });
+  else if (naa && naa.venter && naa.userId === uid) setTimeout(() => { _plColSend(); }, 50);
+  return true;
+}
+window.addEventListener('online', () => { setTimeout(() => { try { _plColSend(); } catch (e) {} }, 2500); });
+
+// Minste bredde handlingskolonnen trenger: knappene i en rad + lufta i cella (8 px + 24 px).
+function _plColActW() {
+  const a = document.querySelector('#pl-tbody .pl-actions');
+  if (!a || !a.children.length) return 190;
+  let w = 0;
+  for (const b of a.children) w += b.offsetWidth;
+  return Math.max(112, Math.ceil(w + 2 * (a.children.length - 1) + 32));
+}
+// Setter breddene på tabellen. Kalles etter hver tegning av lista, under dra og når vinduet
+// krysser 900 px. Uten lagrede bredder (eller på smal skjerm) ryddes alt, og tabellen er som før 277.
+function _plColApply() {
+  const t = document.getElementById('pl-table'), cg = document.getElementById('pl-colgroup');
+  if (!t || !cg) return;
+  _plColInit();
+  const uid = (_currentUser && _currentUser.id) || null;
+  if (_plColEier !== uid || _plColProf !== _currentProfile) { _plColProf = _currentProfile; _plColLast(); }
+  const paa = !!_plColW && _plColAktiv();
+  t.classList.toggle('pl-cols-on', paa);
+  let sum = 0;
+  for (const c of cg.children) {
+    const id = c.getAttribute('data-col');
+    const w = !paa ? null : id === 'check' ? _PL_COL_CHECK : id === 'actions' ? null : _plColW[id];
+    c.style.width = w == null ? '' : w + 'px';
+    if (w != null) sum += w;
+  }
+  t.style.minWidth = paa ? (sum + _plColActW()) + 'px' : '';
+}
+// Breddene slik de står på skjermen nå — utgangspunktet første gang brukeren drar.
+function _plColFrys() {
+  const w = {};
+  for (const c of _PL_COLS) {
+    const th = document.querySelector('#pl-table thead th[data-col="' + c.id + '"]');
+    // Rundes OPP: en halv piksel for lite, og overskriften får «…» i det brukeren tar i håndtaket.
+    w[c.id] = _plColKlem(c.id, th ? Math.ceil(th.getBoundingClientRect().width) : c.min * 2);
+  }
+  return w;
+}
+function _plColGrep(e) { return (e.target && e.target.closest) ? e.target.closest('.pl-col-grip') : null; }
+function _plColGripDown(e) {
+  const g = _plColGrep(e);
+  if (!g || e.button !== 0 || !_plColAktiv()) return;
+  e.preventDefault(); e.stopPropagation();
+  _plColDrag = { id: g.getAttribute('data-col'), x0: e.clientX, w0: null, flyttet: false, grip: g };
+  document.addEventListener('mousemove', _plColGripMove, true);
+  document.addEventListener('mouseup', _plColGripUp, true);
+}
+function _plColGripMove(e) {
+  const d = _plColDrag;
+  if (!d) return;
+  const dx = e.clientX - d.x0;
+  if (!d.flyttet) {
+    if (Math.abs(dx) < 3) return;          // et klikk (eller første halvdel av et dobbeltklikk) er ikke et dra
+    d.flyttet = true;
+    if (!_plColW) _plColW = _plColFrys();
+    d.w0 = _plColW[d.id];
+    d.grip.classList.add('dragging');
+    document.body.classList.add('pl-col-dragging');
+  }
+  e.preventDefault();
+  _plColW[d.id] = _plColKlem(d.id, d.w0 + dx);
+  _plColApply();
+}
+function _plColGripUp() {
+  const d = _plColDrag;
+  document.removeEventListener('mousemove', _plColGripMove, true);
+  document.removeEventListener('mouseup', _plColGripUp, true);
+  _plColDrag = null;
+  if (!d) return;
+  d.grip.classList.remove('dragging');
+  document.body.classList.remove('pl-col-dragging');
+  if (d.flyttet) { _plColDragSlutt = Date.now(); _plColLagre(); }   // lagres ved slipp, ikke for hver piksel
+}
+// Hendelsene henges på overskriftsraden én gang. Klikket fanges FØR det når overskriften, så et
+// dra (eller et klikk på selve håndtaket) aldri sorterer lista.
+function _plColInit() {
+  if (_plColInitGjort) return;
+  const hode = document.querySelector('#pl-table thead');
+  if (!hode) return;
+  _plColInitGjort = true;
+  hode.addEventListener('mousedown', _plColGripDown);
+  hode.addEventListener('click', e => {
+    if (_plColGrep(e) || Date.now() - _plColDragSlutt < 350) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  hode.addEventListener('dblclick', e => {
+    const g = _plColGrep(e);
+    if (!g || !_plColAktiv()) return;
+    e.stopPropagation(); e.preventDefault();
+    _plColFit(g.getAttribute('data-col'));
+  });
+  try { window.matchMedia(_PL_COL_SMAL).addEventListener('change', () => _plColApply()); } catch (e) { /* eldre nettleser */ }
+}
+// Bredden kolonnen trenger for det lengste innholdet som vises (overskriften medregnet). Måles i
+// en usynlig tabell med bare denne kolonnen, så det virker likt enten kolonnen nå er for smal
+// (teksten er kuttet) eller for bred.
+function _plColFitW(id) {
+  const t = document.getElementById('pl-table');
+  const hodeRad = t && t.querySelector('thead tr');
+  if (!hodeRad) return null;
+  const idx = [...hodeRad.children].findIndex(th => th.getAttribute('data-col') === id);
+  if (idx < 0) return null;
+  const celle = c => {
+    const tag = c.tagName.toLowerCase();
+    return '<tr><' + tag + ' class="' + c.className + '" style="max-width:none;width:auto;overflow:visible">'
+      + c.innerHTML.replace(/\sid="[^"]*"/g, '') + '</' + tag + '></tr>';
+  };
+  const rader = [hodeRad, ...t.querySelectorAll('#pl-tbody tr.pl-tr')].map(tr => tr.children[idx]).filter(Boolean);
+  const m = document.createElement('table');
+  m.className = 'pl-table pl-cols-on';
+  m.setAttribute('aria-hidden', 'true');
+  m.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;width:auto;min-width:0;table-layout:auto';
+  m.innerHTML = '<tbody>' + rader.map(celle).join('') + '</tbody>';
+  t.parentNode.appendChild(m);
+  const w = m.getBoundingClientRect().width;
+  m.remove();
+  return _plColKlem(id, Math.ceil(w) + 2);
+}
+function _plColFit(id) {
+  if (!_PL_COLS.some(c => c.id === id)) return null;
+  const w = _plColFitW(id);
+  if (w == null) return null;
+  if (!_plColW) _plColW = _plColFrys();
+  _plColW[id] = w;
+  _plColApply();
+  _plColLagre();
+  return w;
+}
+// «Tilbakestill kolonner» i Verktøy-menyen: tilbake til standard, også i profilen.
+function _plColReset() {
+  _plColW = null;
+  _plColApply();
+  _plColLagre();
+  try { _showToast('Kolonnene i prosjektlista er tilbakestilt.'); } catch (e) {}
+}
+
+// 277: regresjon for kolonnebreddene i prosjektlista. Tegner lista med åtte liksom-prosjekter,
+// drar i håndtakene med musehendelser og fanger skrivingen til profilen (`_writeProfileRow` er
+// byttet ut — ingenting skrives til databasen, og localStorage-nøkkelen settes tilbake).
+// Kjør `await _projectListColumnsRegressionTest277()` etter endringer i `_plCol*`, i radmalen i
+// `_renderProjectList` eller i CSS-blokken «277».
+async function _projectListColumnsRegressionTest277() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got: cond ? undefined : got });
+  const $ = id => document.getElementById(id);
+  const scr = $('project-list-screen'), tbody = $('pl-tbody'), tab = $('pl-table');
+  const FN = ['_writeProfileRow', '_showToast', '_toggleProjectSort', '_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect',
+    '_plRenderStageTabs', '_updateBatchToolbar', '_fetchKundeStatus', '_plColAktiv', '_fetchProjectList', '_invalidateProjectCache'];
+  // Vent til oppstarten har roet seg (innlogging → profil → prosjektlista). Kjøres testen mens
+  // appen ennå logger inn, tegner oppstarten den ekte lista midt i testen og bytter bruker.
+  const sov0 = ms => new Promise(r => setTimeout(r, ms));
+  const harOkt = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+  const uro = () => {
+    if (harOkt() && !_currentUser) return 'logger inn';
+    if (tbody.querySelector('.pl-loading') && /Laster/.test(tbody.textContent)) return 'laster lista';
+    return (_currentUser ? _currentUser.id : '-') + '|' + (_currentProfile ? 1 : 0) + '|' + (_cachedProjects ? _cachedProjects.length : '-') + '|' + tbody.children.length + '|' + scr.style.display;
+  };
+  for (let t0 = Date.now(), sist = null, siden = Date.now(); Date.now() - t0 < 15000;) {
+    const u = uro();
+    if (u !== sist || u === 'logger inn' || u === 'laster lista') { sist = u; siden = Date.now(); }
+    else if (Date.now() - siden > 2000) break;
+    await sov0(100);
+  }
+  const ekte = {}; for (const n of FN) ekte[n] = window[n];
+  const keep = { user: _currentUser, prof: _currentProfile, w: _plColW, eier: _plColEier, pr: _plColProf, ls: localStorage.getItem(_PL_COL_LS),
+    cache: _cachedProjects, dirty: _projectListDirty, sort: { ..._plSort }, vis: scr.style.display, html: tbody.innerHTML, slutt: _plColDragSlutt,
+    sok: $('dash-search') ? $('dash-search').value : '', st: $('dash-filter-status').value, ty: $('dash-filter-type').value,
+    tom: $('pl-empty').style.display, verktoy: $('dash-tools').innerHTML, warn: console.warn,
+    nett: Object.getOwnPropertyDescriptor(navigator, 'onLine') };
+  const ME = 'u277-meg';
+  const klon = x => JSON.parse(JSON.stringify(x));
+  const sov = ms => new Promise(r => setTimeout(r, ms));
+  let kall = [], skrivFeil = null, sortKall = [], nett = true, varsler = [];
+  const LANGT = 'Et veldig langt prosjektnavn som ikke får plass i en smal kolonne – Storgata 123, oppgang B';
+  const FIRMA = 'Bravida AS Førde Elektro Service og Installasjon avdeling 7230';
+  const liste = () => Array.from({ length: 8 }, (_, i) => ({ id: 'p277-' + i, name: i === 2 ? LANGT : 'Prosjekt ' + i, description: '',
+    _customer: i === 3 ? FIRMA : 'Firma ' + i + ' AS', _responsible: 'Fredrik Hansen', _type: 'indoor', _vismaNoKnown: true,
+    _salesStatus: i === 1 ? 'vunnet' : 'tilbud_sendt', _vismaOfferNo: i === 1 ? '479908' : '', _vismaOrderNo: i === 1 ? '797345' : '',
+    updated_at: '2026-12-0' + (i + 1) + 'T10:00:00.000Z' }));
+  const th = id => tab.querySelector('thead th[data-col="' + id + '"]');
+  const grip = id => tab.querySelector('.pl-col-grip[data-col="' + id + '"]');
+  const bredde = id => Math.round(th(id).getBoundingClientRect().width);
+  const alleBredder = () => Object.fromEntries(_PL_COLS.map(c => [c.id, bredde(c.id)]));
+  const lsNaa = () => { try { return JSON.parse(localStorage.getItem(_PL_COL_LS)); } catch (e) { return null; } };
+  const mus = (el, type, x, o) => el.dispatchEvent(new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0, clientX: x, clientY: 10 }, o || {})));
+  // Et dra slik nettleseren sender det: ned på håndtaket, flytt over dokumentet, slipp, og klikket
+  // som følger på overskriften (felles forelder for der musa gikk ned og opp).
+  const dra = async (id, dx, steg) => {
+    const g = grip(id), x0 = Math.round(g.getBoundingClientRect().left + 4);
+    mus(g, 'mousedown', x0);
+    const n = steg || 4;
+    for (let i = 1; i <= n; i++) mus(document, 'mousemove', x0 + Math.round(dx * i / n));
+    mus(document, 'mouseup', x0 + dx);
+    mus(Math.abs(dx) < 3 ? g : th(id), 'click', x0 + dx);   // uten flytting går musa opp på håndtaket selv
+    await sov(30);
+  };
+  const somMeg = prefs => { _currentUser = { id: ME, app_metadata: {}, user_metadata: {} }; _currentProfile = { id: ME, full_name: 'Meg Selv', prefs: prefs || { pdfLabelScale: 1.25 } }; };
+  // «Ny innlasting»: det som ligger i minnet glemmes, profilen kommer fra serveren (siste skriving).
+  const lastInn = async (prefs, beholdLs) => {
+    if (!beholdLs) localStorage.removeItem(_PL_COL_LS);
+    _plColW = null; _plColEier = undefined; _plColProf = undefined; somMeg(prefs);
+    _projectListDirty = false; await _renderProjectList();
+  };
+  const sistePrefs = () => (kall.length ? klon(kall[kall.length - 1].prefs) : null);
+  try {
+    window._writeProfileRow = async f => { kall.push(klon(f)); return skrivFeil; };
+    window._showToast = () => {}; window._toggleProjectSort = k => { sortKall.push(k); };
+    for (const n of ['_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect', '_plRenderStageTabs', '_updateBatchToolbar']) window[n] = () => {};
+    window._fetchKundeStatus = async () => ({});
+    // Skulle noe be om en ny henting mens testen går, er det fortsatt de åtte liksom-prosjektene.
+    window._fetchProjectList = async () => liste(); window._invalidateProjectCache = () => {};
+    console.warn = (...a) => { varsler.push(a.join(' ')); };
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => nett });
+    scr.style.display = 'flex';
+    if ($('dash-search')) $('dash-search').value = '';
+    $('dash-filter-status').value = ''; $('dash-filter-type').value = '';
+    _plSort = { key: 'updated', asc: false };
+    _cachedProjects = liste();
+    await lastInn();
+    // ── A. Standard: ingenting lagret → tabellen er som før 277 ─────────────────────────────
+    check('A1: lista er tegnet med åtte rader', 8, tbody.querySelectorAll('tr.pl-tr').length === 8, tbody.querySelectorAll('tr.pl-tr').length);
+    check('A2: bred nok skjerm til at håndtakene brukes', true, ekte._plColAktiv(), window.innerWidth);
+    check('A3: uten lagrede bredder: ikke fast oppsett, ingen bredder satt', 'standard',
+      _plColW === null && !tab.classList.contains('pl-cols-on') && [...$('pl-colgroup').children].every(c => !c.style.width) && !tab.style.minWidth, tab.className);
+    check('A4: ett håndtak per kolonne som kan endres', 6, tab.querySelectorAll('thead .pl-col-grip').length === 6 && _PL_COLS.every(c => grip(c.id)), tab.querySelectorAll('thead .pl-col-grip').length);
+    check('A5: musepekeren er en vannrett pil over håndtaket', 'col-resize', getComputedStyle(grip('firma')).cursor === 'col-resize', getComputedStyle(grip('firma')).cursor);
+    check('A6: avkrysning og handlinger har ikke håndtak', 'ingen', !tab.querySelector('thead th.pl-td-check .pl-col-grip') && !tab.querySelector('thead th.pl-td-actions .pl-col-grip'), 'har håndtak');
+    const foer = alleBredder();
+    // ── B. Dra endrer bredden og lagrer ─────────────────────────────────────────────────────
+    await dra('firma', 2);
+    check('B1: under 3 px er ikke et dra: ingenting endret, ingenting lagret', 'uendret', _plColW === null && kall.length === 0 && lsNaa() === null, JSON.stringify(_plColW));
+    await sov(380);
+    await dra('firma', -60, 6);
+    const b = alleBredder();
+    check('B2: Firma er 60 px smalere', foer.firma - 60, Math.abs(b.firma - (foer.firma - 60)) <= 1 && Math.abs(_plColW.firma - (foer.firma - 60)) <= 1, b.firma);
+    check('B3: de andre kolonnene står som de sto', JSON.stringify(foer), ['proj', 'resp', 'type', 'status', 'date'].every(k => Math.abs(b[k] - foer[k]) <= 1), JSON.stringify(b));
+    check('B4: fast oppsett slått på, bredden står på <col>', _plColW.firma + 'px', tab.classList.contains('pl-cols-on') && $('pl-colgroup').querySelector('[data-col="firma"]').style.width === _plColW.firma + 'px', $('pl-colgroup').innerHTML);
+    check('B5: lagret i profilen én gang (ved slipp, ikke for hver piksel)', 1, kall.length === 1, kall.length);
+    check('B6: profiles.prefs.plCols har breddene', JSON.stringify(_plColW), kall[0] && JSON.stringify(kall[0].prefs.plCols) === JSON.stringify(_plColW), JSON.stringify(kall[0]));
+    check('B7: de andre innstillingene følger med uendret', 1.25, kall[0] && kall[0].prefs.pdfLabelScale === 1.25, JSON.stringify(kall[0]));
+    check('B8: lokal kopi for samme bruker, merket som sendt', 'venter: false', (() => { const l = lsNaa(); return l && l.userId === ME && l.venter === false && l.w.firma === _plColW.firma; })(), localStorage.getItem(_PL_COL_LS));
+    check('B9: profilen i minnet er oppdatert', _plColW.firma, _currentProfile.prefs.plCols && _currentProfile.prefs.plCols.firma === _plColW.firma, JSON.stringify(_currentProfile.prefs));
+    // ── C. Sortering utløses ikke ved dra ───────────────────────────────────────────────────
+    check('C1: dra i håndtaket på en sorterbar kolonne sorterer ikke', 0, sortKall.length === 0, JSON.stringify(sortKall));
+    await dra('date', 25);
+    mus(grip('date'), 'click', 0);
+    check('C2: heller ikke «Oppdatert», og ikke et klikk på selve håndtaket', 0, sortKall.length === 0, JSON.stringify(sortKall));
+    await sov(380);
+    mus(th('firma'), 'click', 0); mus(th('date'), 'click', 0);
+    check('C3: et vanlig klikk på overskriften sorterer som før', 'firma,updated', sortKall.join(',') === 'firma,updated', sortKall.join(','));
+    check('C4: avkrysning og rader er urørt', 8, tbody.querySelectorAll('.pl-row-check').length === 8 && !!$('pl-check-all'), tbody.querySelectorAll('.pl-row-check').length);
+    // ── D. Minstebredde ─────────────────────────────────────────────────────────────────────
+    await dra('firma', -3000);
+    check('D1: Firma stopper på minstebredden', 70, _plColW.firma === 70 && Math.abs(bredde('firma') - 70) <= 1, _plColW.firma + ' / ' + bredde('firma'));
+    for (const c of _PL_COLS) { await dra(c.id, -3000); }
+    check('D2: hver kolonne har en minstebredde den stopper på', JSON.stringify(Object.fromEntries(_PL_COLS.map(c => [c.id, c.min]))),
+      _PL_COLS.every(c => c.min >= 40 && _plColW[c.id] === c.min && Math.abs(bredde(c.id) - c.min) <= 1), JSON.stringify(alleBredder()));
+    await dra('proj', 5000);
+    check('D3: og en største bredde', _PL_COL_MAX, _plColW.proj === _PL_COL_MAX, _plColW.proj);
+    check('D4: ugyldig lagret verdi = standard', 'null', _plColRens({ firma: 100 }) === null && _plColRens('x') === null && _plColRens(null) === null
+      && _plColRens({ firma: 1, proj: 1, resp: 1, type: 1, status: 1, date: 99999 }).firma === 70 && _plColRens({ firma: 1, proj: 1, resp: 1, type: 1, status: 1, date: 99999 }).date === _PL_COL_MAX, 'godtatt');
+    // ── E. Lang tekst kortes med «…» på én linje, hele teksten ved musepeker ────────────────
+    const sett = w => { _plColW = Object.assign({}, _plColW, w); _plColApply(); };
+    const rad = i => tbody.querySelector('.pl-row-check[data-pid="p277-' + i + '"]').closest('tr');
+    const kuttet = el => el.scrollWidth > el.clientWidth + 1;
+    const stil = el => { const s = getComputedStyle(el); return s.textOverflow + '/' + s.whiteSpace; };
+    sett({ firma: 100, proj: 140, resp: 60, type: 44, status: 90, date: 150 });
+    const navn = rad(2).querySelector('.pl-proj-name'), firmaTd = rad(3).querySelector('.pl-td-firma'), statusTd = rad(1).querySelector('.pl-td-status');
+    check('E1: langt prosjektnavn kortes med «…» på én linje', 'ellipsis/nowrap', kuttet(navn) && stil(navn) === 'ellipsis/nowrap', stil(navn) + ' ' + navn.scrollWidth + '/' + navn.clientWidth);
+    check('E2: hele prosjektnavnet vises når musa holdes over', LANGT, navn.closest('td').title === LANGT, navn.closest('td').title);
+    check('E3: langt firmanavn kortes med «…», hele navnet i title', FIRMA, kuttet(firmaTd) && stil(firmaTd) === 'ellipsis/nowrap' && firmaTd.title === FIRMA, stil(firmaTd) + ' ' + firmaTd.title);
+    const vunnet = (SALES_STATUSES.find(s => s.id === 'vunnet') || {}).label;
+    check('E4: status-cella har status og tilbud/ordre i title', vunnet + ' · Tilbud 479908 · Ordre 797345', statusTd && statusTd.title === vunnet + ' · Tilbud 479908 · Ordre 797345', statusTd && statusTd.title);
+    const visma = statusTd && statusTd.querySelector('.pl-visma-no');
+    check('E5: tilbud/ordre står på én linje og kortes med «…»', 'ellipsis/nowrap, én linje',
+      !visma || (stil(visma) === 'ellipsis/nowrap' && kuttet(visma) && visma.getBoundingClientRect().height < 22), visma && (stil(visma) + ' ' + visma.getBoundingClientRect().height));
+    check('E6: radene er én linje høye i cellene som kuttes', 'nowrap', stil(statusTd) === 'ellipsis/nowrap' && getComputedStyle(rad(2).querySelector('.pl-td-date')).whiteSpace === 'nowrap', stil(statusTd));
+    // ── F. Dobbeltklikk tilpasser til det lengste innholdet som vises ───────────────────────
+    const nSort = sortKall.length, nKall = kall.length;
+    mus(grip('proj'), 'dblclick', 0); await sov(30);
+    const fit1 = _plColW.proj;
+    check('F1: dobbeltklikk gjør Prosjekt bred nok til det lengste navnet', 'ikke kuttet', fit1 > 140 && !kuttet(navn) && Math.abs(bredde('proj') - fit1) <= 1, fit1 + ' ' + navn.scrollWidth + '/' + navn.clientWidth);
+    sett({ proj: fit1 - 14 });
+    check('F2: og ikke bredere enn nødvendig (14 px smalere kutter navnet)', 'kuttet', kuttet(navn), navn.scrollWidth + '/' + navn.clientWidth);
+    sett({ proj: 800 });
+    mus(grip('proj'), 'dblclick', 0); await sov(30);
+    check('F3: samme bredde når kolonnen var for bred', fit1, _plColW.proj === fit1, _plColW.proj);
+    check('F4: tilpasningen lagres', fit1, kall.length === nKall + 2 && sistePrefs().plCols.proj === fit1, JSON.stringify(sistePrefs()));
+    mus(grip('firma'), 'dblclick', 0); await sov(30);
+    check('F5: dobbeltklikk på Firma viser hele det lengste firmanavnet', 'ikke kuttet', _plColW.firma > 100 && !kuttet(firmaTd), _plColW.firma);
+    mus(grip('status'), 'dblclick', 0); await sov(30);
+    check('F6: dobbeltklikk på Status viser hele tilbud/ordre-linja', 'ikke kuttet', _plColW.status > 90 && (!visma || !kuttet(visma)), _plColW.status);
+    check('F7: dobbeltklikk sorterer ikke', nSort, sortKall.length === nSort, sortKall.length);
+    // ── G. Handlingskolonnen: kan ikke endres, og er aldri ute av syne ──────────────────────
+    const wrap = tab.parentNode, hoyre = () => wrap.getBoundingClientRect().right;
+    const act = () => tbody.querySelector('td.pl-td-actions');
+    sett(Object.fromEntries(_PL_COLS.map(c => [c.id, c.min])));
+    check('G1: smale kolonner: handlingene står inntil høyre kant, ingen rulling', 'høyre kant', Math.abs(act().getBoundingClientRect().right - hoyre()) <= 1 && wrap.scrollWidth <= wrap.clientWidth + 1, act().getBoundingClientRect().right + ' / ' + hoyre());
+    sett({ firma: 900, proj: 900 });
+    const siste = act().querySelector('.pl-actions').lastElementChild;
+    check('G2: brede kolonner: tabellen rulles sidelengs, handlingene står fortsatt i syne', 'sticky', wrap.scrollWidth > wrap.clientWidth + 100
+      && Math.abs(act().getBoundingClientRect().right - hoyre()) <= 1 && siste.getBoundingClientRect().right <= hoyre() && getComputedStyle(act()).position === 'sticky', act().getBoundingClientRect().right + ' / ' + hoyre());
+    check('G3: handlingskolonnen klemmes ikke smalere enn knappene', _plColActW(), act().getBoundingClientRect().width >= _plColActW() - 1, act().getBoundingClientRect().width);
+    // ── H. «Tilbakestill kolonner» i Verktøy-menyen ─────────────────────────────────────────
+    _renderDashTools();
+    const knapp = $('dash-tools').querySelector('#pl-col-reset-btn');
+    check('H1: knappen står i Verktøy-menyen', 'Tilbakestill kolonner', knapp && knapp.textContent.trim() === 'Tilbakestill kolonner', knapp && knapp.textContent);
+    if (knapp) knapp.click();
+    await sov(30);
+    check('H2: tilbake til standard på skjermen', 'standard', _plColW === null && !tab.classList.contains('pl-cols-on') && [...$('pl-colgroup').children].every(c => !c.style.width) && !tab.style.minWidth, tab.className);
+    check('H3: samme bredder som før noe ble endret', JSON.stringify(foer), JSON.stringify(alleBredder()) === JSON.stringify(foer), JSON.stringify(alleBredder()));
+    check('H4: profilen har plCols: null, resten uendret', 'null', sistePrefs() && 'plCols' in sistePrefs() && sistePrefs().plCols === null && sistePrefs().pdfLabelScale === 1.25, JSON.stringify(sistePrefs()));
+    check('H5: lokal kopi er også standard', 'w: null', lsNaa() && lsNaa().w === null && lsNaa().venter === false, localStorage.getItem(_PL_COL_LS));
+    mus(grip('status'), 'dblclick', 0); await sov(30);
+    check('H6: dobbeltklikk fra standard fryser de andre kolonnene der de sto', JSON.stringify(foer), _plColW && tab.classList.contains('pl-cols-on')
+      && ['firma', 'proj', 'resp', 'type', 'date'].every(k => Math.abs(_plColW[k] - foer[k]) <= 1), JSON.stringify(_plColW));
+    // ── I. Ny innlasting gir samme bredder ──────────────────────────────────────────────────
+    await dra('firma', -40); await dra('proj', 25);
+    const lagret = klon(_plColW), paaSkjerm = alleBredder(), pf = sistePrefs(), nI = kall.length;
+    await lastInn(klon(pf));                      // en annen maskin: ingenting lokalt, profilen fra serveren
+    check('I1: ny innlasting (bare profilen) gir samme bredder', JSON.stringify(paaSkjerm), JSON.stringify(_plColW) === JSON.stringify(lagret) && JSON.stringify(alleBredder()) === JSON.stringify(paaSkjerm), JSON.stringify(alleBredder()));
+    check('I2: innlasting skriver ikke til profilen', nI, kall.length === nI, kall.length);
+    _plColLsSkriv({ userId: ME, w: lagret, venter: false });
+    await lastInn({ pdfLabelScale: 1.25 }, true);  // profil uten nøkkelen (eldre database): lokal kopi brukes
+    check('I3: uten nøkkelen i profilen brukes den lokale kopien', JSON.stringify(paaSkjerm), JSON.stringify(alleBredder()) === JSON.stringify(paaSkjerm), JSON.stringify(alleBredder()));
+    _plColLsSkriv({ userId: ME, w: Object.assign({}, lagret, { firma: 555 }), venter: false });
+    await lastInn(klon(pf), true);
+    check('I4: profilen vinner over en lokal kopi som er sendt (oppsettet følger brukeren)', lagret.firma, _plColW.firma === lagret.firma, _plColW.firma);
+    _plColLsSkriv({ userId: 'u277-annen', w: Object.assign({}, lagret, { firma: 555 }), venter: true });
+    await lastInn({ pdfLabelScale: 1.25 }, true);
+    const sendtAnnen = await _plColSend();
+    check('I5: en annen brukers lokale bredder brukes ikke og sendes ikke', 'standard', _plColW === null && sendtAnnen === false && kall.length === nI, JSON.stringify(_plColW));
+    // ── J. Uten nett: lagres lokalt og sendes senere ────────────────────────────────────────
+    await lastInn(klon(pf));
+    nett = false;
+    await dra('proj', 33);
+    const lokal = klon(_plColW);
+    check('J1: uten nett: bredden endres på skjermen og lagres lokalt, ikke sendt', 'venter: true', lokal.proj === lagret.proj + 33 && kall.length === nI && lsNaa().venter === true && lsNaa().w.proj === lokal.proj, localStorage.getItem(_PL_COL_LS));
+    await lastInn(klon(pf), true);                // siden lastes på nytt, fortsatt uten nett, profilen er den gamle
+    check('J2: etter ny innlasting vinner den usendte lokale verdien', lokal.proj, _plColW && _plColW.proj === lokal.proj, JSON.stringify(_plColW));
+    nett = true;
+    const sendt = await _plColSend();
+    check('J3: sendes når nettet er tilbake', lokal.proj, sendt === true && kall.length === nI + 1 && sistePrefs().plCols.proj === lokal.proj && lsNaa().venter === false, JSON.stringify(sistePrefs()));
+    skrivFeil = new Error('nede');
+    await dra('proj', -10);
+    check('J4: feiler skrivingen, står verdien som «venter»', 'venter: true', lsNaa().venter === true && lsNaa().w.proj === lokal.proj - 10 && varsler.some(v => /kolonnebreddene/.test(v)), localStorage.getItem(_PL_COL_LS));
+    skrivFeil = null;
+    check('J5: og sendes ved neste forsøk', lokal.proj - 10, (await _plColSend()) === true && sistePrefs().plCols.proj === lokal.proj - 10 && lsNaa().venter === false, JSON.stringify(sistePrefs()));
+    const kilde = [...document.querySelectorAll('script:not([src])')].map(s => s.textContent).join('\n');
+    check('J6: prøves igjen når nettet kommer tilbake', 'online → _plColSend', /addEventListener\('online'[^\n]*_plColSend\(\)/.test(kilde), 'mangler');
+    check('J7: skrives bare gjennom _writeProfileRow, med de andre innstillingene spredt inn', '_writeProfileRow', /_writeProfileRow\(\{ prefs \}\)/.test(String(_plColSend))
+      && /\.\.\.\(_currentProfile\.prefs \|\| \{\}\), plCols: w/.test(String(_plColSend)) && !/_db\./.test(String(_plColSend)), 'annen skrivevei');
+    // ── K. Smal skjerm og mobil: som før ────────────────────────────────────────────────────
+    const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+    check('K1: håndtaket er skjult under 900 px og på berøringsskjerm', 'display:none', /@media \(max-width:900px\),\(pointer:coarse\)\{\.pl-col-grip\{display:none\}\}/.test(css) && _PL_COL_SMAL === '(max-width:900px),(pointer:coarse)', _PL_COL_SMAL);
+    const wFoer = _plColW.firma;
+    window._plColAktiv = () => false; _plColApply();
+    check('K2: på smal skjerm brukes ikke breddene (tabellen er som før 277)', 'standard', !tab.classList.contains('pl-cols-on') && [...$('pl-colgroup').children].every(c => !c.style.width) && !tab.style.minWidth && _plColW.firma === wFoer, tab.className);
+    await dra('firma', 50);
+    check('K3: og et dra gjør ingenting', wFoer, _plColW.firma === wFoer, _plColW.firma);
+    window._plColAktiv = ekte._plColAktiv; _plColApply();
+    check('K4: tilbake på bred skjerm gjelder breddene igjen', wFoer, tab.classList.contains('pl-cols-on') && Math.abs(bredde('firma') - wFoer) <= 1, bredde('firma'));
+    check('K5: lista tegner breddene etter hver tegning', '_plColApply()', /_plColApply\(\)/.test(String(_renderProjectList)), 'mangler');
+  } catch (e) {
+    check('testen kjørte uten unntak', 'ingen unntak', false, String(e && e.stack || e).slice(0, 600));
+  } finally {
+    for (const n of FN) window[n] = ekte[n];
+    console.warn = keep.warn;
+    try { if (keep.nett) Object.defineProperty(navigator, 'onLine', keep.nett); else delete navigator.onLine; } catch (e) {}
+    try { if (keep.ls == null) localStorage.removeItem(_PL_COL_LS); else localStorage.setItem(_PL_COL_LS, keep.ls); } catch (e) {}
+    _currentUser = keep.user; _currentProfile = keep.prof;
+    _plColW = keep.w; _plColEier = keep.eier; _plColProf = keep.pr; _plColDragSlutt = keep.slutt; _plColDrag = null;
+    _cachedProjects = keep.cache; _projectListDirty = keep.dirty; _plSort = keep.sort;
+    tbody.innerHTML = keep.html; $('pl-empty').style.display = keep.tom; $('dash-tools').innerHTML = keep.verktoy;
+    if ($('dash-search')) $('dash-search').value = keep.sok;
+    $('dash-filter-status').value = keep.st; $('dash-filter-type').value = keep.ty;
+    scr.style.display = keep.vis;
+    document.body.classList.remove('pl-col-dragging');
+    try { _plColApply(); } catch (e) {}
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_projectListColumnsRegressionTest277: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
+  return { ok: allOk, results };
 }
 
 // Cache fetched projects so filters/search don't re-fetch
@@ -125288,8 +125796,8 @@ async function _renderProjectList() {
       <td class="pl-td pl-td-proj" title="${esc(p.name)}"><div class="pl-proj-line"><span class="pl-proj-name pl-proj-name-project">${esc(p.name)}</span>${_plKundeBadge(p.id)}${_plLaasBadge(p)}${_plCustomerWonBadge(p)}${_offBadge(p)}</div>${subLine ? '<span class="pl-td-sub">'+subLine+'</span>' : ''}</td>
       <td class="pl-td pl-td-resp" title="${esc(_responsibleDisplayName(p._responsible, p._responsibleUserId))}">${responsible}</td>
       <td class="pl-td pl-td-type" title="${esc(typeObj.label)}"><span class="pl-type-ico">${IC(_PL_TYPE_ICON[type]||_MOD_ICON[type]||'home',18)}</span></td>
-      <td class="pl-td" onclick="event.stopPropagation()"><select class="pl-status-sel" style="background:${statusObj.color}22;color:${statusObj.color};border:1px solid ${statusObj.color}44;border-radius:12px;padding:2px 8px;font-size:12px;font-weight:600;cursor:pointer;appearance:none;-webkit-appearance:none;outline:none" onchange="_quickSetStatus('${p.id}',this.value,this)">${SALES_STATUSES.map(s=>`<option value="${s.id}"${s.id===status?' selected':''}>${s.label}</option>`).join('')}</select>${_plVismaNoHtml(p, inTrash)}${_plRowActionsHtml(p, inTrash)}${_prosjekteringBridgeHtml(p) || _deliveryCellHtml(p)}</td>
-      <td class="pl-td pl-td-date">${date}</td>
+      <td class="pl-td pl-td-status" title="${esc(_plColStatusTittel(p, statusObj))}" onclick="event.stopPropagation()"><select class="pl-status-sel" style="background:${statusObj.color}22;color:${statusObj.color};border:1px solid ${statusObj.color}44;border-radius:12px;padding:2px 8px;font-size:12px;font-weight:600;cursor:pointer;appearance:none;-webkit-appearance:none;outline:none" onchange="_quickSetStatus('${p.id}',this.value,this)">${SALES_STATUSES.map(s=>`<option value="${s.id}"${s.id===status?' selected':''}>${s.label}</option>`).join('')}</select>${_plVismaNoHtml(p, inTrash)}${_plRowActionsHtml(p, inTrash)}${_prosjekteringBridgeHtml(p) || _deliveryCellHtml(p)}</td>
+      <td class="pl-td pl-td-date" title="${date}">${date}</td>
       <td class="pl-td pl-td-actions" onclick="event.stopPropagation()"><div class="pl-actions">${inTrash ? `
         <button class="pl-act-btn" onclick="_restoreProjectUI('${p.id}')" title="Gjenopprett">♻️</button>${_isOrgAdmin() ? `
         <button class="pl-act-btn danger" onclick="event.stopPropagation();_confirmPurgeProject('${p.id}','${safeName}')" title="Slett permanent"><svg class="ic ic-trash" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex:0 0 auto"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M18.5 6l-1 14a2 2 0 0 1-2 1.8H8.5a2 2 0 0 1-2-1.8L5.5 6"/></svg></button>` : `
@@ -125306,6 +125814,7 @@ async function _renderProjectList() {
 
   // Keep batch toolbar labels/visibility in sync with the active filter (e.g. trash).
   _updateBatchToolbar();
+  _plColApply();   // 277: brukerens kolonnebredder (handlingskolonnens minstebredde måles på radene)
 }
 
 /** Quick status change from project list dropdown */
