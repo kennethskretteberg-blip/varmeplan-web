@@ -4,6 +4,12 @@ Kronologisk logg over arbeid i `romtegner.html`. Nyeste øverst.
 
 ---
 
+## 282 — Lukk åpne databaseregler: produktene og `projects` (11.12.2026, `main`, ikke pushet, **SQL ikke kjørt**)
+
+Produktene kunne endres og slettes av hvem som helst på nettet, også uten innlogging (tre «Service»-regler for alle roller), og den ubrukte tabellen `projects` var åpen. Ny `supabase-migration-282-lukk-aapne-regler.sql` fjerner reglene. Skrive produkter: superadmin, og eier/admin i en leverandør-bedrift for egne produkter (legge til og endre, ikke slette). Lesing er uendret. `projects` får RLS uten regler; tabellen slettes ikke. Fila er **ikke prøvd mot en database**. Ingen kode er endret. Se `docs/282/RAPPORT.md`.
+
+---
+
 ## 281 — Prosjektlista: innholdet står rett under overskriften (11.12.2026, `main`, ikke pushet, ingen SQL)
 
 Kenneth 11.12.2026: «Sjekk at alle kolonner er sentrert under overskriften. Kolonnen TYPE er ikke sentrert.» **Årsak:** alle overskrifter var venstrestilt, mens Type-ikonet var midtstilt. **Nå:** Av, Type, Status (merket med tekst, tilbud-/ordrelinja og knappene under) og Oppdatert er midtstilt i både overskrift og celle; Firma og Prosjekt er venstrestilt i begge. Bare CSS, låst til `#pl-table`; Kunder og Garantiportalen er ikke endret. Ny test `_plAlignRegressionTest281` 65/65 (11 av 11 mutasjoner fanges); hele suiten uten innlogging: 129 tester og 9 røde før, 130 og 8 røde etter, ingen nye. **Ikke prøvd i en ekte installert app eller på Windows.** Se `docs/281/RAPPORT.md`.
