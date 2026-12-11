@@ -75,3 +75,5 @@ Tilstandene er lagt inn i minnet for bildet.
 2. Flymodus, start appen: skyen er gul «Uten nett». Endre et prosjekt: «Uten nett – 1 endring venter», og raden sier «Ikke sendt».
 3. Flymodus av: innen et minutt er merket borte og skyen grå.
 4. I en vanlig fane på en annen maskin: ingen sky før du har høyreklikket et prosjekt → «Ta med offline».
+
+Commit: `661883a` (`main`, ikke pushet).
