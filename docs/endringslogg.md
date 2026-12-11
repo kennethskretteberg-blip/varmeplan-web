@@ -4,6 +4,12 @@ Kronologisk logg over arbeid i `romtegner.html`. Nyeste øverst.
 
 ---
 
+## 281 — Prosjektlista: innholdet står rett under overskriften (11.12.2026, `main`, ikke pushet, ingen SQL)
+
+Kenneth 11.12.2026: «Sjekk at alle kolonner er sentrert under overskriften. Kolonnen TYPE er ikke sentrert.» **Årsak:** alle overskrifter var venstrestilt, mens Type-ikonet var midtstilt. **Nå:** Av, Type, Status (merket med tekst, tilbud-/ordrelinja og knappene under) og Oppdatert er midtstilt i både overskrift og celle; Firma og Prosjekt er venstrestilt i begge. Bare CSS, låst til `#pl-table`; Kunder og Garantiportalen er ikke endret. Ny test `_plAlignRegressionTest281` 65/65 (11 av 11 mutasjoner fanges); hele suiten uten innlogging: 129 tester og 9 røde før, 130 og 8 røde etter, ingen nye. **Ikke prøvd i en ekte installert app eller på Windows.** Se `docs/281/RAPPORT.md`.
+
+---
+
 ## 280 — Prosjektlista: bredere i den installerte appen, og «Av» i stedet for «Prosjektert av» (11.12.2026, `main`, ikke pushet, ingen SQL)
 
 Kenneth 11.12.2026: «Kan vi beholde størrelsen for nettleser, men gjøre den større for webappen? "Prosjektert av" tar mye plass, når det kun er to bokstaver nedover i lista.» **Nå:** dashbordet er 1800 px bredt i den installerte appen (`@media (display-mode: standalone), (display-mode: window-controls-overlay)`; iOS: klassen `vp-ios-app`) og 1280 px i en fane, som før. Tallet står ett sted (`--dash-max-w-app`). Kundens flater (`?present=`, `?kunde=`, `?forslag=`, `?invite=`) og innebygd visning får aldri den brede grensen. Smalere skjerm enn 1800 px: fyller bredden, ingen rulling sidelengs. Overskriften «Prosjektert av» heter «Av» (hele teksten i `title`), og kolonnen er 44 px (før 121). Av, Type, Status og Oppdatert er låst til innholdet, så ekstra plass går til Firma og Prosjekt. Lagrede kolonnebredder (277) gjelder som før; lagringen er urørt. Bivirkning i fanen: tabellen var 35 px bredere enn plassen (datoen lå delvis bak ikonene), nå går den opp. **Tester:** ny `_dashWidthRegressionTest280` 27/27 (mutasjonsprøven fanger 13 av 13); `_projectListColumnsRegressionTest277` 62/62; hele suiten uten innlogging: 128 tester og 9 røde før, 129 og 8 røde etter, ingen nye. **Ikke prøvd i en ekte installert app** (headless Chrome kan ikke settes i app-modus; prøvd med iOS-klassen, som har samme regel), på iPhone eller Windows. Rapport og spørsmål: `docs/280/RAPPORT.md`, `docs/280/SPØRSMÅL.md`.

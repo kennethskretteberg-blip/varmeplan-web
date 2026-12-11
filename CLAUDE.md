@@ -404,6 +404,9 @@ CSS-blokken «280 · BREDERE DASHBORD I DEN INSTALLERTE APPEN» i `index.html`, 
   (`width:1px`), så plass som er til overs går til Firma og Prosjekt. **Ny smal kolonne → inn i samme regel.**
 - Overskriften «Av» har `title="Prosjektert av"`. Kolonnen er 44 px = minstebredden for `resp` i `_PL_COLS`
   (endres den ene, endres den andre).
+- **Justering (281):** overskrift og celle i samme kolonne har alltid samme `text-align` (Av, Type, Status og
+  Oppdatert midtstilt; Firma og Prosjekt venstrestilt), i CSS-blokken «281», låst til `#pl-table`. Ny kolonne → inn
+  der og i `_plAlignRegressionTest281`.
 - Headless Chrome kan ikke settes i `display-mode: standalone`. Testen leser `@media`-regelen fra stilarket og
   prøver virkningen med `vp-ios-app`, som har samme regel.
 - Regresjon: `_dashWidthRegressionTest280`. Skjermbilder:

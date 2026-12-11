@@ -353,6 +353,14 @@ body.pl-col-dragging,body.pl-col-dragging *{cursor:col-resize !important;user-se
 .pl-table.pl-cols-on .pl-visma-no{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-table.pl-cols-on .pl-visma-bit{display:inline;overflow:visible}
 @media (max-width:900px),(pointer:coarse){.pl-col-grip{display:none}}
+/* ═══ 281 · PROSJEKTLISTA: INNHOLDET STÅR RETT UNDER OVERSKRIFTEN ═══
+   Av, Type, Status og Oppdatert er midtstilt i BÅDE overskrift og celle; Firma og Prosjekt er
+   venstrestilt i begge (arvet). Låst til #pl-table, så Kunder og Garantiportalen ikke endres.
+   Ny kolonne → samme justering i th og td (sjekkes av _plAlignRegressionTest281). */
+#pl-table .pl-th[data-col="resp"],#pl-table .pl-th[data-col="type"],#pl-table .pl-th[data-col="status"],#pl-table .pl-th[data-col="date"],
+#pl-table .pl-td-resp,#pl-table .pl-td-type,#pl-table .pl-td-status,#pl-table .pl-td-date{text-align:center}
+#pl-table .pl-status-sel{text-align:center;text-align-last:center}
+#pl-table .pl-row-acts{justify-content:center}
 .dash-tools-links{display:flex;justify-content:center;margin-top:8px}
 .dash-tools-link{background:none;border:none;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:4px 8px;border-radius:6px;font-family:inherit}
 .dash-tools-link:hover{color:var(--accent)}
@@ -125841,6 +125849,145 @@ async function _dashWidthRegressionTest280() {
   }
   const allOk = results.every(r => r.ok);
   console[allOk ? 'log' : 'error'](`_dashWidthRegressionTest280: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
+  return { ok: allOk, results };
+}
+
+// ═══ 281 · REGRESJON: innholdet står rett under overskriften i prosjektlista ══════════════════
+// Av, Type, Status og Oppdatert: midtstilt i overskrift og celle. Firma og Prosjekt: venstrestilt i begge.
+// Måles på skjermen (midten av det som synes) ved 1280 og 1800 px tabell, med og uten lagrede bredder, for
+// leverandør, installatør og papirkurven. Liksom-prosjekter som i 277/280; ingenting skrives til databasen.
+// Kjør `await _plAlignRegressionTest281()` etter endringer i CSS-blokken «281», tabellhodet eller radmalen.
+async function _plAlignRegressionTest281() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got: cond ? undefined : got });
+  const $ = id => document.getElementById(id);
+  const scr = $('project-list-screen'), tbody = $('pl-tbody'), tab = $('pl-table');
+  const FN = ['_writeProfileRow', '_showToast', '_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect', '_plRenderStageTabs',
+    '_updateBatchToolbar', '_fetchKundeStatus', '_fetchProjectList', '_invalidateProjectCache', '_plUseStages'];
+  const sov = ms => new Promise(r => setTimeout(r, ms));
+  // Vent til oppstarten har roet seg (som i 277 og 280).
+  const harOkt = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+  const uro = () => {
+    if (harOkt() && !_currentUser) return 'logger inn';
+    if (tbody.querySelector('.pl-loading') && /Laster/.test(tbody.textContent)) return 'laster lista';
+    return (_currentUser ? _currentUser.id : '-') + '|' + (_currentProfile ? 1 : 0) + '|' + (_cachedProjects ? _cachedProjects.length : '-') + '|' + tbody.children.length + '|' + scr.style.display;
+  };
+  for (let t0 = Date.now(), sist = null, siden = Date.now(); Date.now() - t0 < 15000;) {
+    const u = uro();
+    if (u !== sist || u === 'logger inn' || u === 'laster lista') { sist = u; siden = Date.now(); }
+    else if (Date.now() - siden > 2000) break;
+    await sov(100);
+  }
+  const ekte = {}; for (const n of FN) ekte[n] = window[n];
+  const stSel = $('dash-filter-status');
+  const keep = { user: _currentUser, prof: _currentProfile, w: _plColW, eier: _plColEier, pr: _plColProf, ls: localStorage.getItem(_PL_COL_LS),
+    cache: _cachedProjects, dirty: _projectListDirty, sort: { ..._plSort }, vis: scr.style.display, html: tbody.innerHTML,
+    sok: $('dash-search') ? $('dash-search').value : '', st: stSel.value, ty: $('dash-filter-type').value,
+    kunde: $('dash-search-customer') ? $('dash-search-customer').value : '', valg: stSel.innerHTML,
+    tom: $('pl-empty').style.display, tabW: tab.style.width, pilF: $('pl-sort-arrow-firma').textContent, pilU: $('pl-sort-arrow-updated').textContent };
+  const ME = 'u281-meg', MIDT = ['resp', 'type', 'status', 'date'], VENSTRE = ['firma', 'proj'], ALLE = [...VENSTRE, ...MIDT];
+  const STATUS = ['under_arbeid', 'vunnet', 'tilbud_sendt', 'tapt', 'grossist', 'vunnet'];
+  const liste = slettet => Array.from({ length: 6 }, (_, i) => ({ id: 'p281-' + i, name: 'Prosjekt ' + i, description: '',
+    _customer: i === 3 ? 'Bravida AS Førde Elektro Service og Installasjon avdeling 7230' : 'Firma ' + i + ' AS',
+    _responsible: ['Fredrik Hansen', '', 'Kari Anne Berg Olsen'][i % 3], _type: i === 5 ? 'list' : 'indoor', _vismaNoKnown: true, _salesStatus: STATUS[i],
+    _vismaOfferNo: i === 1 || i === 2 ? '479908' : '', _vismaOrderNo: i === 1 ? '797345' : '', _deletedAt: slettet ? '2026-12-09T10:00:00.000Z' : null,
+    updated_at: '2026-12-0' + (i + 1) + 'T10:00:00.000Z' }));
+  const tegn = async (w, slettet) => {
+    localStorage.removeItem(_PL_COL_LS);
+    _plColW = null; _plColEier = undefined; _plColProf = undefined;
+    _currentUser = { id: ME, app_metadata: {}, user_metadata: {} }; _currentProfile = { id: ME, full_name: 'Meg Selv', prefs: w ? { plCols: w } : {} };
+    stSel.value = slettet ? 'trash' : '';
+    _cachedProjects = liste(slettet); _projectListDirty = false; await _renderProjectList();
+  };
+  const th = id => tab.querySelector('thead th[data-col="' + id + '"]');
+  const td = id => [...tbody.querySelectorAll('tr.pl-tr td.pl-td-' + id)];
+  // Rammen rundt det som SYNES i elementet: tekst (ikke valgene i nedtrekket), ikon, nedtrekk og knapper.
+  const ramme = el => {
+    const r = [];
+    const legg = b => { if (b.width > 0 && b.height > 0) r.push(b); };
+    (function gaa(n) {
+      if (n.nodeType === 3) { if (n.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(n); [...g.getClientRects()].forEach(legg); } return; }
+      if (n.nodeType !== 1 || n.classList.contains('pl-col-grip')) return;
+      if (/^(svg|select|button)$/i.test(n.tagName)) return legg(n.getBoundingClientRect());
+      [...n.childNodes].forEach(gaa);
+    })(el);
+    if (!r.length) return null;
+    const x0 = Math.min(...r.map(b => b.left)), x1 = Math.max(...r.map(b => b.right));
+    return { x0, x1, m: (x0 + x1) / 2 };
+  };
+  // Delene i Status-cella måles hver for seg: merket, tilbud/ordre-linja og knappene under.
+  const deler = (id, c) => id === 'status' ? [...c.children].map(ramme).filter(Boolean) : [ramme(c)].filter(Boolean);
+  const maal = (navn, rader) => {
+    check(navn + ': radene er tegnet', rader, tbody.querySelectorAll('tr.pl-tr').length === rader, tbody.querySelectorAll('tr.pl-tr').length);
+    const ulik = ALLE.filter(id => { const j = getComputedStyle(th(id)).textAlign.replace('start', 'left'); return j !== (MIDT.includes(id) ? 'center' : 'left') || td(id).some(c => getComputedStyle(c).textAlign.replace('start', 'left') !== j); });
+    check(navn + ': samme justering i overskrift og celle', 'ingen ulike', !ulik.length, ulik.join(','));
+    for (const id of MIDT) {
+      const h = ramme(th(id)), alle = td(id).flatMap(c => deler(id, c));
+      const avvik = h && alle.length ? Math.max(...alle.map(d => Math.abs(d.m - h.m))) : Infinity;
+      check(navn + ': ' + id + ' — midten av innholdet under midten av overskriften', '±4 px', avvik <= 4, Math.round(avvik * 10) / 10 + ' px');
+    }
+    for (const id of VENSTRE) {
+      const h = ramme(th(id)), alle = td(id).map(ramme).filter(Boolean);
+      const avvik = h && alle.length ? Math.max(...alle.map(d => Math.abs(d.x0 - h.x0))) : Infinity;
+      check(navn + ': ' + id + ' — venstrekanten lik overskriftens', '±1 px', avvik <= 1, Math.round(avvik * 10) / 10 + ' px');
+    }
+  };
+  const BREDE = { firma: 300, proj: 320, resp: 130, type: 140, status: 260, date: 240 };
+  try {
+    window._writeProfileRow = async () => null; window._showToast = () => {};
+    for (const n of ['_renderDashStats', '_renderDashGreet', '_plSyncStatusSelect', '_plRenderStageTabs', '_updateBatchToolbar', '_invalidateProjectCache']) window[n] = () => {};
+    window._fetchKundeStatus = async () => ({}); window._fetchProjectList = async () => liste(false);
+    let trinn = false; window._plUseStages = () => trinn;
+    scr.style.display = 'flex';
+    if ($('dash-search')) $('dash-search').value = '';
+    if ($('dash-search-customer')) $('dash-search-customer').value = '';
+    stSel.innerHTML = '<option value="">Alle</option><option value="trash">Papirkurv</option>';
+    $('dash-filter-type').value = '';
+    _plSort = { key: 'updated', asc: false };
+    for (const px of [1280, 1800]) {
+      for (const [hva, w] of [['standard', null], ['lagrede bredder', BREDE]]) {
+        tab.style.width = px + 'px';
+        await tegn(w);
+        check(px + ' px, ' + hva + ': riktig oppsett og bredde', px, tab.classList.contains('pl-cols-on') === !!w && tab.getBoundingClientRect().width >= px - 1, tab.className + ' ' + tab.getBoundingClientRect().width);
+        maal(px + ' px, ' + hva, 6);
+      }
+    }
+    trinn = true;
+    await tegn(BREDE);
+    check('installatør: «Vi fikk jobben» er med i målingen', 'minst én', tbody.querySelectorAll('.pl-won-btn').length > 0, tbody.querySelectorAll('.pl-won-btn').length);
+    maal('installatør, lagrede bredder', 6);
+    await tegn(null); maal('installatør, standard', 6);
+    trinn = false;
+    await tegn(BREDE, true); maal('papirkurven', 6);
+    // Teksten i statusmerket står midt i merket, og avkrysning/ikoner er som før.
+    const s = getComputedStyle(tbody.querySelector('.pl-status-sel'));
+    check('teksten i statusmerket er midtstilt', 'center', s.textAlign === 'center' && s.textAlignLast === 'center', s.textAlign + '/' + s.textAlignLast);
+    check('avkrysningsboksen er midtstilt som før', 'center', [...tab.querySelectorAll('.pl-td-check')].every(c => getComputedStyle(c).textAlign === 'center'), 'endret');
+    // Håndtaket (277): ved høyre kant av overskriften i alle kolonnene.
+    const skjevt = _plColAktiv() ? _PL_COLS.filter(c => { const g = th(c.id).querySelector('.pl-col-grip'); return !g || Math.abs(g.getBoundingClientRect().right - th(c.id).getBoundingClientRect().right) > 1; }).map(c => c.id) : [];
+    check('håndtaket ligger ved høyre kant av overskriften', 'alle', !skjevt.length, skjevt.join(','));
+    // Kunder og Garantiportalen: andre tabeller, fortsatt venstrestilt.
+    const andre = [...document.querySelectorAll('table.pl-table')].filter(t => t !== tab).flatMap(t => [...t.querySelectorAll('thead th')]).filter(h => !h.style.textAlign);
+    check('Kunder og Garantiportalen er ikke endret', 'venstre', andre.length > 10 && andre.every(h => /^(left|start)$/.test(getComputedStyle(h).textAlign)), andre.length);
+  } catch (e) {
+    check('testen kjørte uten unntak', 'ingen unntak', false, String(e && e.stack || e).slice(0, 600));
+  } finally {
+    for (const n of FN) window[n] = ekte[n];
+    try { if (keep.ls == null) localStorage.removeItem(_PL_COL_LS); else localStorage.setItem(_PL_COL_LS, keep.ls); } catch (e) {}
+    tab.style.width = keep.tabW;
+    _currentUser = keep.user; _currentProfile = keep.prof;
+    _plColW = keep.w; _plColEier = keep.eier; _plColProf = keep.pr;
+    _cachedProjects = keep.cache; _projectListDirty = keep.dirty; _plSort = keep.sort;
+    tbody.innerHTML = keep.html; $('pl-empty').style.display = keep.tom;
+    $('pl-sort-arrow-firma').textContent = keep.pilF; $('pl-sort-arrow-updated').textContent = keep.pilU;
+    if ($('dash-search')) $('dash-search').value = keep.sok;
+    if ($('dash-search-customer')) $('dash-search-customer').value = keep.kunde;
+    stSel.innerHTML = keep.valg; stSel.value = keep.st; $('dash-filter-type').value = keep.ty;
+    scr.style.display = keep.vis;
+    try { _plColApply(); } catch (e) {}
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_plAlignRegressionTest281: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results.filter(r => !r.ok));
   return { ok: allOk, results };
 }
 
