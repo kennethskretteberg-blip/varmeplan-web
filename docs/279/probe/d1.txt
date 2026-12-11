@@ -1,0 +1,10 @@
+@@@ FINN
+- **Sist gjort:** 278 Web beholder
+@@@ SETT
+- **Sist gjort:** 279 Neste prosjekt åpnet i Liste etter at forrige ble lukket i Liste (`main`, ikke pushet, ingen SQL). Årsak: åpning av et prosjekt (`_restoreProject`) rørte aldri listetabellen, så den ble stående fra forrige prosjekt – med forrige prosjekts rader. I tillegg arvet og lagret et nytt prosjekt forrige prosjekts valg, og et prosjekt lagret i Liste åpnet i lerretet i en nylastet side. Nå legger én funksjon (`_partViewApply`) visningen på skjermen fra det åpne prosjektets data, ved åpning, bytte av del og lukking. Lagringsformatet er urørt. Ny test `_partViewResetRegressionTest279` 28/28 (7 av 7 mutasjoner fanges); hele suiten uten innlogging: 127 tester og 9 røde før, 128 og de samme 9 røde etter. **Ikke prøvd innlogget mot ekte database eller med ekte flymodus.** Prosjekter som alt har fått «Liste» lagret ved feilen, er ikke rettet. Før det: 278 Web beholder
+@@@ SLUTT
+@@@ FINN
+- **Neste steg:** 278: prøv med montørappen
+@@@ SETT
+- **Neste steg:** 279: prøv selv (åpne et prosjekt, trykk Liste, avslutt, åpne et annet) og les `docs/279/SPØRSMÅL.md` (viktigst 1: prosjekter lagret i Liste åpner nå faktisk i Liste, og 2: prosjekter som fikk valget lagret ved feilen); så `git push`. 278: prøv med montørappen
+@@@ SLUTT

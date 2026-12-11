@@ -737,6 +737,22 @@ Seksjonen «276 · STILLE STATUS: ÉN INDIKATOR VED BRUKERKNAPPEN» i `index.htm
 
 ---
 
+# Lerret / Liste per del (059, 279)
+
+`S.ui.partView[delId]` (`'list'` | `'canvas'`) lagres med prosjektet. En ren listedel (`moduleType === 'list'`)
+er alltid Liste og lagrer ikke noe valg.
+
+- **Én funksjon legger visningen på skjermen: `_partViewApply()`** — `#list-module` og chipene følger
+  `_partViewMode()` for den aktive delen. Den kalles fra `_enterPart` (del åpnes/byttes), `_restoreProject`
+  (prosjekt åpnes: sky, kopi på maskinen, fil, versjon) og `_resetProjectState` (prosjekt lukkes / nytt startes).
+- **Ny vei som åpner eller bytter prosjekt eller del → kall `_partViewApply()`**, ikke `_showListModule()` /
+  `_hideListModule()` direkte. `_restoreProject` går IKKE gjennom `_enterPart`.
+- `_resetProjectState` tømmer `S.ui.partView`: del-id-er begynner på 1 i hvert prosjekt, så et valg som henger
+  igjen, blir neste prosjekts valg — og lagres i det.
+- Regresjon: `_partViewResetRegressionTest279` (biter: `docs/279/probe/mutasjon.mjs`).
+
+---
+
 # Logo og ikoner (271) — Standard 01
 
 `logo/` (SVG, og én PNG til PDF) og `icons/` er kopiert **uendret** fra designpakka

@@ -1,0 +1,55 @@
+@@@ FINN
+  // prosjektet) — samme visning man forlot den i.
+  if ((part.moduleType==='indoor' || part.moduleType==='snow') && _partViewMode(part.id)==='list') _showListModule();
+  if (typeof _updatePartViewChips === 'function') _updatePartViewChips();
+@@@ SETT
+  // prosjektet) — samme visning man forlot den i. 279: samme ene funksjon som når et prosjekt
+  // åpnes eller lukkes.
+  _partViewApply();
+@@@ SLUTT
+@@@ FINN
+// Kilde for tabellen, etter deltype. Listedelen er UENDRET (samme filter som før); en tegnet del
+@@@ SETT
+// ═══ 279 · VISNINGEN FØLGER PROSJEKTET SOM ÅPNES, ALDRI DET FORRIGE ═══════════════════════
+// Kenneth 11.12.2026: «Når jeg avslutter et prosjekt fra LISTE-visning, så åpner neste prosjekt
+// seg i LISTE.» Målt (docs/279/RAPPORT.md): tre hull, alle fordi bare `_enterPart` la visningen
+// på skjermen.
+//   1. `_restoreProject` (alle åpninger: sky, kopi på maskinen, fil, versjon) går ikke gjennom
+//      `_enterPart` og rørte aldri `#list-module`. Overlayet fra prosjekt A sto igjen over B —
+//      med A sine rader — mens `S.ui.partView` og chipene sa «Lerret».
+//   2. Av samme grunn åpnet et prosjekt LAGRET i Liste (og en ren listedel) i lerretet i en fersk
+//      fane, mens chipen sa «Liste».
+//   3. `_resetProjectState` nullstilte ikke `S.ui.partView`. Del-id-er begynner på 1 i hvert
+//      prosjekt, så «Nytt prosjekt» etter A i Liste arvet `{1:'list'}` — og LAGRET det.
+// Derfor ÉN funksjon som legger den aktive delens visning på skjermen: `#list-module` og chipene
+// følger `_partViewMode()`, altså det åpne prosjektets egne data. Den kalles når en del åpnes
+// (`_enterPart`), når et prosjekt åpnes (`_restoreProject`) og når et prosjekt lukkes eller et
+// nytt startes (`_resetProjectState`, som også tømmer `S.ui.partView`).
+// ⚠ Ny vei som åpner eller bytter prosjekt eller del: kall `_partViewApply()` — ikke
+// `_showListModule()` / `_hideListModule()` direkte. Regresjon: `_partViewResetRegressionTest279`.
+function _partViewApply(){
+  if(_partViewMode()==='list') _showListModule(); else _hideListModule();
+  _updatePartViewChips();
+}
+// Kilde for tabellen, etter deltype. Listedelen er UENDRET (samme filter som før); en tegnet del
+@@@ SLUTT
+@@@ FINN
+  S.geo = {};   // 217: ellers arver (og lagrer) et nytt prosjekt
+@@@ SETT
+  // 279: del-id-er går igjen mellom prosjekter (begynner på 1). Uten dette arvet — og lagret — et
+  // nytt prosjekt forrige prosjekts Lerret/Liste-valg, og listetabellen ble stående over neste prosjekt.
+  S.ui.partView = {}; _partViewApply();
+  S.geo = {};   // 217: ellers arver (og lagrer) et nytt prosjekt
+@@@ SLUTT
+@@@ FINN
+    showModuleScreen();
+  }
+  // Restore background images per floor.
+@@@ SETT
+    showModuleScreen();
+  }
+  // 279: visningen (Lerret/Liste) legges på skjermen fra DETTE prosjektets data — åpningen går ikke
+  // gjennom _enterPart, og før 279 ble listetabellen fra forrige prosjekt stående over dette.
+  _partViewApply();
+  // Restore background images per floor.
+@@@ SLUTT

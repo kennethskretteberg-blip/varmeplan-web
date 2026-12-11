@@ -1,0 +1,6 @@
+@@@ FINN
+if (BILDE) { await p.shot(
+@@@ SETT
+// Uten innlogging ligger innloggingskortet over alt: skjules bare for bildet.
+if (BILDE) { await p.eval(`document.getElementById('auth-screen').style.display = 'none'`); await sov(300); await p.shot(
+@@@ SLUTT

@@ -1,0 +1,106 @@
+{
+ "ingen (koden som den er)": {
+  "pass": 28,
+  "total": 28,
+  "fail": []
+ },
+ "M1 _partViewApply gjør ingenting": {
+  "pass": 16,
+  "total": 28,
+  "fail": [
+   "1c A lukket: tabellen er skjult og valget henger ikke igjen → vist, {}, chip L",
+   "1d B åpner i Lerret etter at A ble lukket i Liste → canvas/vist/C",
+   "2a A åpner i Liste igjen (husket), også når tabellen ikke fantes fra før → list/skjult/L",
+   "2b Tabellen viser A sine rom, ikke B sine → ",
+   "3a C (lagret i Liste) åpner i Liste → list/skjult/L",
+   "4a Ren listedel åpner i Liste → list/skjult/L",
+   "4c «Lerret» på en ren listedel gjør ingenting → list/skjult/L",
+   "5a (forutsetning) A står i Liste → list/skjult/L",
+   "6c Tilbake til del 2: Liste → list/skjult/L",
+   "6e Del 2 husker Liste etter lagring og åpning → list/skjult/L",
+   "6f Byttet om: første del åpner i Liste → list/skjult/L",
+   "7b Kopi av C (lagret i Liste) åpner i Liste → true list/skjult/L"
+  ]
+ },
+ "M2 _partViewApply oppdaterer bare chipene (som _restoreProject før 279)": {
+  "pass": 16,
+  "total": 28,
+  "fail": [
+   "1c A lukket: tabellen er skjult og valget henger ikke igjen → vist, {}, chip C",
+   "1d B åpner i Lerret etter at A ble lukket i Liste → canvas/vist/C",
+   "2a A åpner i Liste igjen (husket), også når tabellen ikke fantes fra før → list/skjult/L",
+   "2b Tabellen viser A sine rom, ikke B sine → ",
+   "3a C (lagret i Liste) åpner i Liste → list/skjult/L",
+   "4a Ren listedel åpner i Liste → list/skjult/L",
+   "4c «Lerret» på en ren listedel gjør ingenting → list/skjult/L",
+   "5a (forutsetning) A står i Liste → list/skjult/L",
+   "6c Tilbake til del 2: Liste → list/skjult/L",
+   "6e Del 2 husker Liste etter lagring og åpning → list/skjult/L",
+   "6f Byttet om: første del åpner i Liste → list/skjult/L",
+   "7b Kopi av C (lagret i Liste) åpner i Liste → true list/skjult/L"
+  ]
+ },
+ "M3 _partViewApply skjuler aldri tabellen": {
+  "pass": 22,
+  "total": 28,
+  "fail": [
+   "1c A lukket: tabellen er skjult og valget henger ikke igjen → vist, {}, chip C",
+   "1d B åpner i Lerret etter at A ble lukket i Liste → canvas/vist/C",
+   "3b B åpner i Lerret også etter C → canvas/vist/C",
+   "4d B åpner i Lerret etter den rene listedelen → canvas/vist/C",
+   "7a Kopi av B åpner i Lerret etter A i Liste → true canvas/vist/C",
+   "7c Etter siste lukking: tabellen skjult → vist"
+  ]
+ },
+ "M4 _partViewApply viser aldri tabellen": {
+  "pass": 18,
+  "total": 28,
+  "fail": [
+   "2a A åpner i Liste igjen (husket), også når tabellen ikke fantes fra før → list/skjult/L",
+   "2b Tabellen viser A sine rom, ikke B sine → ",
+   "3a C (lagret i Liste) åpner i Liste → list/skjult/L",
+   "4a Ren listedel åpner i Liste → list/skjult/L",
+   "4c «Lerret» på en ren listedel gjør ingenting → list/skjult/L",
+   "5a (forutsetning) A står i Liste → list/skjult/L",
+   "6c Tilbake til del 2: Liste → list/skjult/L",
+   "6e Del 2 husker Liste etter lagring og åpning → list/skjult/L",
+   "6f Byttet om: første del åpner i Liste → list/skjult/L",
+   "7b Kopi av C (lagret i Liste) åpner i Liste → true list/skjult/L"
+  ]
+ },
+ "M5 _resetProjectState tømmer ikke S.ui.partView": {
+  "pass": 21,
+  "total": 28,
+  "fail": [
+   "1c A lukket: tabellen er skjult og valget henger ikke igjen → skjult, {\"1\":\"list\"}, chip C",
+   "4b Listedelen lagrer ikke noe valg (den HAR ingen lerret) → {\"1\":\"list\"}",
+   "5b Nytt prosjekt etter A i Liste åpner i Lerret → list/vist/L",
+   "5c Det nye prosjektet lagrer ikke A sitt valg → {\"1\":\"list\"}",
+   "5d Nytt prosjekt rett fra A i Liste åpner i Lerret → list/vist/L",
+   "6b Bytte til del 1: Lerret → list/vist/L",
+   "6d Åpnet på nytt: første del i Lerret → list/vist/L"
+  ]
+ },
+ "M6 _restoreProject legger ikke visningen på skjermen": {
+  "pass": 20,
+  "total": 28,
+  "fail": [
+   "2a A åpner i Liste igjen (husket), også når tabellen ikke fantes fra før → list/skjult/L",
+   "2b Tabellen viser A sine rom, ikke B sine → ",
+   "3a C (lagret i Liste) åpner i Liste → list/skjult/L",
+   "4a Ren listedel åpner i Liste → list/skjult/L",
+   "4c «Lerret» på en ren listedel gjør ingenting → list/skjult/L",
+   "5a (forutsetning) A står i Liste → list/skjult/L",
+   "6f Byttet om: første del åpner i Liste → list/skjult/L",
+   "7b Kopi av C (lagret i Liste) åpner i Liste → true list/skjult/L"
+  ]
+ },
+ "M7 _resetProjectState skjuler ikke tabellen": {
+  "pass": 26,
+  "total": 28,
+  "fail": [
+   "1c A lukket: tabellen er skjult og valget henger ikke igjen → vist, {}, chip L",
+   "7c Etter siste lukking: tabellen skjult → vist"
+  ]
+ }
+}

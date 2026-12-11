@@ -1,0 +1,5 @@
+@@@ FINN
+127 tester og 9 røde før, 128 og de samme 9 røde etter
+@@@ SETT
+127 tester og 9 røde før, 128 og 8 røde etter (ingen nye; den niende, vendor 264 E3, var rød bare på tjeneren som serverte den gamle koden)
+@@@ SLUTT

@@ -1,0 +1,164 @@
+// ── 279 · Regresjon ─────────────────────────────────────────────────────────────────────
+// Prosjektene lages i testen og ligger i en liksom-server (Map) — ingenting leses fra eller skrives
+// til databasen. Veiene er de ekte: `_openCloudProject` → `_restoreProject`, chipen «Liste»,
+// `showQuitDialog` → `_quitToProjectList`, `addPart`, `switchActivePart`, `_offAapneKopi`.
+// Kjør fra konsollen: await _partViewResetRegressionTest279()
+async function _partViewResetRegressionTest279() {
+  const results = [];
+  const check = (name, expected, cond, got) => results.push({ name, ok: !!cond, expected, got: String(got) });
+  const klon = x => JSON.parse(JSON.stringify(x));
+  const FN = ['_loadFromSupabase', '_lockEnterProject', '_lockRelease', '_dataRevOpened', '_kfBeskjedSjekk', '_kundeRefreshStatus',
+    '_kundeMaybeOpenReview', '_scheduleAutoSave', '_renderProjectList', '_invalidateProjectCache', '_moduleAvailable', '_showToast',
+    '_vpLinjerPaint', '_updateSaveIndicator', 'alert'];
+  const ekteFn = {}; for (const n of FN) ekteFn[n] = window[n];
+  const vis = id => { const e = document.getElementById(id); return e ? e.style.display : null; };
+  const keep = { data: klon(_buildSaveData()), part: S.ui.activePartId, floor: S.ui.activeFloorId, view: { ...S.view },
+    pid: _supabaseProjectId, dirty: _projectDirty, fh: _projectFileHandle, rev: _dataRevBase, sendt: _dataRevSent, vent: _pendingCloudSync,
+    grunn: _roReason, ro: S.ui.readOnly, kilde: _projSource, vindu: _offVinduLagreId, teller: _autoSaveCount, user: _currentUser,
+    tatt: _offTattMed, dbGet: _offDb.get, uten: _offUtenNett,
+    skjerm: { 'project-list-screen': vis('project-list-screen'), 'module-screen': vis('module-screen'), app: vis('app') } };
+  const srv = new Map();
+  const lm = () => document.getElementById('list-module');
+  const listeVist = () => { const e = lm(); return !!e && e.style.display !== 'none'; };
+  const chip = () => (document.getElementById('chip-view-list').classList.contains('on') ? 'L' : '') + (document.getElementById('chip-view-canvas').classList.contains('on') ? 'C' : '');
+  // modus / tabellen på skjermen / chipen — alle tre må si det samme.
+  const les = () => _partViewMode() + '/' + (listeVist() ? 'vist' : 'skjult') + '/' + chip();
+  const LERRET = 'canvas/skjult/C', LISTE = 'list/vist/L';
+  const tekst = () => (lm() ? lm().textContent : '');
+  const rom = (navn, w, h) => { const pts = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+    S.rooms.push({ id: S.counters.nextRoomId++, name: navn, floorId: S.ui.activeFloorId, partId: S.ui.activePartId, shape: 'rect',
+      points: pts, walls: [], area: compArea(pts), dims: [], annotOffsets: {}, roomType: null, targetWm2: null, floorType: null }); };
+  const ny = (navn, type) => { _resetProjectState(); S.project.name = navn; addPart(type); };
+  const lagre = id => { srv.set(id, { id, name: S.project.name, data: klon(_buildSaveData()) }); _supabaseProjectId = id; _projectDirty = false; };
+  // Lukk slik brukeren gjør: «Tilbake til dashboard» uten ulagrede endringer.
+  const lukk = () => { _projectDirty = false; _pendingCloudSync = false; showQuitDialog(); };
+  const aapne = id => _openCloudProject(id);
+  const ferskFane = () => { const e = lm(); if (e) e.remove(); };   // som i en nylastet side: tabellen finnes ikke ennå
+  try {
+    window._loadFromSupabase = async id => (srv.has(id) ? klon(srv.get(id)) : null);
+    window._lockEnterProject = async () => true; window._lockRelease = async () => {};
+    window._dataRevOpened = () => {}; window._kfBeskjedSjekk = async () => null;
+    window._kundeRefreshStatus = async () => null; window._kundeMaybeOpenReview = () => {};
+    window._scheduleAutoSave = () => {}; window._renderProjectList = () => {}; window._invalidateProjectCache = () => {};
+    window._moduleAvailable = () => true; window._showToast = () => {}; window._vpLinjerPaint = () => {};
+    window._updateSaveIndicator = () => {}; window.alert = () => {};
+    _offTattMed = new Map(); _offUtenNett = false;
+
+    // ── Oppsett: fem prosjekter ──
+    ny('B279', 'indoor'); rom('Stue B', 500, 400); rom('Gang B', 300, 300); lagre('B'); lukk();          // aldri Liste
+    ny('A279', 'indoor'); rom('Bad A', 200, 200); lagre('A'); lukk();                                    // settes til Liste under
+    ny('C279', 'indoor'); rom('Kontor C', 300, 300); _setPartView('list'); lagre('C'); lukk();           // LAGRET i Liste
+    ny('L279', 'list'); lagre('L'); lukk();                                                              // ren listedel
+    check('Oppsett: B er lagret uten Liste, C med', 'B {} / C list',
+      Object.keys(srv.get('B').data.ui.partView).length === 0 && Object.values(srv.get('C').data.ui.partView).join() === 'list',
+      JSON.stringify(srv.get('B').data.ui.partView) + ' / ' + JSON.stringify(srv.get('C').data.ui.partView));
+
+    // ── 1. A i Liste → lukk → B åpner i Lerret ──
+    ferskFane();
+    await aapne('A');
+    check('1a A åpner i Lerret (aldri satt til Liste)', LERRET, les() === LERRET, les());
+    document.getElementById('chip-view-list').click();
+    check('1b A etter klikk på chipen «Liste»', LISTE, les() === LISTE && /Bad A/.test(tekst()), les());
+    lagre('A'); lukk();
+    check('1c A lukket: tabellen er skjult og valget henger ikke igjen', 'skjult, partView tom',
+      !listeVist() && Object.keys(S.ui.partView || { x: 1 }).length === 0 && chip() === 'C',
+      (listeVist() ? 'vist' : 'skjult') + ', ' + JSON.stringify(S.ui.partView) + ', chip ' + chip());
+    await aapne('B');
+    check('1d B åpner i Lerret etter at A ble lukket i Liste', LERRET, les() === LERRET, les());
+    check('1e B har ikke fått A sitt valg i dataene', '{}', Object.keys(_buildSaveData().ui.partView).length === 0, JSON.stringify(_buildSaveData().ui.partView));
+    lukk();
+
+    // ── 2. A igjen → Liste (husket), med A sine rader ──
+    ferskFane();
+    await aapne('A');
+    check('2a A åpner i Liste igjen (husket), også når tabellen ikke fantes fra før', LISTE, les() === LISTE, les());
+    check('2b Tabellen viser A sine rom, ikke B sine', 'Bad A, ikke Stue B', /Bad A/.test(tekst()) && !/Stue B/.test(tekst()), tekst().slice(0, 80));
+    lukk();
+
+    // ── 3. Prosjekt lagret i Liste åpner i Liste ──
+    await aapne('B'); lukk(); ferskFane();
+    await aapne('C');
+    check('3a C (lagret i Liste) åpner i Liste', LISTE, les() === LISTE && /Kontor C/.test(tekst()), les());
+    lukk();
+    await aapne('B');
+    check('3b B åpner i Lerret også etter C', LERRET, les() === LERRET, les());
+    lukk();
+
+    // ── 4. Ren listedel er alltid Liste ──
+    ferskFane();
+    await aapne('L');
+    check('4a Ren listedel åpner i Liste', LISTE, les() === LISTE, les());
+    check('4b Listedelen lagrer ikke noe valg (den HAR ingen lerret)', '{}', Object.keys(S.ui.partView).length === 0, JSON.stringify(S.ui.partView));
+    _setPartView('canvas');
+    check('4c «Lerret» på en ren listedel gjør ingenting', LISTE, les() === LISTE, les());
+    lukk();
+    await aapne('B');
+    check('4d B åpner i Lerret etter den rene listedelen', LERRET, les() === LERRET, les());
+    lukk();
+
+    // ── 5. «Nytt prosjekt» etter A i Liste → Lerret ──
+    await aapne('A');
+    check('5a (forutsetning) A står i Liste', LISTE, les() === LISTE, les());
+    lukk();
+    ny('N279', 'indoor');
+    check('5b Nytt prosjekt etter A i Liste åpner i Lerret', LERRET, les() === LERRET, les());
+    check('5c Det nye prosjektet lagrer ikke A sitt valg', '{}', Object.keys(_buildSaveData().ui.partView).length === 0, JSON.stringify(_buildSaveData().ui.partView));
+    lukk();
+    await aapne('A');
+    ny('N279b', 'indoor');   // nullstilt rett fra et åpent prosjekt i Liste (uten å gå om prosjektlista)
+    check('5d Nytt prosjekt rett fra A i Liste åpner i Lerret', LERRET, les() === LERRET, les());
+    lukk();
+
+    // ── 6. To deler i samme prosjekt husker hver sin visning ──
+    ny('D279', 'indoor'); const d1 = S.ui.activePartId; rom('Rom D1', 300, 300);
+    addPart('snow'); const d2 = S.ui.activePartId; rom('Plass D2', 400, 400);
+    _setPartView('list');
+    check('6a Del 2 satt til Liste', LISTE, d1 !== d2 && les() === LISTE, les());
+    switchActivePart(d1);
+    check('6b Bytte til del 1: Lerret', LERRET, les() === LERRET, les());
+    switchActivePart(d2);
+    check('6c Tilbake til del 2: Liste', LISTE, les() === LISTE && /Plass D2/.test(tekst()), les());
+    lagre('D'); lukk(); ferskFane();
+    await aapne('D');
+    check('6d Åpnet på nytt: første del i Lerret', LERRET, S.ui.activePartId === d1 && les() === LERRET, les());
+    switchActivePart(d2);
+    check('6e Del 2 husker Liste etter lagring og åpning', LISTE, les() === LISTE, les());
+    switchActivePart(d1); _setPartView('list'); switchActivePart(d2); _setPartView('canvas');
+    lagre('D'); lukk(); ferskFane();
+    await aapne('D');
+    check('6f Byttet om: første del åpner i Liste', LISTE, les() === LISTE && /Rom D1/.test(tekst()), les());
+    switchActivePart(d2);
+    check('6g Byttet om: del 2 i Lerret', LERRET, les() === LERRET, les());
+    lukk();
+
+    // ── 7. Åpning fra kopien på maskinen (265–276) går samme vei ──
+    _currentUser = { id: 'u279' };
+    const kopi = (id, fra) => ({ id, userId: 'u279', baseRev: 1, usynket: false, rad: { id, name: fra }, data: klon(srv.get(fra).data) });
+    const kopier = { KB: kopi('KB', 'B'), KC: kopi('KC', 'C') };
+    _offDb.get = async (l, id) => (kopier[id] ? klon(kopier[id]) : null);
+    await aapne('A'); lukk();
+    const okB = await _offAapneKopi('KB');
+    check('7a Kopi av B åpner i Lerret etter A i Liste', LERRET, okB === true && les() === LERRET, okB + ' ' + les());
+    lukk(); ferskFane();
+    const okC = await _offAapneKopi('KC');
+    check('7b Kopi av C (lagret i Liste) åpner i Liste', LISTE, okC === true && les() === LISTE, okC + ' ' + les());
+    lukk();
+    check('7c Etter siste lukking: tabellen skjult', 'skjult', !listeVist(), listeVist() ? 'vist' : 'skjult');
+  } catch (e) {
+    check('Testen kjørte uten unntak', 'ingen unntak', false, (e && e.stack) || e);
+  } finally {
+    for (const n of FN) window[n] = ekteFn[n];
+    _offDb.get = keep.dbGet; _offTattMed = keep.tatt; _currentUser = keep.user; _offUtenNett = keep.uten;
+    try { _resetProjectState(); _restoreProject(keep.data); } catch (e) {}
+    S.ui.activePartId = keep.part; S.ui.activeFloorId = keep.floor; Object.assign(S.view, keep.view);
+    _supabaseProjectId = keep.pid; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; _dataRevBase = keep.rev; _dataRevSent = keep.sendt;
+    _pendingCloudSync = keep.vent; _roReason = keep.grunn; S.ui.readOnly = keep.ro; _projSource = keep.kilde; _offVinduLagreId = keep.vindu;
+    _autoSaveCount = keep.teller;
+    for (const [id, d] of Object.entries(keep.skjerm)) { const e = document.getElementById(id); if (e && d != null) e.style.display = d; }
+    try { _partViewApply(); } catch (e) {}
+  }
+  const allOk = results.every(r => r.ok);
+  console[allOk ? 'log' : 'error'](`_partViewResetRegressionTest279: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(r => r.ok).length}/${results.length})`, results);
+  return { ok: allOk, results };
+}
+

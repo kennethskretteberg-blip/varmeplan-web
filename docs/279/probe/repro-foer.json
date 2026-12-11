@@ -1,0 +1,67 @@
+{
+ "oppsett": {
+  "bLagret": "{}"
+ },
+ "1 A åpnet": {
+  "prosjekt": "A (settes til Liste)",
+  "partView": "{}",
+  "modus": "canvas",
+  "listModule": "(finnes ikke)",
+  "chipLerret": true,
+  "chipListe": false,
+  "app": "flex",
+  "radIListe": 0
+ },
+ "2 A etter klikk på Liste": {
+  "prosjekt": "A (settes til Liste)",
+  "partView": "{\"1\":\"list\"}",
+  "modus": "list",
+  "listModule": "block",
+  "chipLerret": false,
+  "chipListe": true,
+  "app": "flex",
+  "radIListe": 1
+ },
+ "3 A lukket (prosjektlista)": {
+  "prosjekt": "",
+  "partView": "{\"1\":\"list\"}",
+  "modus": "canvas",
+  "listModule": "block",
+  "chipLerret": false,
+  "chipListe": true,
+  "app": "none",
+  "radIListe": 1,
+  "liste": "flex",
+  "aLagret": "{\"1\":\"list\"}"
+ },
+ "4 B åpnet etter A": {
+  "prosjekt": "B (aldri Liste)",
+  "partView": "{}",
+  "modus": "canvas",
+  "listModule": "block",
+  "chipLerret": true,
+  "chipListe": false,
+  "app": "flex",
+  "radIListe": 1
+ },
+ "5 A åpnet igjen": {
+  "prosjekt": "A (settes til Liste)",
+  "partView": "{\"1\":\"list\"}",
+  "modus": "list",
+  "listModule": "block",
+  "chipLerret": false,
+  "chipListe": true,
+  "app": "flex",
+  "radIListe": 1
+ },
+ "6 nytt prosjekt etter A i Liste": {
+  "prosjekt": "Nytt",
+  "partView": "{\"1\":\"list\"}",
+  "modus": "list",
+  "listModule": "block",
+  "chipLerret": false,
+  "chipListe": true,
+  "app": "flex",
+  "radIListe": 0
+ }
+}

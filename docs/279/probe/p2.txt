@@ -1,0 +1,10 @@
+@@@ FINN
+ S.ui.readOnly = keep.ro; _projSource = keep.kilde; _offVinduLagreId = keep.vindu;
+@@@ SETT
+ S.ui.readOnly = keep.ro; _offVinduLagreId = keep.vindu;   // merket fra montørappen (278) leses inn igjen av _restoreProject over
+@@@ SLUTT
+@@@ FINN
+ ro: S.ui.readOnly, kilde: _projSource, vindu: _offVinduLagreId,
+@@@ SETT
+ ro: S.ui.readOnly, vindu: _offVinduLagreId,
+@@@ SLUTT
