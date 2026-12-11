@@ -4,6 +4,12 @@ Kronologisk logg over arbeid i `romtegner.html`. Nyeste øverst.
 
 ---
 
+## 294 — Gjennomgang av løp 281 (11.12.2026, `main`, ikke pushet, bare logg)
+
+Siste prompt i løp 281 (montørappen etter første TestFlight-bygg). Ingen kode endret. Én commit per prompt (målt): web 289 `6b32302`, 291 `574381d`; app 281 `a3d602a`, 290 `bc37b4d`, 292 `5b8a225`, 293 `0372f9c`. `service_role` i `index.html`, `admin.html` og appens `app/`+`src/`: 0 treff. Hele suiten: 132 tester, 12 røde — de samme 12 som i 291 (tjeneren på 4000 er fra 27.10, før 264), ingen nye (`docs/264/probe/lop281-294.json`, sammenlignet med `docs/294/probe/sammenlign.js`). Appens `tsc` og `npm test` ble ikke kjørt (krevde godkjenning; `STOPP.md` i løpsmappa). `TIL-KENNETH.md` og `kjor-sql-281.sh` (sikkerhetskopi → 252 → 291) ligger i `prompter/feltapp/lop-281-app-etter-testflight/` i Cowork.
+
+---
+
 ## 291 — Edge Function `send-garantibevis` (11.12.2026, `main`, ikke pushet, **ikke deployet, SQL ikke kjørt**)
 
 Løp 281. Montøren skal kunne sende det signerte garantibeviset (PDF) til sluttkunden fra appen (292). Ny funksjon `supabase/functions/send-garantibevis/` tar `{ certificateId, to, copyToMe }`: krever innlogging, leser beviset med brukerens egen tilgang (RLS), bare signerte bevis, 1–3 gyldige adresser, høyst 10 sendinger per bevis per døgn. `service_role` brukes bare til å hente PDF-en fra `documentation/<org>/<bevis>/` etter at tilgangen er sjekket. E-post fra `FROM_EMAIL`, svar-til montøren, kopi (bcc) til montøren når `copyToMe`, emne «Garantibevis – <anleggsadresse>», kort norsk tekst uten leverandørnavn, PDF som vedlegg. Sendingen logges (tid, bevis, antall mottakere, ikke adresser) i ny tabell `certificate_sends` (`supabase-migration-291-sendt-garantibevis.sql`, additiv, ikke kjørt). Logikken som ren funksjon: `node --test` 42/42, 12 av 12 mutasjoner fanges. `index.html` er ikke endret; hele suiten 132 tester og 12 røde på en tjener startet før 264 (skrift/vendor/pwa + 244), ingen av dem fra denne endringen. **Ikke kjørt i Deno, ikke deployet, ingen ekte e-post sendt.** Se `docs/291/RAPPORT.md`.
