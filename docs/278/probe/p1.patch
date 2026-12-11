@@ -1,0 +1,103 @@
+@@@ FINN
+let _projectFileHandle = null; // FileSystemFileHandle — reused for overwrite
+@@@ SETT
+let _projectFileHandle = null; // FileSystemFileHandle — reused for overwrite
+
+// ═══ 278 · `_source` FØLGER PROSJEKTET ═══════════════════════════════════════════════════════
+// Montørappen merker prosjektene den lager med `data._source === "feltapp"`, og legger bare til
+// rom i slike prosjekter. Web SETTER OG ENDRER ALDRI merket — det leses når prosjektet åpnes
+// (`_restoreProject`), og skrives uendret tilbake ved lagring (`_buildSaveData`). undefined = ikke merket.
+// Merket hører til PROSJEKTET (raden), ikke innholdet: «Dupliser» og «Importer fra fil» lager et
+// nytt web-prosjekt og tar det ikke med. Regresjon: `_sourceKeepRegressionTest278`.
+let _projSource;
+function _projSourceLes(data) { return (data && data._source !== undefined) ? data._source : undefined; }
+// Innhold som hører til det ÅPNE prosjektet, men kan være bygget av kode før 278 uten merket
+// (en gammel versjon i historikken, en fil åpnet inn i prosjektet): prosjektets merke står.
+function _projSourceBehold(fn) {
+  const foer = _projSource, id = _supabaseProjectId;
+  const r = fn();
+  if (id && _projSource === undefined) _projSource = foer;
+  return r;
+}
+// En KOPI som blir et nytt web-prosjekt (Dupliser, import fra fil) arver aldri merket.
+function _projSourceFjern(data) { if (data && typeof data === "object") delete data._source; return data; }
+@@@ SLUTT
+@@@ FINN
+    _format  : DATA_FORMAT,
+    // 137 / E:
+@@@ SETT
+    _format  : DATA_FORMAT,
+    // 278: montørappens merke skrives uendret tilbake. Nøkkelen finnes BARE når prosjektet hadde
+    // den da det ble åpnet — et vanlig web-prosjekt lagres byte-likt med før.
+    ...(_projSource !== undefined ? { _source: _projSource } : {}),
+    // 137 / E:
+@@@ SLUTT
+@@@ FINN
+  if (!data._version||!data.project||!data.rooms) { alert('Ugyldig prosjektfil.'); return; }
+  _takStepOpen = {};
+@@@ SETT
+  if (!data._version||!data.project||!data.rooms) { alert('Ugyldig prosjektfil.'); return; }
+  _projSource = _projSourceLes(data);   // 278: montørappens merke følger prosjektet (leses bare, settes aldri)
+  _takStepOpen = {};
+@@@ SLUTT
+@@@ FINN
+      try { _restoreProject(JSON.parse(await file.text())); } catch(err) { alert('Ugyldig fil: '+err.message); }
+@@@ SETT
+      // 278: fila åpnes INN I det åpne prosjektet — merket er radens, ikke filas.
+      try { const d = _projSourceFjern(JSON.parse(await file.text())); _projSourceBehold(() => _restoreProject(d)); } catch(err) { alert('Ugyldig fil: '+err.message); }
+@@@ SLUTT
+@@@ FINN
+    _projectFileHandle = handle; // reuse handle for subsequent saves
+    _restoreProject(data);
+@@@ SETT
+    _projectFileHandle = handle; // reuse handle for subsequent saves
+    _projSourceFjern(data);   // 278: merket er radens, ikke filas
+    _projSourceBehold(() => _restoreProject(data));
+@@@ SLUTT
+@@@ FINN
+        _restoreProject(data);
+      } catch(err) { alert('Ugyldig fil: '+err.message); }
+@@@ SETT
+        _restoreProject(_projSourceFjern(data));   // 278: importen blir et nytt web-prosjekt
+      } catch(err) { alert('Ugyldig fil: '+err.message); }
+@@@ SLUTT
+@@@ FINN
+      document.getElementById('project-list-screen').style.display = 'none';
+      _restoreProject(data);
+    } catch(err) {
+      if (err.name!=='AbortError') alert('Kunne ikke åpne: ' + err.message);
+@@@ SETT
+      document.getElementById('project-list-screen').style.display = 'none';
+      _restoreProject(_projSourceFjern(data));   // 278: importen blir et nytt web-prosjekt
+    } catch(err) {
+      if (err.name!=='AbortError') alert('Kunne ikke åpne: ' + err.message);
+@@@ SLUTT
+@@@ FINN
+  if (newData.project) newData.project.projectNo = null;
+  // Insert as new project
+@@@ SETT
+  if (newData.project) newData.project.projectNo = null;
+  _projSourceFjern(newData);   // 278: kopien er et nytt web-prosjekt, ikke et prosjekt fra montørappen
+  // Insert as new project
+@@@ SLUTT
+@@@ FINN
+  d.project.projectNo = null;          // som _duplicateProject: kopien arver aldri nummeret
+@@@ SETT
+  d.project.projectNo = null;          // som _duplicateProject: kopien arver aldri nummeret
+  _projSourceFjern(d);                 // 278: og aldri montørappens merke
+@@@ SLUTT
+@@@ FINN
+      _restoreProject(vRow.data);
+      await _saveToSupabase();
+@@@ SETT
+      _projSourceBehold(() => _restoreProject(vRow.data));   // 278: en versjon fra før 278 mangler merket
+      await _saveToSupabase();
+@@@ SLUTT
+@@@ FINN
+  _dataRevBase = null; _dataRevSent = []; _pendingCloudSync = false; _roReason = null;
+  _offVinduLagreId = null;   // 266:
+@@@ SETT
+  _dataRevBase = null; _dataRevSent = []; _pendingCloudSync = false; _roReason = null;
+  _projSource = undefined;   // 278: et nytt prosjekt er aldri merket som montørappens
+  _offVinduLagreId = null;   // 266:
+@@@ SLUTT

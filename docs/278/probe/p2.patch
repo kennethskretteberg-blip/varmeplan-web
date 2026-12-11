@@ -1,0 +1,36 @@
+@@@ FINN
+const DATA_FORMAT_TEKST = 'Prosjektet er lagret
+@@@ SETT
+// 278: nøkler som FØLGER MED prosjektet uten å høre til formatnummeret. `_source` settes av
+// montørappen (som bare sender format ≤ 1), web skriver den uendret tilbake, og kode som ikke
+// kjenner den, overser den. Derfor øker den ikke DATA_FORMAT og står ikke i listene over.
+// En ny nøkkel hører bare hjemme her når web ALDRI lager den selv.
+const _DATA_FORMAT_UTENFOR = ['_source'];
+const DATA_FORMAT_TEKST = 'Prosjektet er lagret
+@@@ SLUTT
+@@@ FINN
+  k.add('tak');
+  return [...k].sort().join(',');
+@@@ SETT
+  k.add('tak');
+  for (const u of _DATA_FORMAT_UTENFOR) k.delete(u);   // 278: følger med, men er ikke en del av formatet
+  return [...k].sort().join(',');
+@@@ SLUTT
+@@@ FINN
+    check('A: manglende _format regnes som 0', 0, _dataFormatOf({}) === 0 && _dataFormatOf(null) === 0 && _dataFormatOf({ _format: 'x' }) === 0, '');
+@@@ SETT
+    check('A: manglende _format regnes som 0', 0, _dataFormatOf({}) === 0 && _dataFormatOf(null) === 0 && _dataFormatOf({ _format: 'x' }) === 0, '');
+    // 278 (endret med vilje): `_source` fra montørappen følger med ved lagring UTEN å være en del av
+    // formatet. Lista for format 1 står, tallet står, og unntakslista er nøyaktig den ene nøkkelen.
+    {
+      const kilde0 = _projSource;
+      _projSource = 'feltapp';
+      const medKilde = _buildSaveData();
+      check('A (278): `_source` skrives med når prosjektet har den, og formatet er fortsatt DATA_FORMAT', 'feltapp / ' + DATA_FORMAT,
+        medKilde._source === 'feltapp' && medKilde._format === DATA_FORMAT && DATA_FORMAT === 1, medKilde._source + ' / ' + medKilde._format);
+      check('A (278): nøkkellista er den samme med `_source` (står i _DATA_FORMAT_UTENFOR, ikke i formatet)', FORMAT_1,
+        _dataFormatKeysNow() === FORMAT_1 && _DATA_FORMAT_UTENFOR.join() === '_source' && !FORMAT_1.split(',').includes('_source'), _dataFormatKeysNow());
+      _projSource = kilde0;
+      check('A (278): uten merket finnes ikke nøkkelen i det som lagres', false, '_source' in _buildSaveData() === false || kilde0 !== undefined, Object.keys(_buildSaveData()).includes('_source'));
+    }
+@@@ SLUTT

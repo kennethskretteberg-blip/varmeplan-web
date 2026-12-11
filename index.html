@@ -27932,6 +27932,19 @@ async function _dataRevRegressionTest263() {
       Array.from({ length: DATA_FORMAT }, (_, i) => i + 1).every(n => typeof _DATA_FORMAT_KEYS[n] === 'string' && _DATA_FORMAT_KEYS[n].length > 50),
       Object.keys(_DATA_FORMAT_KEYS).join(','));
     check('A: manglende _format regnes som 0', 0, _dataFormatOf({}) === 0 && _dataFormatOf(null) === 0 && _dataFormatOf({ _format: 'x' }) === 0, '');
+    // 278 (endret med vilje): `_source` fra montørappen følger med ved lagring UTEN å være en del av
+    // formatet. Lista for format 1 står, tallet står, og unntakslista er nøyaktig den ene nøkkelen.
+    {
+      const kilde0 = _projSource;
+      _projSource = 'feltapp';
+      const medKilde = _buildSaveData();
+      check('A (278): `_source` skrives med når prosjektet har den, og formatet er fortsatt DATA_FORMAT', 'feltapp / ' + DATA_FORMAT,
+        medKilde._source === 'feltapp' && medKilde._format === DATA_FORMAT && DATA_FORMAT === 1, medKilde._source + ' / ' + medKilde._format);
+      check('A (278): nøkkellista er den samme med `_source` (står i _DATA_FORMAT_UTENFOR, ikke i formatet)', FORMAT_1,
+        _dataFormatKeysNow() === FORMAT_1 && _DATA_FORMAT_UTENFOR.join() === '_source' && !FORMAT_1.split(',').includes('_source'), _dataFormatKeysNow());
+      _projSource = kilde0;
+      check('A (278): uten merket finnes ikke nøkkelen i det som lagres', false, '_source' in _buildSaveData() === false || kilde0 !== undefined, Object.keys(_buildSaveData()).includes('_source'));
+    }
     // Nyere format ved åpning → skrivebeskyttet med teksten.
     _supabaseProjectId = 'p-format';
     const aapnetNy = _dataRevOpened({ id: 'p-format', data: { _format: DATA_FORMAT + 1 }, data_rev: 2 });
@@ -95319,6 +95332,25 @@ function editProjName() {
 // ─── LAGRE / ÅPNE PROSJEKT (File System Access API) ──────────
 let _projectFileHandle = null; // FileSystemFileHandle — reused for overwrite
 
+// ═══ 278 · `_source` FØLGER PROSJEKTET ═══════════════════════════════════════════════════════
+// Montørappen merker prosjektene den lager med `data._source === "feltapp"`, og legger bare til
+// rom i slike prosjekter. Web SETTER OG ENDRER ALDRI merket — det leses når prosjektet åpnes
+// (`_restoreProject`), og skrives uendret tilbake ved lagring (`_buildSaveData`). undefined = ikke merket.
+// Merket hører til PROSJEKTET (raden), ikke innholdet: «Dupliser» og «Importer fra fil» lager et
+// nytt web-prosjekt og tar det ikke med. Regresjon: `_sourceKeepRegressionTest278`.
+let _projSource;
+function _projSourceLes(data) { return (data && data._source !== undefined) ? data._source : undefined; }
+// Innhold som hører til det ÅPNE prosjektet, men kan være bygget av kode før 278 uten merket
+// (en gammel versjon i historikken, en fil åpnet inn i prosjektet): prosjektets merke står.
+function _projSourceBehold(fn) {
+  const foer = _projSource, id = _supabaseProjectId;
+  const r = fn();
+  if (id && _projSource === undefined) _projSource = foer;
+  return r;
+}
+// En KOPI som blir et nytt web-prosjekt (Dupliser, import fra fil) arver aldri merket.
+function _projSourceFjern(data) { if (data && typeof data === "object") delete data._source; return data; }
+
 function _buildSaveData() {
   // STEG 3: stamp a compact workflow-progress summary into the saved project
   // metadata so the dashboard «Å gjøre nå» can group projects without loading each
@@ -95340,6 +95372,9 @@ function _buildSaveData() {
     // (supabase-migration-263-data-rev.sql), og koden åpner et prosjekt med høyere tall
     // skrivebeskyttet. Øk DATA_FORMAT når denne lista får en nøkkel gammel kode ville mistet.
     _format  : DATA_FORMAT,
+    // 278: montørappens merke skrives uendret tilbake. Nøkkelen finnes BARE når prosjektet hadde
+    // den da det ble åpnet — et vanlig web-prosjekt lagres byte-likt med før.
+    ...(_projSource !== undefined ? { _source: _projSource } : {}),
     // 137 / E: matPathMarginV 2 = frihånds-banene er vurdert mot 135-vakten (migrert eller nye) —
     // _restoreProject kjører engangsmigreringen bare når stempelet mangler.
     project  : {...S.project, parts: S.project.parts.map(p=>({...p})), savedAt: Date.now(), _prog, matPathMarginV: S.project.matPathMarginV || 2,
@@ -95528,7 +95563,8 @@ async function openProject() {
     const inp = Object.assign(document.createElement('input'), {type:'file', accept:'.json'});
     inp.onchange = async e => {
       const file = e.target.files[0]; if(!file) return;
-      try { _restoreProject(JSON.parse(await file.text())); } catch(err) { alert('Ugyldig fil: '+err.message); }
+      // 278: fila åpnes INN I det åpne prosjektet — merket er radens, ikke filas.
+      try { const d = _projSourceFjern(JSON.parse(await file.text())); _projSourceBehold(() => _restoreProject(d)); } catch(err) { alert('Ugyldig fil: '+err.message); }
     };
     inp.click(); return;
   }
@@ -95539,7 +95575,8 @@ async function openProject() {
     });
     const data = JSON.parse(await (await handle.getFile()).text());
     _projectFileHandle = handle; // reuse handle for subsequent saves
-    _restoreProject(data);
+    _projSourceFjern(data);   // 278: merket er radens, ikke filas
+    _projSourceBehold(() => _restoreProject(data));
   } catch(err) {
     if (err.name!=='AbortError') alert('Kunne ikke åpne: ' + err.message);
   }
@@ -95631,6 +95668,7 @@ function _geomVisAapningsbanner(merket, sett) {
 
 function _restoreProject(data) {
   if (!data._version||!data.project||!data.rooms) { alert('Ugyldig prosjektfil.'); return; }
+  _projSource = _projSourceLes(data);   // 278: montørappens merke følger prosjektet (leses bare, settes aldri)
   _takStepOpen = {}; _takBrushClear(); _takCheckDims = {}; _tak3dClose();   // 214: åpnes på det steget prosjektet står på; kontrollmål lagres ikke
   // ⚠ 037: kundelenke-cachen tilhører prosjektet som var åpent, og MÅ nullstilles her.
   // Målt før fiksen: åpnet man prosjekt A via e-postlenken og deretter prosjekt B fra lista,
@@ -116787,6 +116825,7 @@ async function _offDupliser(id) {
   const navn = (d.project.name || (k.rad && k.rad.name) || 'Uten navn') + ' (kopi)';
   d.project.name = navn;
   d.project.projectNo = null;          // som _duplicateProject: kopien arver aldri nummeret
+  _projSourceFjern(d);                 // 278: og aldri montørappens merke
   d.project.savedAt = Date.now();
   let ny;
   try { ny = await _offNyttSkriv(d, navn, d.project.description || ''); }
@@ -119729,6 +119768,243 @@ async function _offlineConflictRegressionTest267() {
   return { ok: allOk, results };
 }
 
+// ═══ 278 · REGRESJON: `_source` fra montørappen følger prosjektet ═════════════════════════
+// Kjøres fra konsollen etter endringer i `_buildSaveData`, `_restoreProject`, «Dupliser», import
+// fra fil, kopiene på maskinen eller «velg versjon». Liksom-lager i minnet og liksom-serveren fra
+// 263, men den EKTE `_restoreProject` (det er den som leser merket). Setter alt tilbake.
+async function _sourceKeepRegressionTest278() {
+  const results = [];
+  const check = (name, cond, got) => results.push({ name, ok: !!cond, got: cond ? undefined : got });
+  const klon = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+  const lager = { prosjekter: new Map(), konflikter: new Map(), katalog: new Map(), identitet: new Map() };
+  const fake = {
+    get: async (l, k) => klon(lager[l].get(k)),
+    set: async (l, k, v) => { lager[l].set(k, klon(v)); return true; },
+    del: async (l, k) => { lager[l].delete(k); return true; },
+    tom: async (l) => { lager[l].clear(); return true; },
+    all: async (l) => [...lager[l].values()].map(klon),
+    endre: async (l, k, fn) => {
+      const ut = fn(klon(lager[l].get(k)));
+      if (ut === undefined) return ut;
+      if (ut === null) { lager[l].delete(k); return null; }
+      lager[l].set(k, klon(ut));
+      return klon(ut);
+    },
+  };
+  const ekteDb = { get: _offDb.get, set: _offDb.set, del: _offDb.del, tom: _offDb.tom, all: _offDb.all, endre: _offDb.endre };
+  const FN = ['_offFlagg', '_offSettFlagg', '_offSwSend', '_offHarNett', '_showToast', '_renderProjectList', '_invalidateProjectCache',
+    '_offStotte', '_offSynkSnart', '_kundeRefreshStatus', '_kundeMaybeOpenReview', 'alert', 'confirm', '_kfAuto'];
+  const ekteFn = {}; for (const n of FN) ekteFn[n] = window[n];
+  const ind = () => document.getElementById('save-indicator');
+  const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSett = (k, x) => { try { if (x === null) localStorage.removeItem(k); else localStorage.setItem(k, x); } catch (e) {} };
+  const keep = { data: klon(_buildSaveData()), part: S.ui.activePartId, floor: S.ui.activeFloorId,
+    user: _currentUser, prof: _currentProfile, org: _userOrg, mem: _userMemberships, akt: _activeOrgId, tatt: _offTattMed, fangst: _offFangst,
+    kunder: _cachedCustomers, uten: _offUtenNett, ident: _offIdent, tilbake: _offNettErTilbake, grunn: _roReason, ro: S.ui.readOnly, pid: _supabaseProjectId,
+    vent: _pendingCloudSync, dirty: _projectDirty, fh: _projectFileHandle, db: _db, rev: _dataRevBase, av: _dataRevDisabled, logget: _dataRevLogged, sendt: _dataRevSent,
+    vindu: _offVinduLagreId, harSynket: _offHarSynket, feilVist: _offLokalFeilVist, laas: _lockState, laasAv: _lockDisabled, offline: _isOffline,
+    snapAv: _versionSnapshotDisabled, statusCol: _dbHasStatusCol, teller: _autoSaveCount, sisteLagret: _lastSaveTime, nyv: _nyvVist,
+    idb: { set: _idb.set, get: _idb.get, delete: _idb.delete, keys: _idb.keys }, warn: console.warn,
+    listeVis: document.getElementById('project-list-screen').style.display, klasse: document.body.classList.contains('uten-nett'),
+    indKlasse: ind() ? ind().className : '', indTittel: ind() ? ind().title : '', indHtml: ind() ? ind().innerHTML : '',
+    kfNett: _kfNett, kfSer: _kfSer, kfHist: _kfHistGjort, lsSettet: ls(_KF_SETT) };
+  const lok = new Map();
+  let flagg = false, nettOk = true, toast = [], base = null;
+  const ME = 'u278-meg', ORG = 'o278-min', APP = 'u278-montor';
+  const srv = _dataRevFakeServer263();
+  // Et helt, gyldig prosjekt (fra _buildSaveData), med eller uten merket fra montørappen.
+  const D = (navn, kilde) => { const d = klon(base); d.project.name = navn; d.project.savedAt = Date.now(); if (kilde !== undefined) d._source = kilde; return d; };
+  const kopi = id => lager.prosjekter.get(id);
+  const v = id => srv.versions().filter(x => x.project_id === id);
+  const rader = () => srv.edit(s => Object.values(s.rows).map(klon));
+  const har = d => !!d && Object.prototype.hasOwnProperty.call(d, '_source');
+  const vent = async (f, ms) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > (ms || 3000)) return false; await new Promise(x => setTimeout(x, 10)); } return true; };
+  const frist = p => Promise.race([p, new Promise((x, nei) => setTimeout(() => nei(new Error('Ventet for lenge, etter: ' + (results.length ? results[results.length - 1].name : 'start'))), 6000))]);
+  const dlg = slag => { const o = document.getElementById('kf-ov'); return (o && (!slag || o.getAttribute('data-kf') === slag)) ? o : null; };
+  const ventDlg = slag => vent(() => !!dlg(slag));
+  // «Lukk appen»: alt vinduet husker om prosjektet, glemmes. Merket settes til noe GALT, så neste
+  // åpning må lese det selv. Låsene på serveren slippes.
+  const lukk = async () => { _kfLukk(); _supabaseProjectId = null; _offVinduLagreId = null; _dataRevBase = null; _dataRevSent = []; _projectDirty = false; _roReason = null; S.ui.readOnly = false;
+    _kfNett = null; _kfSer = null; _projSource = 'fra-forrige-prosjekt'; _lockState = { projectId: null, held: false, owner: null }; _lockHeartbeatStop(); _lockRetryStop();
+    srv.edit(s => { for (const r of Object.values(s.rows)) { r.locked_by = null; r.locked_by_name = null; r.locked_at = null; r.lock_seen_at = null; r.lock_session = null; } });
+    _offTattMed = new Map(); await _offLesTattMed(); };
+  const utenNett = () => { _offUtenNett = true; nettOk = false; _isOffline = true; };
+  const medNett = () => { _offUtenNett = false; nettOk = true; _isOffline = false; };
+  const aapne = async id => { await lukk(); await _openCloudProject(id); };
+  // Lagring slik brukeren gjør den: _saveToSupabase bygger innholdet selv (_buildSaveData).
+  const endreOgLagre = async navn => { S.project.name = navn; _projectDirty = true; await _saveToSupabase(); };
+  // Montørappen lagrer (legger til et rom) forbi vinduet mitt, med merket sitt.
+  const appLagrer = (id, d) => srv.edit(s => { const r = s.rows[id]; r.data = klon(d); r.data_rev = (r.data_rev || 0) + 1; r.data_saved_by = APP; r.data_saved_by_name = 'Mona Montør'; r.data_saved_at = new Date().toISOString(); r.data_save_id = null; r.updated_at = r.data_saved_at; s.skrevet = (s.skrevet || 0) + 1; });
+  try {
+    Object.assign(_offDb, fake);
+    _idb.set = async (k, x) => { lok.set(k, klon(x)); };
+    _idb.get = async k => (lok.has(k) ? klon(lok.get(k)) : null);
+    _idb.delete = async k => { lok.delete(k); };
+    _idb.keys = async () => [...lok.keys()];
+    console.warn = () => {};
+    window._offFlagg = () => flagg;
+    window._offSettFlagg = x => { flagg = !!x; };
+    window._offSwSend = async () => ({ ok: true, paa: true });
+    window._offHarNett = async () => nettOk;
+    window._showToast = m => { toast.push(String(m)); };
+    window._renderProjectList = () => {};
+    window._invalidateProjectCache = () => {};
+    window._offStotte = () => true;
+    window._offSynkSnart = () => {};
+    window._kundeRefreshStatus = async () => null;
+    window._kundeMaybeOpenReview = () => {};
+    window.alert = m => { toast.push('ALERT: ' + m); };
+    window.confirm = () => true;
+    window._kfAuto = () => {};                         // testen åpner dialogen selv
+    srv.hasRev = true; srv.hasLock = true; srv.hasMarks = true; srv.uid = ME; srv.navn = 'Meg Selv';
+    srv.db.auth.getSession = async () => ({ data: { session: { access_token: 'liksom', user: { id: ME } } } });
+    _db = srv.db;
+    _currentUser = { id: ME, email: 'meg@eksempel.no', app_metadata: {}, user_metadata: { full_name: 'Meg Selv' } };
+    _currentProfile = { id: ME, full_name: 'Meg Selv', status: 'active' };
+    const orgObj = { id: ORG, name: 'Min bedrift', org_type: 'supplier', allowed_modules: null, _role: 'admin' };
+    _userMemberships = [{ org_id: ORG, role: 'admin', organizations: orgObj }]; _userOrg = orgObj; _activeOrgId = ORG;
+    _offTattMed = new Map(); _offUtenNett = false; _offIdent = { sisteKontakt: Date.now() }; _offNettErTilbake = false; _offHarSynket = false; _offLokalFeilVist = 0;
+    _offFangst = { kategorier: [], produkter: [], romtyper: [] }; _cachedCustomers = [];
+    _lockDisabled = false; _lockState = { projectId: null, held: false, owner: null };
+    _isOffline = false; _versionSnapshotDisabled = false; _dbHasStatusCol = true; _dataRevDisabled = false; _dataRevLogged = false; _dataRevSent = [];
+    _roReason = null; S.ui.readOnly = false; _supabaseProjectId = null; _offVinduLagreId = null; _nyvVist = false;
+    _kfNett = null; _kfSer = null; _kfHistGjort = new Set();
+    lsSett(_KF_SETT, null);
+    _resetProjectState(); addPart('indoor');
+    base = klon(_buildSaveData());
+    for (const id of ['p1', 'p2', 'p3', 'p4']) srv.put({ id, name: 'App ' + id, description: '', org_id: ORG, user_id: ME, status: 'active', sales_status: 'under_arbeid', data: D('App ' + id, 'feltapp') });
+    srv.put({ id: 'w1', name: 'Web w1', description: '', org_id: ORG, user_id: ME, status: 'active', sales_status: 'under_arbeid', data: D('Web w1') });
+    srv.edit(s => { for (const r of Object.values(s.rows)) r.data_rev = 3; });
+
+    // ── A. Formatet, og hvem som setter merket ───────────────────────────────────────────
+    check('A1: formatet er 1, og et vanlig web-prosjekt lagres uten `_source`', DATA_FORMAT === 1 && Object.keys(_DATA_FORMAT_KEYS).join() === '1' && base._format === 1 && !har(base), { f: base._format, har: har(base) });
+    _restoreProject(D('Åpnet', 'feltapp'));
+    const a2 = _buildSaveData();
+    check('A2: åpning leser merket, og lagring skriver det uendret tilbake', _projSource === 'feltapp' && a2._source === 'feltapp' && a2._format === 1 && a2._version === base._version, { k: _projSource, s: a2._source, f: a2._format });
+    check('A3: ellers er nøklene de samme, og nøkkellista for formatet er den samme (`_source` står utenfor)', Object.keys(a2).filter(k => k !== '_source').sort().join() === Object.keys(base).sort().join()
+      && _dataFormatKeysNow() === _DATA_FORMAT_KEYS[1] && _DATA_FORMAT_UTENFOR.join() === '_source', _dataFormatKeysNow());
+    _restoreProject(D('Annen verdi', 'noe-web-ikke-kjenner'));
+    check('A4: en verdi web ikke kjenner, skrives også uendret', _buildSaveData()._source === 'noe-web-ikke-kjenner', _buildSaveData()._source);
+    _restoreProject(D('Web'));
+    check('A5: et prosjekt uten merket får aldri et', _projSource === undefined && !har(_buildSaveData()), _projSource);
+    _projSource = 'feltapp'; _resetProjectState(); addPart('indoor');
+    check('A6: et nytt prosjekt arver ikke merket fra det forrige', _projSource === undefined && !har(_buildSaveData()), _projSource);
+    let kode = [...document.scripts].map(s => s.textContent).join('\n');
+    for (const f of [_sourceKeepRegressionTest278, _dataRevRegressionTest263]) kode = kode.split(f.toString()).join('');
+    const settes = (kode.match(/\b_projSource\s*=(?!=)/g) || []).length;
+    check('A7: koden skriver aldri «feltapp» selv, og merket settes bare tre steder (åpning, «behold», nytt prosjekt)', !/_source\s*[:=]\s*[\x27"`]feltapp/.test(kode) && settes === 3, { settes });
+
+    // ── B. Lagring med nett ──────────────────────────────────────────────────────────────
+    medNett();
+    await aapne('p1');
+    check('B1: prosjektet fra montørappen åpnes fra skyen med merket', _projSource === 'feltapp' && _supabaseProjectId === 'p1' && S.ui.readOnly === false, { k: _projSource, id: _supabaseProjectId, ro: S.ui.readOnly, toast });
+    await endreOgLagre('App p1, endret i web');
+    let r = srv.row('p1');
+    check('B2: lagring i web beholder `_source`', r.data.project.name === 'App p1, endret i web' && r.data._source === 'feltapp' && r.data_rev === 4, { navn: r.data.project.name, s: r.data._source, rev: r.data_rev });
+    check('B3: `_format` er uendret (1)', r.data._format === 1, r.data._format);
+    await endreOgLagre('App p1, endret igjen');
+    r = srv.row('p1');
+    check('B4: … også ved neste lagring', r.data.project.name === 'App p1, endret igjen' && r.data._source === 'feltapp' && r.data_rev === 5, { s: r.data._source, rev: r.data_rev });
+    await aapne('w1');
+    const b5 = _projSource;
+    await endreOgLagre('Web w1, endret');
+    r = srv.row('w1');
+    check('B5: et web-prosjekt åpnes uten merket og lagres uten nøkkelen', b5 === undefined && r.data.project.name === 'Web w1, endret' && !har(r.data) && r.data_rev === 4, { b5, har: har(r.data), rev: r.data_rev });
+
+    // ── C. «Dupliser» med nett: kopien er et nytt web-prosjekt ───────────────────────────
+    await lukk();
+    await _duplicateProject('p1');
+    const ck = rader().find(x => x.name === 'App p1, endret igjen (kopi)');
+    check('C1: kopien er en ny rad uten `_source`, og uten prosjektnummer i innholdet', !!ck && ck.id !== 'p1' && !har(ck.data) && ck.data._format === 1 && ck.data.project.projectNo === null, ck ? { id: ck.id, har: har(ck.data) } : toast);
+    check('C2: originalen er urørt', srv.row('p1').data._source === 'feltapp' && srv.row('p1').data_rev === 5, srv.row('p1').data_rev);
+
+    // ── D. Versjonshistorikken ───────────────────────────────────────────────────────────
+    await aapne('p1');
+    await srv.db.from('project_versions').insert({ project_id: 'p1', data: D('Versjon fra før 278'), version_type: 'autosave', label: null });
+    const gv = v('p1').find(x => x.data.project.name === 'Versjon fra før 278');
+    toast = [];
+    await _restoreVersion(gv.id);
+    r = srv.row('p1');
+    check('D1: en gammel versjon uten merket gjenopprettes, og prosjektet beholder `_source`', r.data.project.name === 'Versjon fra før 278' && r.data._source === 'feltapp' && r.data._format === 1, { navn: r.data.project.name, s: r.data._source, toast });
+    check('D2: sikkerhetskopien «Før gjenoppretting» har merket', v('p1').some(x => x.version_type === 'restore' && x.data._source === 'feltapp'), v('p1').map(x => x.version_type + ':' + x.data._source));
+
+    // ── E. Kopien på maskinen: ta med, lagre uten nett, «Dupliser» uten nett, synk ───────
+    await lukk(); flagg = true;
+    for (const id of ['p2', 'p3', 'p4', 'w1']) await _offTaMed(id);
+    check('E1: «Ta med offline»: kopien har merket (og web-prosjektets kopi har det ikke)', !!kopi('p2') && kopi('p2').data._source === 'feltapp' && !!kopi('w1') && !har(kopi('w1').data), { n: lager.prosjekter.size, toast });
+    await lukk(); utenNett(); await _openCloudProject('p2');
+    check('E2: kopien åpnes uten nett med merket, og kan endres', _projSource === 'feltapp' && _supabaseProjectId === 'p2' && S.ui.readOnly === false, { k: _projSource, ro: S.ui.readOnly, toast });
+    await endreOgLagre('App p2, endret uten nett');
+    check('E3: lagring uten nett: kopien er usendt og har merket', kopi('p2').usynket === true && kopi('p2').data.project.name === 'App p2, endret uten nett' && kopi('p2').data._source === 'feltapp' && srv.row('p2').data.project.name === 'App p2', { u: kopi('p2').usynket, s: kopi('p2').data._source });
+    const nyId = await _offDupliser('p2');
+    check('E4: «Dupliser» uten nett: den nye kopien er uten `_source`, originalen har den', !!nyId && !!kopi(nyId) && kopi(nyId).ny === true && !har(kopi(nyId).data) && kopi('p2').data._source === 'feltapp', { nyId, toast });
+    nettOk = true; _isOffline = false;
+    const sy = await _offSynk(); await _offSynk();
+    r = srv.row('p2');
+    check('E5: synken sender kopien med merket, og formatet er 1', r.data.project.name === 'App p2, endret uten nett' && r.data._source === 'feltapp' && r.data._format === 1 && r.data_rev === 4 && kopi('p2').usynket === false, { sy, rev: r.data_rev, s: r.data._source });
+    check('E6: det dupliserte prosjektet er sendt som et vanlig web-prosjekt', !!nyId && !!srv.row(nyId) && !har(srv.row(nyId).data), nyId && srv.row(nyId) && Object.keys(srv.row(nyId).data).length);
+
+    // ── F. To versjoner: konfliktvalget ──────────────────────────────────────────────────
+    const konflikt = async (id, navn) => { await lukk(); utenNett(); await _openCloudProject(id); await endreOgLagre(navn);
+      appLagrer(id, D('Montøren la til et rom i ' + id, 'feltapp')); nettOk = true; _isOffline = false; return _offSynk(); };
+    let k = await konflikt('p3', 'Min p3');
+    check('F1: synken fant to versjoner, og kopien min står urørt med merket', k.konflikt === 1 && kopi('p3').usynket === true && !!kopi('p3').konflikt && kopi('p3').data._source === 'feltapp', k);
+    let pv = _kfVelg('p3'); await ventDlg('velg'); _kfKlikk('min'); let svar = await frist(pv);
+    r = srv.row('p3');
+    check('F2: «Bruk min versjon»: min versjon ligger i skyen MED merket', svar === 'min' && r.data.project.name === 'Min p3' && r.data._source === 'feltapp' && r.data._format === 1, { svar, navn: r.data.project.name, s: r.data._source, toast });
+    check('F3: montørens versjon i historikken har også merket', v('p3').some(x => x.version_type === 'konflikt' && x.data.project.name === 'Montøren la til et rom i p3' && x.data._source === 'feltapp'), v('p3').map(x => x.version_type + ':' + x.data._source));
+    k = await konflikt('p4', 'Min p4');
+    await lukk(); medNett();
+    pv = _kfVelg('p4'); await ventDlg('velg'); _kfKlikk('annen'); svar = await frist(pv);
+    check('F4: «Bruk <navn>s versjon»: kopien er montørens versjon, med merket', svar === 'annen' && kopi('p4').usynket === false && kopi('p4').data.project.name === 'Montøren la til et rom i p4' && kopi('p4').data._source === 'feltapp', { svar, navn: kopi('p4').data.project.name, toast });
+    check('F5: min versjon i historikken (type offline) har merket', v('p4').some(x => x.version_type === 'offline' && x.data.project.name === 'Min p4' && x.data._source === 'feltapp'), v('p4').map(x => x.version_type + ':' + x.data._source));
+    await _openCloudProject('p4'); await endreOgLagre('p4 etter valget');
+    r = srv.row('p4');
+    check('F6: åpnet og lagret etter valget: merket står', r.data.project.name === 'p4 etter valget' && r.data._source === 'feltapp' && r.data._format === 1, { navn: r.data.project.name, s: r.data._source });
+
+    // ── G. Fil ───────────────────────────────────────────────────────────────────────────
+    await lukk(); medNett();
+    check('G1: «Lagre som fil» skriver det _buildSaveData bygger (altså med merket, se A2)', /JSON\.stringify\(_buildSaveData\(\)/.test(exportProjectFile.toString()));
+    _supabaseProjectId = null; _restoreProject(_projSourceFjern(D('Fra fil', 'feltapp')));
+    check('G2: «Importer fra fil» gir et nytt web-prosjekt uten merket', _projSource === undefined && !har(_buildSaveData()) && (_importProjectFromFile.toString().match(/_restoreProject\(_projSourceFjern\(data\)\)/g) || []).length === 2, _projSource);
+    _supabaseProjectId = 'p1'; _projSource = 'feltapp';
+    _projSourceBehold(() => _restoreProject(_projSourceFjern(D('Web-fil'))));
+    check('G3: en fil åpnet inn i et åpent app-prosjekt: prosjektets merke står', _projSource === 'feltapp' && _buildSaveData()._source === 'feltapp' && (openProject.toString().match(/_projSourceBehold\(/g) || []).length === 2, _projSource);
+    _supabaseProjectId = 'w1'; _projSource = undefined;
+    _projSourceBehold(() => _restoreProject(_projSourceFjern(D('App-fil', 'feltapp'))));
+    check('G4: en fil fra et app-prosjekt gir aldri merket til et web-prosjekt', _projSource === undefined && !har(_buildSaveData()), _projSource);
+  } catch (e) {
+    results.push({ name: 'UVENTET FEIL', ok: false, got: String((e && e.stack) || e).slice(0, 700) });
+  } finally {
+    _kfLukk(); _lockModalClose();
+    Object.assign(_offDb, ekteDb);
+    Object.assign(_idb, keep.idb);
+    console.warn = keep.warn;
+    for (const n of FN) window[n] = ekteFn[n];
+    _lockHeartbeatStop(); _lockRetryStop(); document.getElementById('lock-overlay')?.remove();
+    _supabaseProjectId = null;
+    try { _resetProjectState(); _restoreProject(keep.data); } catch (e) {}
+    S.ui.activePartId = keep.part; S.ui.activeFloorId = keep.floor;
+    _currentUser = keep.user; _currentProfile = keep.prof; _userOrg = keep.org; _userMemberships = keep.mem; _activeOrgId = keep.akt; _offTattMed = keep.tatt; _offFangst = keep.fangst;
+    _cachedCustomers = keep.kunder; _offUtenNett = keep.uten; _offIdent = keep.ident; _offNettErTilbake = keep.tilbake; _roReason = keep.grunn; S.ui.readOnly = keep.ro; _supabaseProjectId = keep.pid;
+    _pendingCloudSync = keep.vent; _projectDirty = keep.dirty; _projectFileHandle = keep.fh; _db = keep.db; _dataRevBase = keep.rev; _dataRevDisabled = keep.av; _dataRevLogged = keep.logget; _dataRevSent = keep.sendt;
+    _offVinduLagreId = keep.vindu; _offHarSynket = keep.harSynket; _offLokalFeilVist = keep.feilVist; _lockState = keep.laas; _lockDisabled = keep.laasAv; _isOffline = keep.offline;
+    _versionSnapshotDisabled = keep.snapAv; _dbHasStatusCol = keep.statusCol; _autoSaveCount = keep.teller; _lastSaveTime = keep.sisteLagret; _nyvVist = keep.nyv;
+    _kfNett = keep.kfNett; _kfSer = keep.kfSer; _kfHistGjort = keep.kfHist; _kfVelger = null;
+    lsSett(_KF_SETT, keep.lsSettet);
+    _autoSaveInProgress = false; clearTimeout(_autoSaveTimer); clearTimeout(_offSynkSnartT); _offSynkP = null; _offSynkIgjen = false; _offSynkTimerStell();
+    try { _lockApplyReadOnly(keep.ro); } catch (e) {}
+    document.getElementById('project-list-screen').style.display = keep.listeVis;
+    document.body.classList.toggle('uten-nett', keep.klasse);
+    if (ind()) { ind().className = keep.indKlasse; ind().title = keep.indTittel; ind().innerHTML = keep.indHtml; }
+    try { _lockBannerPaint(); } catch (e) {}
+    try { _vpLinjerPaint(); } catch (e) {}
+  }
+  const allOk = results.every(x => x.ok);
+  console[allOk ? 'log' : 'error'](`_sourceKeepRegressionTest278: ${allOk ? 'BESTÅTT' : 'FEILET'} (${results.filter(x => x.ok).length}/${results.length})`, results.filter(x => !x.ok));
+  return { ok: allOk, results };
+}
+
 // ═══ 268 · REGRESJON: nye prosjekter uten nett ════════════════════════════════════════════
 // Kjøres fra konsollen. Liksom-lager i minnet i stedet for IndexedDB og liksom-serveren fra 263
 // (INSERT med id fra klienten, «finnes fra før», regelen fra 255, tapt svar). Setter alt tilbake.
@@ -122163,6 +122439,11 @@ const DATA_FORMAT = 1;
 const _DATA_FORMAT_KEYS = {
   1: '_format,_version,aluboard,bgRefs,bgs,cables,counters,documentation,floatingDims,floors,foilFree,geo,groups,hindrings,matPaths,mats,planMeta,planWalls,plates,project,rooms,snap,stairs,strips,tak,ui,varmefolie,varmekabel,varmematte,view,zones',
 };
+// 278: nøkler som FØLGER MED prosjektet uten å høre til formatnummeret. `_source` settes av
+// montørappen (som bare sender format ≤ 1), web skriver den uendret tilbake, og kode som ikke
+// kjenner den, overser den. Derfor øker den ikke DATA_FORMAT og står ikke i listene over.
+// En ny nøkkel hører bare hjemme her når web ALDRI lager den selv.
+const _DATA_FORMAT_UTENFOR = ['_source'];
 const DATA_FORMAT_TEKST = 'Prosjektet er lagret med en nyere versjon av Varmeplan. Last inn siden på nytt.';
 
 let _dataRevBase     = null;    // revisjonen prosjektet ble åpnet med / sist lagret som. null = ukjent
@@ -122183,6 +122464,7 @@ function _dataFormatOf(d) {
 function _dataFormatKeysNow() {
   const k = new Set(Object.keys(_buildSaveData()));
   k.add('tak');
+  for (const u of _DATA_FORMAT_UTENFOR) k.delete(u);   // 278: følger med, men er ikke en del av formatet
   return [...k].sort().join(',');
 }
 
@@ -123870,7 +124152,7 @@ async function _restoreVersion(versionId) {
     const { data: vRow } = await _db.from('project_versions')
       .select('data').eq('id', versionId).single();
     if (vRow && vRow.data) {
-      _restoreProject(vRow.data);
+      _projSourceBehold(() => _restoreProject(vRow.data));   // 278: en versjon fra før 278 mangler merket
       await _saveToSupabase();
       _updateSaveIndicator('saved');
       _showToast('Versjon gjenopprettet');
@@ -128241,6 +128523,7 @@ async function _duplicateProject(id) {
   // for at BLOBBENS kopi ikke lyver til neste åpning før _openCloudProject rekker å synke den
   // ekte kolonnen inn igjen.
   if (newData.project) newData.project.projectNo = null;
+  _projSourceFjern(newData);   // 278: kopien er et nytt web-prosjekt, ikke et prosjekt fra montørappen
   // Insert as new project — include user_id and org_id for RLS
   try {
     const ins = { name: newData.project.name, description: newData.project.description || '', data: newData };
@@ -128280,7 +128563,7 @@ function _importProjectFromFile() {
         _supabaseProjectId = null;
         _projectFileHandle = null;
         document.getElementById('project-list-screen').style.display = 'none';
-        _restoreProject(data);
+        _restoreProject(_projSourceFjern(data));   // 278: importen blir et nytt web-prosjekt
       } catch(err) { alert('Ugyldig fil: '+err.message); }
     };
     inp.click(); return;
@@ -128295,7 +128578,7 @@ function _importProjectFromFile() {
       _supabaseProjectId = null;
       _projectFileHandle = handle;
       document.getElementById('project-list-screen').style.display = 'none';
-      _restoreProject(data);
+      _restoreProject(_projSourceFjern(data));   // 278: importen blir et nytt web-prosjekt
     } catch(err) {
       if (err.name!=='AbortError') alert('Kunne ikke åpne: ' + err.message);
     }
@@ -129548,6 +129831,7 @@ function _resetProjectState() {
   if (_kfNett || _kfSer) { const o = document.getElementById('kf-ov'); if (o && o.getAttribute('data-kf') === 'velg') _kfLukk(); }
   _kfNett = null; _kfSer = null;
   _dataRevBase = null; _dataRevSent = []; _pendingCloudSync = false; _roReason = null;
+  _projSource = undefined;   // 278: et nytt prosjekt er aldri merket som montørappens
   _offVinduLagreId = null;   // 266: kjeden av lokale lagringer hører til prosjektet vi forlater
   if (_offTattMed.size) setTimeout(() => { try { _vpLinjerPaint(); } catch (e) {} }, 300);
   _takStepOpen = {}; _takBrushClear(); _takCheckDims = {}; _tak3dClose();   // 214: visning, ikke prosjektdata

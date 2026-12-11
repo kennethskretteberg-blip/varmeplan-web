@@ -1,0 +1,10 @@
+@@@ FINN
+- **Sist gjort:** 
+@@@ SETT
+- **Sist gjort:** 278 Web beholder `_source: 'feltapp'` (`main`, commit `HASH278`, ikke pushet, ingen SQL). Et prosjekt laget i montørappen beholder merket `data._source` når det åpnes og lagres i web, så montøren fortsatt kan legge til rom. Merket følger også med i kopien på maskinen, ved synk, i begge konfliktvalgene, i versjonshistorikken og i «Lagre som fil». «Dupliser» og «Importer fra fil» fjerner det (nytt web-prosjekt). Web setter eller endrer aldri merket. `DATA_FORMAT` er fortsatt 1. Ny test `_sourceKeepRegressionTest278` 32/32 (11 av 11 mutasjoner fanges); hele suiten 126 tester, 9 røde, de samme 9 som på koden før. **Ikke prøvd mot ekte database eller med montørappen.** Prosjekter som alt har mistet merket, er ikke rettet. Før det: 
+@@@ SLUTT
+@@@ FINN
+- **Neste steg:** 
+@@@ SETT
+- **Neste steg:** 278: prøv med montørappen (åpne et app-prosjekt i web, lagre, last ned i appen, legg til et rom) og les de tre spørsmålene i `docs/278/RAPPORT.md` (viktigst 1 om prosjekter som alt har mistet merket); så `git push`. 
+@@@ SLUTT

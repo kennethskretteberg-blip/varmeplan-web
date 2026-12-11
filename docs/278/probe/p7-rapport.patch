@@ -1,0 +1,9 @@
+@@@ FINN
+- **Hele suiten:** ⟪SUITE⟫
+@@@ SETT
+- **Hele suiten uten innlogging:** 125 → 126 tester. 9 røde på koden før (`e75a1b0`) og de samme 9 etter:
+  prosjektlås E, kundeforslag L/138, fem kart-tester som kaster uten karttjenesten, tak 216 D/I og vendor 264
+  E3. 123 av 125 gamle tester har nøyaktig samme svar; de to andre er 263 (73 → 76, med vilje) og tak 216, som
+  ga 52/58 da de to kjøringene gikk samtidig og 56/58 (som før) kjørt alene. Resultatene:
+  `docs/270/probe/alle-278-head.json` og `alle-278-etter.json`.
+@@@ SLUTT

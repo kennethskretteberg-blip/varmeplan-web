@@ -1,0 +1,130 @@
+{
+ "ingen (kontroll)": {
+  "gode": 32,
+  "av": 32,
+  "rode": []
+ },
+ "lagringen tar ikke med merket (som før 278)": {
+  "gode": 17,
+  "av": 32,
+  "rode": [
+   "A2: åpning leser merket, og lagring skriver det ue",
+   "A4: en verdi web ikke kjenner, skrives også uendre",
+   "B2: lagring i web beholder `_source`",
+   "B4: … også ved neste lagring",
+   "C2: originalen er urørt",
+   "D1: en gammel versjon uten merket gjenopprettes, o",
+   "D2: sikkerhetskopien «Før gjenoppretting» har merk",
+   "E3: lagring uten nett: kopien er usendt og har mer",
+   "E4: «Dupliser» uten nett: den nye kopien er uten `",
+   "E5: synken sender kopien med merket, og formatet e",
+   "F1: synken fant to versjoner, og kopien min står u",
+   "F2: «Bruk min versjon»: min versjon ligger i skyen",
+   "F5: min versjon i historikken (type offline) har m",
+   "F6: åpnet og lagret etter valget: merket står",
+   "G3: en fil åpnet inn i et åpent app-prosjekt: pros"
+  ]
+ },
+ "web setter merket selv på alle prosjekter": {
+  "gode": 23,
+  "av": 32,
+  "rode": [
+   "A1: formatet er 1, og et vanlig web-prosjekt lagre",
+   "A3: ellers er nøklene de samme, og nøkkellista for",
+   "A4: en verdi web ikke kjenner, skrives også uendre",
+   "A5: et prosjekt uten merket får aldri et",
+   "A6: et nytt prosjekt arver ikke merket fra det for",
+   "B5: et web-prosjekt åpnes uten merket og lagres ut",
+   "E1: «Ta med offline»: kopien har merket (og web-pr",
+   "G2: «Importer fra fil» gir et nytt web-prosjekt ut",
+   "G4: en fil fra et app-prosjekt gir aldri merket ti"
+  ]
+ },
+ "åpningen leser ikke merket": {
+  "gode": 13,
+  "av": 32,
+  "rode": [
+   "A2: åpning leser merket, og lagring skriver det ue",
+   "A4: en verdi web ikke kjenner, skrives også uendre",
+   "B1: prosjektet fra montørappen åpnes fra skyen med",
+   "B2: lagring i web beholder `_source`",
+   "B4: … også ved neste lagring",
+   "B5: et web-prosjekt åpnes uten merket og lagres ut",
+   "C2: originalen er urørt",
+   "D1: en gammel versjon uten merket gjenopprettes, o",
+   "D2: sikkerhetskopien «Før gjenoppretting» har merk",
+   "E1: «Ta med offline»: kopien har merket (og web-pr",
+   "E2: kopien åpnes uten nett med merket, og kan endr",
+   "E3: lagring uten nett: kopien er usendt og har mer",
+   "E4: «Dupliser» uten nett: den nye kopien er uten `",
+   "E5: synken sender kopien med merket, og formatet e",
+   "F1: synken fant to versjoner, og kopien min står u",
+   "F2: «Bruk min versjon»: min versjon ligger i skyen",
+   "F5: min versjon i historikken (type offline) har m",
+   "F6: åpnet og lagret etter valget: merket står",
+   "G2: «Importer fra fil» gir et nytt web-prosjekt ut"
+  ]
+ },
+ "bare «feltapp» slipper gjennom (verdien endres)": {
+  "gode": 31,
+  "av": 32,
+  "rode": [
+   "A4: en verdi web ikke kjenner, skrives også uendre"
+  ]
+ },
+ "«Dupliser» med nett beholder merket": {
+  "gode": 31,
+  "av": 32,
+  "rode": [
+   "C1: kopien er en ny rad uten `_source`, og uten pr"
+  ]
+ },
+ "«Dupliser» uten nett beholder merket": {
+  "gode": 30,
+  "av": 32,
+  "rode": [
+   "E4: «Dupliser» uten nett: den nye kopien er uten `",
+   "E6: det dupliserte prosjektet er sendt som et vanl"
+  ]
+ },
+ "fjerningen gjør ingenting": {
+  "gode": 27,
+  "av": 32,
+  "rode": [
+   "C1: kopien er en ny rad uten `_source`, og uten pr",
+   "E4: «Dupliser» uten nett: den nye kopien er uten `",
+   "E6: det dupliserte prosjektet er sendt som et vanl",
+   "G2: «Importer fra fil» gir et nytt web-prosjekt ut",
+   "G4: en fil fra et app-prosjekt gir aldri merket ti"
+  ]
+ },
+ "gammel versjon fra historikken tar bort merket": {
+  "gode": 31,
+  "av": 32,
+  "rode": [
+   "D1: en gammel versjon uten merket gjenopprettes, o"
+  ]
+ },
+ "«behold» beholder aldri": {
+  "gode": 30,
+  "av": 32,
+  "rode": [
+   "D1: en gammel versjon uten merket gjenopprettes, o",
+   "G3: en fil åpnet inn i et åpent app-prosjekt: pros"
+  ]
+ },
+ "nytt prosjekt arver merket": {
+  "gode": 31,
+  "av": 32,
+  "rode": [
+   "A6: et nytt prosjekt arver ikke merket fra det for"
+  ]
+ },
+ "`_source` regnes som en del av formatet": {
+  "gode": 31,
+  "av": 32,
+  "rode": [
+   "A3: ellers er nøklene de samme, og nøkkellista for"
+  ]
+ }
+}
